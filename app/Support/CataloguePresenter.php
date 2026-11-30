@@ -19,6 +19,7 @@ class CataloguePresenter
     {
         return [
             'name' => $product->name,
+            'isDemo' => str_starts_with($product->slug, 'minh-hoa-'),
             'summary' => $product->summary,
             'url' => route('catalogue.show', $product->slug),
             'cover' => $product->coverFile ? [

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\MediaFile;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class SiteMedia
+{
+    public static function imageRules(): array
+    {
+        return ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+    }
+
+    public static function store(UploadedFile $file): array
+    {
+        $path = $file->store('website', 'local');
+        if ($path === false) {
+            throw new RuntimeException('Không lưu được ảnh.');
+        }
+
+        return [
+            'storage_path' => $path,
+            'original_name' => Str::limit($file->getClientOriginalName(), 255, ''),
+            'mime_type' => $file->getMimeType(),
+            'size_bytes' => $file->getSize(),
+        ];
+    }
+
+    public static function image(?MediaFile $file): StreamedResponse
+    {
+        $disk = Storage::disk('local');
+        abort_unless($file && $disk->exists($file->storage_path), 404);
+
+        return $disk->response($file->storage_path, $file->original_name, [
+            'Content-Type' => $file->mime_type,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+}

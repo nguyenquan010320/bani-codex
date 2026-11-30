@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BusinessArea;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Project;
+use App\Models\SiteSetting;
+use App\Support\Screen;
+use App\Support\SiteMedia;
+use App\Support\WebsitePresenter;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class WebsiteController extends Controller
+{
+    public function __construct(private WebsitePresenter $presenter) {}
+
+    public function about(): View
+    {
+        $page = Page::published()->where('slug', 'gioi-thieu')->firstOrFail();
+
+        return $this->article('Giới thiệu', $this->presenter->article($page), [
+            'activeNav' => 'about',
+            'links' => [['url' => route('website.areas'), 'label' => 'Xem lĩnh vực hoạt động']],
+        ]);
+    }
+
+    public function areas(): View
+    {
+        $items = BusinessArea::published()->orderBy('sort_order')->orderBy('id')->get()
+            ->map(fn (BusinessArea $area) => $this->presenter->area($area));
+
+        return $this->listing('Lĩnh vực hoạt động', $items, 'Chưa có lĩnh vực được công bố.', activeNav: 'areas');
+    }
+
+    public function area(string $slug): View
+    {
+        $area = BusinessArea::published()->where('slug', $slug)->firstOrFail();
+        $projects = $area->projects()->published()->with('images')->latest('published_at')->latest('projects.id')->limit(3)->get();
+
+        return $this->article('Lĩnh vực hoạt động', $this->presenter->article($area), [
+            'activeNav' => 'areas',
+            'backUrl' => route('website.areas'),
+            'cards' => $projects->map(fn (Project $project) => $this->presenter->project($project)),
+            'cardsTitle' => 'Dự án trong lĩnh vực',
+            'links' => $slug === 'be-tong-khi-chung-ap'
+                ? [['url' => route('catalogue.index'), 'label' => 'Xem sản phẩm bê tông khí chưng áp']]
+                : [],
+        ]);
+    }
+
+    public function projects(Request $request): View
+    {
+        $areas = BusinessArea::published()->orderBy('sort_order')->orderBy('id')->get();
+        $slug = $request->query('linh_vuc');
+        $active = is_string($slug) ? $areas->firstWhere('slug', $slug) : null;
+        abort_if($slug !== null && $active === null, 404);
+        $items = Project::published()->with('images')
+            ->when($active, fn ($query) => $query->whereHas('areas', fn ($areas) => $areas->whereKey($active->id)))
+            ->latest('published_at')->latest('id')->paginate(12)->withQueryString()
+            ->through(fn (Project $project) => $this->presenter->project($project));
+
+        return $this->listing('Dự án', $items, 'Chưa có dự án được công bố trong danh sách này.', [
+            'areas' => $areas,
+            'activeArea' => $active?->slug,
+        ], activeNav: 'projects');
+    }
+
+    public function project(string $slug): View
+    {
+        $project = Project::published()->with(['images', 'products' => fn ($products) => $products->published(),
+            'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
+            ->where('slug', $slug)->firstOrFail();
+
+        return $this->article('Dự án', $this->presenter->article($project), [
+            'activeNav' => 'projects',
+            'backUrl' => route('website.projects'),
+            'cardsTitle' => 'Sản phẩm đã cung cấp',
+            'cards' => $project->products->map(fn ($product) => [
+                'title' => $product->name, 'summary' => $product->summary, 'url' => route('catalogue.show', $product->slug),
+            ]),
+        ]);
+    }
+
+    public function posts(): View
+    {
+        $items = Post::published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
+            ->through(fn (Post $post) => $this->presenter->post($post));
+
+        return $this->listing('Tin tức', $items, 'Chưa có bài viết được công bố.', activeNav: 'posts');
+    }
+
+    public function post(string $slug): View
+    {
+        $post = Post::published()->with('coverFile')->where('slug', $slug)->firstOrFail();
+
+        return $this->article('Tin tức', $this->presenter->article($post), [
+            'activeNav' => 'posts', 'backUrl' => route('website.posts'),
+        ]);
+    }
+
+    public function projectImage(string $slug, int $file): StreamedResponse
+    {
+        $project = Project::published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($project->images()->whereKey($file)->first());
+    }
+
+    public function postImage(string $slug): StreamedResponse
+    {
+        return SiteMedia::image(Post::published()->where('slug', $slug)->firstOrFail()->coverFile);
+    }
+
+    public function logo(int $file): StreamedResponse
+    {
+        return SiteMedia::image(SiteSetting::whereKey(1)->where('logo_file_id', $file)->firstOrFail()->logoFile);
+    }
+
+    private function listing(string $title, iterable $items, string $empty, array $extra = [], string $activeNav = ''): View
+    {
+        return Screen::render('website.index', compact('title', 'items', 'empty', 'activeNav') + $extra);
+    }
+
+    private function article(string $section, array $article, array $extra = []): View
+    {
+        return Screen::render('website.article', compact('section', 'article') + $extra);
+    }
+}

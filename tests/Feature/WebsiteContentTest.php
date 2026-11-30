@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BusinessArea;
+use App\Models\Inquiry;
+use App\Models\Page;
+use App\Models\Post;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class WebsiteContentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_home_lists_only_public_products_and_approved_areas(): void
+    {
+        BusinessArea::create(['name' => 'Mỹ thuật', 'slug' => 'my-thuat', 'status' => 'published']);
+        BusinessArea::create(['name' => 'Khu vực nháp', 'slug' => 'nhap']);
+        Post::create(['title' => 'Tin nội bộ', 'slug' => 'tin-noi-bo', 'status' => 'hidden']);
+
+        $this->get('/')->assertOk()->assertSee('Bê tông khí')->assertSee('Mỹ thuật')
+            ->assertDontSee('Khu vực nháp')->assertDontSee('Tin nội bộ');
+        $this->get('/linh-vuc/my-thuat')->assertOk()->assertSee('Liên hệ tư vấn');
+        $this->get('/linh-vuc/nhap')->assertNotFound();
+        $this->get('/tin-tuc')->assertOk()->assertSee('Chưa có bài viết được công bố.');
+    }
+
+    public function test_editor_can_create_publish_filter_and_hide_project_with_private_gallery(): void
+    {
+        Storage::fake('local');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $sales = User::factory()->create(['role' => 'sales']);
+        $area = BusinessArea::create(['name' => 'Nội thất', 'slug' => 'noi-that', 'status' => 'published']);
+        $other = BusinessArea::create(['name' => 'Mỹ thuật', 'slug' => 'my-thuat', 'status' => 'published']);
+        $image = UploadedFile::fake()->createWithContent('anh-thu.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jxWQAAAAASUVORK5CYII='));
+
+        $this->actingAs($sales)->get('/quan-tri/du-an')->assertForbidden();
+        $this->actingAs($editor)->get('/quan-tri/du-an/tao')->assertOk();
+        $this->post('/quan-tri/du-an', [
+            'title' => 'Hồ sơ để kiểm thử',
+            'slug' => 'ho-so-kiem-thu',
+            'summary' => 'Mô tả thử nghiệm',
+            'bani_scope' => 'Hạng mục dùng trong kiểm thử',
+            'area_ids' => [$area->id, $other->id],
+            'images' => [$image],
+        ])->assertStatus(303);
+
+        $project = Project::sole();
+        $media = $project->images()->sole();
+        $staff = '/quan-tri/du-an/'.$project->id;
+        $public = '/du-an/'.$project->slug;
+        $this->get($staff.'/sua')->assertOk();
+        $this->get($staff.'/xem-truoc')->assertOk()->assertSee('Xem trước')->assertSee($project->bani_scope);
+        $this->get($public)->assertNotFound();
+        $this->get($public.'/anh/'.$media->id)->assertNotFound();
+        $this->get($staff.'/anh/'.$media->id)->assertOk();
+        $this->post($staff.'/xuat-ban')->assertStatus(303);
+
+        $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($project->title);
+        $this->get('/du-an?linh_vuc=my-thuat')->assertOk()->assertSee($project->title);
+        $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title);
+        $this->get($public)->assertOk()->assertSee($project->bani_scope);
+        $this->get($public.'/anh/'.$media->id)->assertOk();
+
+        $area->update(['status' => 'hidden']);
+        $other->update(['status' => 'hidden']);
+        $this->get($public)->assertNotFound();
+        $this->get($public.'/anh/'.$media->id)->assertNotFound();
+    }
+
+    public function test_about_and_news_expose_only_published_content(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $this->get('/gioi-thieu')->assertNotFound();
+        $this->actingAs($editor)->post('/quan-tri/trang-noi-dung', [
+            'title' => 'Giới thiệu thử', 'body' => '<p>Nội dung đã duyệt</p><script>forbidden()</script>',
+        ])->assertStatus(303);
+        $page = Page::sole();
+        $this->get('/gioi-thieu')->assertNotFound();
+        $this->post('/quan-tri/trang-noi-dung/'.$page->id.'/xuat-ban')->assertStatus(303);
+        $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung đã duyệt')->assertDontSee('forbidden()');
+
+        $this->post('/quan-tri/tin-tuc', [
+            'title' => 'Bài viết thử', 'slug' => 'bai-viet-thu', 'summary' => 'Tóm tắt thử', 'body' => 'Nội dung thử',
+        ])->assertStatus(303);
+        $post = Post::sole();
+        $this->get('/tin-tuc/bai-viet-thu')->assertNotFound();
+        $this->post('/quan-tri/tin-tuc/'.$post->id.'/xuat-ban')->assertStatus(303);
+        $this->get('/tin-tuc')->assertSee('Bài viết thử');
+        $this->get('/tin-tuc/bai-viet-thu')->assertSee('Nội dung thử');
+    }
+
+    public function test_admin_settings_and_account_safeguards(): void
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $sales = User::factory()->create(['role' => 'sales']);
+        $inquiry = Inquiry::create([
+            'type' => 'general', 'name' => 'Khách thử', 'phone' => '0901234567',
+            'submission_token' => (string) Str::uuid(), 'submission_hash' => hash('sha256', 'test'),
+        ]);
+        $inquiry->forceFill(['assignee_id' => $sales->id, 'status' => 'in_progress'])->save();
+
+        $this->actingAs($sales)->get('/quan-tri/cau-hinh')->assertForbidden();
+        $this->actingAs($admin)->get('/quan-tri')->assertOk()->assertSee('Cấu hình website');
+        $this->get('/quan-tri/nguoi-dung')->assertOk();
+        $this->get('/quan-tri/nguoi-dung/tao')->assertOk();
+        $this->get('/quan-tri/cau-hinh')->assertOk();
+        $this->post('/quan-tri/cau-hinh', [
+            'brand_name' => 'Bani Group', 'public_email' => 'cong-khai@bani.test', 'remove_logo' => '1',
+        ])->assertStatus(303);
+        $this->app->forgetScopedInstances();
+        $this->get('/lien-he')->assertOk()->assertSee('cong-khai@bani.test');
+
+        $this->post('/quan-tri/nguoi-dung/'.$sales->id, [
+            'name' => $sales->name, 'email' => $sales->email, 'role' => 'sales', 'is_active' => '0',
+        ])->assertSessionHasErrors('is_active');
+        $this->post('/quan-tri/nguoi-dung/'.$admin->id, [
+            'name' => $admin->name, 'email' => $admin->email, 'role' => 'editor', 'is_active' => '1',
+        ])->assertSessionHasErrors('role');
+    }
+}

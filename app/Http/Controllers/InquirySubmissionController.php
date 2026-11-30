@@ -7,6 +7,7 @@ use App\Services\InquiryIntake;
 use App\Services\InquiryNotification;
 use App\Support\CataloguePresenter;
 use App\Support\Screen;
+use App\Support\SiteProfile;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -191,7 +192,7 @@ class InquirySubmissionController extends Controller
             'contactUrl' => route('inquiries.contact'),
         ];
         if ($mode === 'general') {
-            $data['contactInfo'] = config('bani.contact');
+            $data['contactInfo'] = app(SiteProfile::class)->contact();
         }
         if ($status === 503) {
             $data['retryProductId'] = $productId;

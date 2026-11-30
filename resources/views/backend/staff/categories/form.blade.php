@@ -1,4 +1,4 @@
-<form method="POST" action="{{ $action }}">
+<form class="card editor-form" method="POST" action="{{ $action }}">
     @csrf
     <input type="hidden" name="_categoryForm" value="{{ $category?->id ?? 'new' }}">
     @php($restore = (string) old('_categoryForm') === (string) ($category?->id ?? 'new'))
@@ -11,5 +11,5 @@
     @if($category?->is_active)
         <p>Ẩn nhóm sẽ đưa các sản phẩm ra khỏi catalogue và dừng nhận báo giá mới cho nhóm này.</p>
     @endif
-    <button>Lưu nhóm</button>
+    <div><button class="btn btn--gold">Lưu nhóm</button></div>
 </form>

@@ -1,16 +1,35 @@
 <?php
 
 use App\Http\Controllers\CatalogueController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquirySubmissionController;
 use App\Http\Controllers\StaffCategoryController;
+use App\Http\Controllers\StaffContentController;
+use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\StaffInquiryController;
 use App\Http\Controllers\StaffProductController;
 use App\Http\Controllers\StaffSessionController;
+use App\Http\Controllers\StaffSettingsController;
+use App\Http\Controllers\StaffUserController;
+use App\Http\Controllers\WebsiteController;
 use App\Http\Middleware\EnsureActiveStaff;
 use App\Http\Middleware\RequireStaffRole;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route('catalogue.index'));
+Route::get('/', HomeController::class)->name('home');
+
+Route::controller(WebsiteController::class)->name('website.')->group(function (): void {
+    Route::get('/gioi-thieu', 'about')->name('about');
+    Route::get('/linh-vuc', 'areas')->name('areas');
+    Route::get('/linh-vuc/{slug}', 'area')->name('areas.show');
+    Route::get('/du-an', 'projects')->name('projects');
+    Route::get('/du-an/{slug}', 'project')->name('projects.show');
+    Route::get('/du-an/{slug}/anh/{file}', 'projectImage')->whereNumber('file')->name('projects.media');
+    Route::get('/tin-tuc', 'posts')->name('posts');
+    Route::get('/tin-tuc/{slug}', 'post')->name('posts.show');
+    Route::get('/tin-tuc/{slug}/anh', 'postImage')->name('posts.media');
+    Route::get('/thuong-hieu/logo/{file}', 'logo')->whereNumber('file')->name('logo');
+});
 
 Route::get('/san-pham', [CatalogueController::class, 'index'])->name('catalogue.index');
 Route::get('/san-pham/nhom/{slug}', [CatalogueController::class, 'index'])->name('catalogue.category');
@@ -36,7 +55,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
     });
 
     Route::middleware(['auth', EnsureActiveStaff::class])->group(function (): void {
-        Route::get('/', [StaffSessionController::class, 'home'])->name('home');
+        Route::get('/', StaffDashboardController::class)->name('home');
         Route::post('/dang-xuat', [StaffSessionController::class, 'destroy'])->name('logout');
 
         Route::controller(StaffInquiryController::class)->prefix('yeu-cau')->name('inquiries.')
@@ -65,6 +84,33 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::post('/{product}/xuat-ban', 'publish')->whereNumber('product')->name('publish');
                 Route::post('/{product}/an', 'hide')->whereNumber('product')->name('hide');
             });
+
+        foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'trang-noi-dung' => 'pages'] as $path => $section) {
+            Route::controller(StaffContentController::class)->prefix($path)->name('content.'.$section.'.')
+                ->middleware(RequireStaffRole::class.':admin,editor')->group(function () use ($section): void {
+                    Route::get('/', 'index')->defaults('contentKey', $section)->name('index');
+                    Route::get('/tao', 'create')->defaults('contentKey', $section)->name('create');
+                    Route::post('/', 'store')->defaults('contentKey', $section)->name('store');
+                    Route::get('/{id}/sua', 'edit')->whereNumber('id')->defaults('contentKey', $section)->name('edit');
+                    Route::post('/{id}', 'update')->whereNumber('id')->defaults('contentKey', $section)->name('update');
+                    Route::get('/{id}/xem-truoc', 'preview')->whereNumber('id')->defaults('contentKey', $section)->name('preview');
+                    Route::get('/{id}/anh/{file}', 'media')->whereNumber(['id', 'file'])->defaults('contentKey', $section)->name('media');
+                    Route::post('/{id}/xuat-ban', 'publish')->whereNumber('id')->defaults('contentKey', $section)->name('publish');
+                    Route::post('/{id}/an', 'hide')->whereNumber('id')->defaults('contentKey', $section)->name('hide');
+                });
+        }
+
+        Route::middleware(RequireStaffRole::class.':admin')->group(function (): void {
+            Route::get('/cau-hinh', [StaffSettingsController::class, 'edit'])->name('settings.edit');
+            Route::post('/cau-hinh', [StaffSettingsController::class, 'update'])->name('settings.update');
+            Route::controller(StaffUserController::class)->prefix('nguoi-dung')->name('users.')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/tao', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{account}/sua', 'edit')->whereNumber('account')->name('edit');
+                Route::post('/{account}', 'update')->whereNumber('account')->name('update');
+            });
+        });
 
         Route::controller(StaffCategoryController::class)->prefix('nhom-san-pham')->name('categories.')
             ->middleware(RequireStaffRole::class.':admin')->group(function (): void {

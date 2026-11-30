@@ -1,7 +1,11 @@
-@extends('backend.layout')
+@extends('layouts.admin')
 @section('title', $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm')
 @section('content')
-    <form method="POST" action="{{ $actionUrls['save'] }}" enctype="multipart/form-data">
+<section class="page-section">
+    <div class="container">
+    <div class="admin-page-head"><h1 class="admin-page-head__title">{{ $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm' }}</h1></div>
+    @include('partials.staff-feedback')
+    <form class="card editor-form" method="POST" action="{{ $actionUrls['save'] }}" enctype="multipart/form-data">
         @csrf
         <p><label>Tên <input name="name" required maxlength="180" value="{{ old('name', $product?->name) }}"></label></p>
         <p><label>Đường dẫn <input name="slug" maxlength="190" value="{{ old('slug', $product?->slug) }}" @readonly($product?->published_at)></label></p>
@@ -31,15 +35,15 @@
                 @include('backend.staff.products.variant', ['prefix' => "variants[$row]", 'variant' => $variant])
             @endforeach
         </div>
-        <button type="button" id="add-variant">Thêm quy cách</button>
+        <button type="button" class="btn btn--outline" id="add-variant">Thêm quy cách</button>
         <template id="variant-template">@include('backend.staff.products.variant', ['prefix' => 'variants[__row__]', 'variant' => []])</template>
         <template id="spec-template">@include('backend.staff.products.spec', ['prefix' => '__spec__', 'spec' => []])</template>
-        <button>{{ !$product || $product->status === 'draft' ? 'Lưu nháp' : 'Lưu thay đổi' }}</button>
+        <div><button class="btn btn--gold">{{ !$product || $product->status === 'draft' ? 'Lưu nháp' : 'Lưu thay đổi' }}</button></div>
     </form>
     @if($actionUrls['preview']) <p><a href="{{ $actionUrls['preview'] }}">Xem trước</a></p> @endif
     @foreach(['publish' => 'Xuất bản', 'hide' => 'Ẩn sản phẩm'] as $action => $label)
         @if($actionUrls[$action])
-            <form method="POST" action="{{ $actionUrls[$action] }}">@csrf <button>{{ $label }}</button></form>
+            <form method="POST" action="{{ $actionUrls[$action] }}">@csrf <button class="btn btn--outline">{{ $label }}</button></form>
         @endif
     @endforeach
     <script>
@@ -57,4 +61,6 @@
             button.insertAdjacentHTML('beforebegin', template.replaceAll('__spec__', prefix));
         });
     </script>
+    </div>
+</section>
 @endsection

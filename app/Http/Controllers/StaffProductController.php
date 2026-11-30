@@ -68,7 +68,7 @@ class StaffProductController extends Controller
             'quoteUrl' => null,
             'preview' => true,
             'previewStatus' => $product->status,
-        ], fallbackOnly: true);
+        ]);
     }
 
     public function media(Product $product, string $kind): StreamedResponse

@@ -39,12 +39,13 @@ class StaffSessionController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(route('staff.home'));
-    }
+        $destination = match ($request->user()->role) {
+            'sales' => 'staff.inquiries.index',
+            'editor' => 'staff.products.index',
+            default => 'staff.home',
+        };
 
-    public function home(Request $request): RedirectResponse
-    {
-        return redirect()->route($request->user()->hasRole('editor') ? 'staff.products.index' : 'staff.inquiries.index');
+        return redirect()->intended(route($destination));
     }
 
     public function destroy(Request $request): RedirectResponse

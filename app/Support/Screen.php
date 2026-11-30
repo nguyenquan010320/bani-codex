@@ -8,6 +8,15 @@ use Illuminate\View\View as BladeView;
 class Screen
 {
     private const BLADE_VIEWS = [
+        'home' => 'public.home',
+        'website.index' => 'public.content.index',
+        'website.article' => 'public.content.article',
+        'staff.dashboard' => 'admin.dashboard',
+        'staff.content.index' => 'admin.content.index',
+        'staff.content.form' => 'admin.content.form',
+        'staff.settings' => 'admin.settings',
+        'staff.users.index' => 'admin.users.index',
+        'staff.users.form' => 'admin.users.form',
         'catalogue.index' => 'public.catalogue',
         'catalogue.show' => 'public.product-detail',
         'inquiries.form' => 'public.inquiry-form',
@@ -25,9 +34,19 @@ class Screen
         $user = request()->user();
         $staff = $user?->hasRole('admin', 'editor', 'sales') ? $user : null;
         $isInquiryPage = str_starts_with($name, 'staff.inquiries.');
+        $profile = app(SiteProfile::class);
+        $roles = ['admin' => 'Quản trị viên', 'editor' => 'Biên tập viên', 'sales' => 'Kinh doanh'];
 
         $data += [
+            'siteBrand' => $profile->brand(),
+            'roleLabels' => $roles,
+            'statusLabels' => ['draft' => 'Nháp', 'published' => 'Đã xuất bản', 'hidden' => 'Đã ẩn'],
             'navUrls' => [
+                'home' => route('home'),
+                'about' => $profile->hasAbout ? route('website.about') : null,
+                'areas' => route('website.areas'),
+                'projects' => route('website.projects'),
+                'posts' => route('website.posts'),
                 'catalogue' => route('catalogue.index'),
                 'contact' => route('inquiries.contact'),
                 'staffInbox' => route('staff.home'),
@@ -42,6 +61,7 @@ class Screen
                 'logout' => route('staff.logout'),
             ],
             'activeNav' => match ($name) {
+                'home' => 'home',
                 'catalogue.index', 'catalogue.show' => 'catalogue',
                 'inquiries.form' => ($data['form']['mode'] ?? null) === 'general' ? 'contact' : 'catalogue',
                 default => '',
@@ -49,7 +69,7 @@ class Screen
             'activeAdminNav' => $isInquiryPage ? 'inquiries' : '',
             'currentUser' => $staff ? [
                 ...$staff->only(['id', 'name', 'role']),
-                'roleLabel' => ['admin' => 'Quản trị viên', 'editor' => 'Biên tập viên', 'sales' => 'Kinh doanh'][$staff->role],
+                'roleLabel' => $roles[$staff->role],
             ] : null,
         ];
 
