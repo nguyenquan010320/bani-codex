@@ -1,0 +1,34 @@
+# Cấu hình và thông tin đăng nhập cục bộ
+.env
+.env.*
+!/.env.example
+.envrc
+auth.json
+.npmrc
+/storage/*.key
+
+# Phụ thuộc và tệp tạo khi chạy Laravel
+/vendor/
+/node_modules/
+/public/build/
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/pail/
+*.log
+.phpunit.result.cache
+/.phpunit.cache/
+_ide_helper.php
+
+# Cấu hình công cụ cục bộ
+/.codex/
+/.cursor/
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+.phpactor.json
+Homestead.json
+Homestead.yaml
+.DS_Store
+Thumbs.db
