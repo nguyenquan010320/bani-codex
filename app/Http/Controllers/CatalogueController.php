@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Support\CataloguePresenter;
+use App\Support\Screen;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class CatalogueController extends Controller
+{
+    public function __construct(private CataloguePresenter $presenter) {}
+
+    public function index(?string $slug = null): View
+    {
+        $groups = ProductCategory::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+        $active = $slug === null ? null : $groups->firstWhere('slug', $slug);
+        abort_if($slug !== null && $active === null, 404);
+
+        $products = Product::published()->with('coverFile')
+            ->when($active, fn ($query) => $query->where('category_id', $active->id))
+            ->orderByDesc('published_at')->orderByDesc('id')
+            ->paginate(12)
+            ->through(fn (Product $product) => $this->presenter->card($product));
+
+        return Screen::render('catalogue.index', [
+            'categories' => $groups->map(fn (ProductCategory $category): array => $this->presenter->category($category)
+                + ['isCurrent' => $category->is($active)])->all(),
+            'activeCategory' => $active ? ['name' => $active->name, 'description' => $active->description] : null,
+            'products' => $products,
+            'contactUrl' => route('inquiries.contact'),
+        ]);
+    }
+
+    public function show(string $slug): View
+    {
+        $product = Product::published()->with(['category', 'publicVariants', 'coverFile', 'catalogueFile'])
+            ->where('slug', $slug)->firstOrFail();
+
+        return Screen::render('catalogue.show', [
+            'product' => $this->presenter->product($product),
+            'variants' => $this->presenter->variants($product),
+            'quoteUrl' => route('inquiries.quote'),
+            'preview' => false,
+        ]);
+    }
+
+    public function media(string $slug, string $kind): StreamedResponse
+    {
+        return self::mediaResponse(Product::published()->where('slug', $slug)->firstOrFail(), $kind);
+    }
+
+    public static function mediaResponse(Product $product, string $kind): StreamedResponse
+    {
+        $file = $kind === 'cover' ? $product->coverFile : $product->catalogueFile;
+        $disk = Storage::disk('local');
+        abort_unless($file && $disk->exists($file->storage_path), 404);
+
+        return $disk->response($file->storage_path, $file->original_name, [
+            'Content-Type' => $file->mime_type,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], $kind === 'cover' ? 'inline' : 'attachment');
+    }
+}

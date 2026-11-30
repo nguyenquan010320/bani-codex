@@ -1,0 +1,183 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Inquiry;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\ProductVariant;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Tests\TestCase;
+
+class InquirySubmissionTest extends TestCase
+{
+    use DatabaseMigrations;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['bani.inquiry_mail_to' => 'kinhdoanh@example.test']);
+    }
+
+    public function test_quote_with_a_public_variant_saves_the_snapshot_and_confirms_in_the_same_session(): void
+    {
+        $product = $this->product();
+        $variant = $this->variant($product, 'Quy cách duyệt');
+        $token = $this->token($product, $variant);
+
+        $response = $this->post('/bao-gia', $this->payload($product, $token, $variant))->assertStatus(303);
+        $inquiry = Inquiry::sole();
+        $this->assertSame('new', $inquiry->status);
+        $this->assertSame($variant->id, $inquiry->product_variant_id);
+        $this->assertSame($product->name, $inquiry->product_name_snapshot);
+        $this->assertSame('Quy cách duyệt', $inquiry->variant_label_snapshot);
+        $this->assertSame('m³', $inquiry->unit_snapshot);
+        $this->assertSame($variant->specs, $inquiry->variant_specs_snapshot);
+        $this->assertSame('sent', $inquiry->notification_status);
+
+        $receipt = $response->headers->get('Location');
+        $product->update(['name' => 'Tên thay đổi', 'status' => 'hidden', 'unit' => 'gói']);
+        $variant->delete();
+        $this->assertNull($inquiry->refresh()->product_variant_id);
+        $this->assertSame('Quy cách duyệt', $inquiry->variant_label_snapshot);
+        $this->get($receipt)->assertOk()->assertViewHas('code', $inquiry->code())->assertDontSee('0901234567');
+        $this->flushSession();
+        $this->get($receipt)->assertNotFound();
+    }
+
+    public function test_quote_without_public_variants_can_be_submitted_at_product_level(): void
+    {
+        $product = $this->product();
+        $hidden = $this->variant($product, 'Quy cách ẩn');
+        $hidden->update(['is_active' => false]);
+
+        $token = $this->token($product);
+        $this->post('/bao-gia', $this->payload($product, $token))->assertStatus(303);
+
+        $this->assertDatabaseHas('inquiries', [
+            'product_id' => $product->id,
+            'product_variant_id' => null,
+            'variant_label_snapshot' => null,
+            'variant_specs_snapshot' => null,
+            'unit_snapshot' => 'm³',
+        ]);
+    }
+
+    public function test_a_variant_from_another_product_is_rejected_and_the_form_keeps_the_contact(): void
+    {
+        $product = $this->product();
+        $valid = $this->variant($product, 'Quy cách A');
+        $other = $this->variant($this->product('san-pham-khac'), 'Quy cách B');
+        $token = $this->token($product, $valid);
+
+        $this->post('/bao-gia', $this->payload($product, $token, $other))
+            ->assertUnprocessable()
+            ->assertViewHas('form', fn (array $form): bool => $form['contextState'] === 'variant_changed'
+                && $form['submissionToken'] === $token
+                && isset($form['errors']['product_variant_id'])
+                && $form['old']['name'] === 'Khách thử nghiệm')
+            ->assertViewHas('selectedVariantId', null);
+
+        $this->assertDatabaseCount('inquiries', 0);
+        $this->post('/bao-gia', $this->payload($product, $token, $valid))->assertStatus(303);
+    }
+
+    public function test_repeated_submission_returns_the_same_code_and_sends_notification_once_even_after_hiding_the_product(): void
+    {
+        $product = $this->product();
+        $token = $this->token($product);
+        $payload = $this->payload($product, $token);
+        $first = $this->post('/bao-gia', $payload)->assertStatus(303);
+        $product->update(['status' => 'hidden']);
+        $second = $this->post('/bao-gia', $payload)->assertStatus(303);
+
+        $this->assertSame($first->headers->get('Location'), $second->headers->get('Location'));
+        $this->assertDatabaseCount('inquiries', 1);
+        $this->assertSame(1, Inquiry::sole()->notification_attempts);
+    }
+
+    public function test_smtp_failure_happens_after_commit_and_still_returns_confirmation(): void
+    {
+        $product = $this->product();
+        $token = $this->token($product);
+
+        Mail::shouldReceive('raw')->once()->andReturnUsing(function (string $body): never {
+            $this->assertSame(0, DB::transactionLevel());
+            $inquiry = Inquiry::sole();
+            $this->assertSame('sending', $inquiry->notification_status);
+            $this->assertStringContainsString($inquiry->code(), $body);
+            $this->assertStringNotContainsString('0901234567', $body);
+            throw new TransportException('Failure containing a private SMTP detail');
+        });
+
+        $response = $this->post('/bao-gia', $this->payload($product, $token))->assertStatus(303);
+        $inquiry = Inquiry::sole();
+        $this->assertSame('new', $inquiry->status);
+        $this->assertSame('failed', $inquiry->notification_status);
+        $this->assertSame('Không gửi được thông báo.', $inquiry->notification_last_error);
+        $this->assertSame(1, $inquiry->notification_attempts);
+        $this->get($response->headers->get('Location'))->assertOk()->assertViewHas('code', $inquiry->code());
+    }
+
+    public function test_missing_required_variant_and_contact_are_reported_and_general_inquiry_is_separate(): void
+    {
+        $product = $this->product();
+        $this->variant($product, 'Quy cách đang hiện');
+        $quote = $this->token($product);
+        $this->post('/bao-gia', $this->payload($product, $quote))
+            ->assertUnprocessable()->assertViewHas('form', fn (array $form) => isset($form['errors']['product_variant_id']));
+
+        $contact = $this->get('/lien-he')->assertOk()->viewData('form')['submissionToken'];
+        $this->post('/lien-he', ['name' => 'Khách', 'submission_token' => $contact])
+            ->assertUnprocessable()->assertViewHas('form', fn (array $form) => isset($form['errors']['phone'], $form['errors']['email']));
+        $this->post('/lien-he', ['name' => 'Khách', 'email' => 'khach@example.test', 'submission_token' => $contact])
+            ->assertStatus(303);
+
+        $this->assertDatabaseHas('inquiries', ['type' => 'general', 'product_name_snapshot' => null, 'product_id' => null]);
+        $this->assertDatabaseCount('inquiries', 1);
+    }
+
+    public function test_same_token_with_changed_data_requires_a_fresh_form(): void
+    {
+        $product = $this->product();
+        $token = $this->token($product);
+        $payload = $this->payload($product, $token);
+        $this->post('/bao-gia', $payload)->assertStatus(303);
+
+        $this->post('/bao-gia', array_replace($payload, ['name' => 'Khách khác']))->assertUnprocessable()
+            ->assertViewHas('form', fn (array $form) => isset($form['errors']['submission_token']) && $form['submissionToken'] !== $token);
+        $this->assertDatabaseCount('inquiries', 1);
+    }
+
+    private function product(string $slug = 'bani-aac'): Product
+    {
+        $category = ProductCategory::firstOrCreate(['slug' => 'be-tong-khi-chung-ap'], ['name' => 'Bê tông khí chưng áp']);
+
+        return $category->products()->create(['name' => 'Sản phẩm thử nghiệm', 'slug' => $slug, 'unit' => 'm³', 'status' => 'published']);
+    }
+
+    private function variant(Product $product, string $label): ProductVariant
+    {
+        return $product->variants()->create(['label' => $label, 'specs' => [['label' => 'Mẫu thử', 'value' => 'A']]]);
+    }
+
+    private function token(Product $product, ?ProductVariant $variant = null): string
+    {
+        return $this->get(route('inquiries.quote', ['product_id' => $product->id, 'product_variant_id' => $variant?->id]))
+            ->assertOk()->viewData('form')['submissionToken'];
+    }
+
+    private function payload(Product $product, string $token, ?ProductVariant $variant = null): array
+    {
+        return [
+            'name' => 'Khách thử nghiệm',
+            'phone' => '090 123 4567',
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'submission_token' => $token,
+        ];
+    }
+}

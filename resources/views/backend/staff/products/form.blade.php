@@ -1,0 +1,60 @@
+@extends('backend.layout')
+@section('title', $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm')
+@section('content')
+    <form method="POST" action="{{ $actionUrls['save'] }}" enctype="multipart/form-data">
+        @csrf
+        <p><label>Tên <input name="name" required maxlength="180" value="{{ old('name', $product?->name) }}"></label></p>
+        <p><label>Đường dẫn <input name="slug" maxlength="190" value="{{ old('slug', $product?->slug) }}" @readonly($product?->published_at)></label></p>
+        <p>
+            <label>Nhóm sản phẩm
+                <select name="category_id" required>
+                    <option value="">Chọn nhóm</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected((string) old('category_id', $product?->category_id) === (string) $category->id)>{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </p>
+        <p><label>Mô tả ngắn <textarea name="summary">{{ old('summary', $product?->summary) }}</textarea></label></p>
+        <p><label>Giới thiệu <textarea name="body">{{ old('body', $product?->body) }}</textarea></label></p>
+        <p><label>Đơn vị <input name="unit" maxlength="40" value="{{ old('unit', $product?->unit) }}"></label></p>
+        <p>
+            <label>Ảnh đại diện <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            @if($media['cover']) <a href="{{ $media['cover']['url'] }}">{{ $media['cover']['name'] }}</a> @endif
+        </p>
+        <p>
+            <label>Catalogue PDF <input name="catalogue" type="file" accept="application/pdf"></label>
+            @if($media['catalogue']) <a href="{{ $media['catalogue']['url'] }}">{{ $media['catalogue']['name'] }}</a> @endif
+        </p>
+        <div id="variants">
+            @foreach(old('variants', collect($variants)->values()->toArray()) as $row => $variant)
+                @include('backend.staff.products.variant', ['prefix' => "variants[$row]", 'variant' => $variant])
+            @endforeach
+        </div>
+        <button type="button" id="add-variant">Thêm quy cách</button>
+        <template id="variant-template">@include('backend.staff.products.variant', ['prefix' => 'variants[__row__]', 'variant' => []])</template>
+        <template id="spec-template">@include('backend.staff.products.spec', ['prefix' => '__spec__', 'spec' => []])</template>
+        <button>{{ !$product || $product->status === 'draft' ? 'Lưu nháp' : 'Lưu thay đổi' }}</button>
+    </form>
+    @if($actionUrls['preview']) <p><a href="{{ $actionUrls['preview'] }}">Xem trước</a></p> @endif
+    @foreach(['publish' => 'Xuất bản', 'hide' => 'Ẩn sản phẩm'] as $action => $label)
+        @if($actionUrls[$action])
+            <form method="POST" action="{{ $actionUrls[$action] }}">@csrf <button>{{ $label }}</button></form>
+        @endif
+    @endforeach
+    <script>
+        const variants = document.querySelector('#variants');
+        let row = Date.now();
+        document.querySelector('#add-variant').addEventListener('click', () => {
+            const template = document.querySelector('#variant-template').innerHTML;
+            variants.insertAdjacentHTML('beforeend', template.replaceAll('__row__', row++));
+        });
+        variants.addEventListener('click', event => {
+            const button = event.target.closest('[data-spec-prefix]');
+            if (!button) return;
+            const prefix = button.dataset.specPrefix + '[' + row++ + ']';
+            const template = document.querySelector('#spec-template').innerHTML;
+            button.insertAdjacentHTML('beforebegin', template.replaceAll('__spec__', prefix));
+        });
+    </script>
+@endsection
