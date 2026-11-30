@@ -27,6 +27,13 @@
             drawer.hidden = isOpen;
         });
 
+        drawer.addEventListener("click", function (event) {
+            if (event.target.closest('a[href^="#"]')) {
+                drawer.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape" && !drawer.hidden) {
                 drawer.hidden = true;

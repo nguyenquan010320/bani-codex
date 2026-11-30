@@ -21,12 +21,16 @@
     <link rel="icon" type="image/jpeg" href="{{ asset('brand/bani-group.jpg') }}">
     @include('partials.assets')
 </head>
-<body>
+<body class="@yield('body-class')">
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
     <header class="site-header">
         <div class="container site-header__inner">
             <a href="{{ $navUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Trang chủ">
-                @include('partials.brand')
+                @hasSection('header-brand')
+                    @yield('header-brand')
+                @else
+                    @include('partials.brand')
+                @endif
             </a>
             <nav class="site-nav" aria-label="Điều hướng chính">
                 @include('partials.public-nav', ['mobile' => false])
@@ -34,7 +38,7 @@
             <div class="site-header__actions">
                 <a href="{{ $navUrls['quoteCta'] ?? $navUrls['catalogue'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
                 <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav-drawer">
-                    Menu
+                    @yield('menu-toggle', 'Menu')
                 </button>
             </div>
         </div>
@@ -49,6 +53,7 @@
         @yield('content')
     </main>
 
+    @section('footer')
     <footer class="site-footer">
         <div class="container site-footer__inner">
             <strong>{{ $siteBrand['name'] }}</strong>
@@ -59,5 +64,6 @@
             </div>
         </div>
     </footer>
+    @show
 </body>
 </html>

@@ -1,5 +1,5 @@
 @php
-    $items = [
+    $items = $navItems ?? [
         'home' => 'Trang chủ',
         'about' => 'Giới thiệu',
         'areas' => 'Lĩnh vực',
@@ -8,11 +8,12 @@
         'posts' => 'Tin tức',
         'contact' => 'Liên hệ',
     ];
+    $navLinkClass ??= $mobile ? 'mobile-nav__link' : 'site-nav__link';
 @endphp
 @foreach($items as $key => $name)
     @if(!empty($navUrls[$key]))
         @if($mobile)<li>@endif
-        <a href="{{ $navUrls[$key] }}" class="{{ $mobile ? 'mobile-nav__link' : 'site-nav__link' }}" @if($activeNav === $key) aria-current="page" @endif>{{ $name }}</a>
+        <a href="{{ $navUrls[$key] }}" class="{{ $navLinkClass }}" @if($activeNav === $key) aria-current="page" @endif>{{ $name }}</a>
         @if($mobile)</li>@endif
     @endif
 @endforeach
