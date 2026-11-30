@@ -31,6 +31,30 @@ class WebsiteContentTest extends TestCase
         $this->get('/tin-tuc')->assertOk()->assertSee('Chưa có bài viết được công bố.');
     }
 
+    public function test_stitch_preview_requires_local_opt_in_and_yields_to_published_content(): void
+    {
+        $previewUrl = '/?stitch-preview=1';
+        $sampleProject = 'Hồ sơ công trình Bất động sản';
+        $samplePost = 'Ứng dụng tấm panel ALC trong thi công vách ngăn công trình';
+
+        $this->app->instance('env', 'production');
+        $this->get($previewUrl)->assertOk()->assertDontSee($sampleProject)->assertDontSee($samplePost);
+
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertDontSee($sampleProject)->assertDontSee($samplePost);
+        $this->get($previewUrl)->assertOk()->assertSee($sampleProject)->assertSee($samplePost);
+        $this->assertDatabaseCount('projects', 0);
+        $this->assertDatabaseCount('posts', 0);
+
+        $area = BusinessArea::create(['name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'status' => 'published']);
+        $project = Project::create(['title' => 'Dự án đã công bố', 'slug' => 'du-an-da-cong-bo', 'status' => 'published']);
+        $project->areas()->attach($area);
+        Post::create(['title' => 'Tin tức đã công bố', 'slug' => 'tin-tuc-da-cong-bo', 'status' => 'published']);
+
+        $this->get($previewUrl)->assertOk()->assertSee($project->title)->assertSee('Tin tức đã công bố')
+            ->assertDontSee($sampleProject)->assertDontSee($samplePost);
+    }
+
     public function test_editor_can_create_publish_filter_and_hide_project_with_private_gallery(): void
     {
         Storage::fake('local');

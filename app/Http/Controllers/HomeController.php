@@ -9,21 +9,33 @@ use App\Models\Project;
 use App\Support\CataloguePresenter;
 use App\Support\Screen;
 use App\Support\WebsitePresenter;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(CataloguePresenter $catalogue, WebsitePresenter $website): View
+    public function __invoke(Request $request, CataloguePresenter $catalogue, WebsitePresenter $website): View
     {
-        $products = Product::published()->with('coverFile')->orderByRaw('cover_file_id IS NULL')
+        $stitchPreview = app()->isLocal() && $request->boolean('stitch-preview');
+        $products = Product::published()->with('coverFile')
+            ->when($stitchPreview, fn ($query) => $query->orderByRaw('CASE slug WHEN ? THEN 1 WHEN ? THEN 2 ELSE 0 END', [
+                'minh-hoa-tam-be-tong-khi', 'minh-hoa-gach-aac',
+            ]))
+            ->orderByRaw('cover_file_id IS NULL')
             ->latest('published_at')->latest('id')->limit(3)->get()
             ->map(fn (Product $product) => $catalogue->card($product) + [
                 'quoteUrl' => route('inquiries.quote', ['product_id' => $product->id]),
+                'previewImage' => $stitchPreview ? match ($product->slug) {
+                    'minh-hoa-tam-be-tong-khi' => 'illustrations/stitch-alc-panels.jpg',
+                    'minh-hoa-gach-aac' => 'illustrations/stitch-aac-closeup.jpg',
+                    default => null,
+                } : null,
             ]);
         $areas = BusinessArea::published()->orderBy('sort_order')->orderBy('id')->get()
             ->keyBy('slug')->map(fn (BusinessArea $area) => $website->area($area));
 
         return Screen::render('home', [
+            'stitchPreview' => $stitchPreview,
             'products' => $products,
             'primaryArea' => $areas->pull('be-tong-khi-chung-ap'),
             'areas' => $areas,
