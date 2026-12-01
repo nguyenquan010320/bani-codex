@@ -44,7 +44,7 @@ class WebsitePresenter
         };
 
         return $this->area($area) + [
-            'cover' => $illustration && is_file(public_path($illustration))
+            'cover' => PublicReview::enabled() && $illustration && is_file(public_path($illustration))
                 ? ['url' => asset($illustration), 'alt' => '', 'isIllustration' => true]
                 : null,
         ];

@@ -1,5 +1,5 @@
 @php
-    $showUnconfiguredChannels = app()->isLocal();
+    $showUnconfiguredChannels = \App\Support\PublicReview::enabled();
     $contactChannels = [
         'facebook' => ['url' => $contactInfo['facebook_url'], 'label' => 'Xem fanpage Facebook'],
         'zalo' => ['url' => $contactInfo['zalo_url'], 'label' => 'Liên hệ qua Zalo'],

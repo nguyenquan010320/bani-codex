@@ -8,10 +8,12 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\SiteSetting;
+use App\Support\PublicReview;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\WebsitePresenter;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -21,19 +23,19 @@ class WebsiteController extends Controller
 
     public function about(): View
     {
-        $page = Page::published()->where('slug', 'gioi-thieu')->firstOrFail();
+        $page = Page::published()->where('slug', 'gioi-thieu')->first();
+        $article = $page ? $this->presenter->article($page) : PublicReview::about();
+        abort_unless($article, 404);
 
         return Screen::render('website.about', [
-            'article' => $this->presenter->article($page),
+            'article' => $article,
             'activeNav' => 'about',
         ]);
     }
 
     public function areas(): View
     {
-        $items = BusinessArea::published()->orderBy('sort_order')->orderBy('id')
-            ->with(['projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
-                ->latest('published_at')->latest('projects.id')->limit(1)])
+        $items = BusinessArea::published()->withCoverProject()->orderBy('sort_order')->orderBy('id')
             ->get()->keyBy('slug')->map(fn (BusinessArea $area) => $this->presenter->areaCard($area));
 
         return Screen::render('website.areas', [
@@ -68,29 +70,31 @@ class WebsiteController extends Controller
         abort_if($slug !== null && $active === null, 404);
         $items = Project::published()->with(['images', 'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
             ->when($active, fn ($query) => $query->whereHas('areas', fn ($areas) => $areas->whereKey($active->id)))
-            ->latest('published_at')->latest('id')->paginate(12)->withQueryString()
+            ->latest('published_at')->latest('id')->paginate(12)->appends(['linh_vuc' => $active?->slug])
             ->through(fn (Project $project) => $this->presenter->project($project) + [
                 'label' => $project->areas->pluck('name')->join(' · '),
                 'scope' => $project->bani_scope,
             ]);
 
-        return $this->listing('Dự án theo từng lĩnh vực', $items, 'Chưa có dự án được công bố trong danh sách này.', [
+        return $this->listing('Dự án theo từng lĩnh vực', $items, 'Chưa có dự án được công bố trong danh sách này.', 'projects', [
             'areas' => $areas,
             'activeArea' => $active?->slug,
-        ], activeNav: 'projects');
+        ]);
     }
 
     public function project(string $slug): View
     {
         $project = Project::published()->with(['images', 'products' => fn ($products) => $products->published(),
             'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
-            ->where('slug', $slug)->firstOrFail();
+            ->where('slug', $slug)->first();
+        $article = $project ? $this->presenter->article($project) : PublicReview::cards('projects')->firstWhere('slug', $slug);
+        abort_unless($article, 404);
 
-        return $this->article('Dự án', $this->presenter->article($project), [
+        return $this->article('Dự án', $article, [
             'activeNav' => 'projects',
             'backUrl' => route('website.projects'),
             'cardsTitle' => 'Sản phẩm đã cung cấp',
-            'cards' => $project->products->map(fn ($product) => [
+            'cards' => $project?->products->map(fn ($product) => [
                 'title' => $product->name, 'summary' => $product->summary, 'url' => route('catalogue.show', $product->slug),
             ]),
         ]);
@@ -101,14 +105,16 @@ class WebsiteController extends Controller
         $items = Post::published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
             ->through(fn (Post $post) => $this->presenter->post($post));
 
-        return $this->listing('Tin tức & Tài liệu kỹ thuật', $items, 'Chưa có bài viết được công bố.', activeNav: 'posts');
+        return $this->listing('Tin tức & Tài liệu kỹ thuật', $items, 'Chưa có bài viết được công bố.', 'posts');
     }
 
     public function post(string $slug): View
     {
-        $post = Post::published()->with('coverFile')->where('slug', $slug)->firstOrFail();
+        $post = Post::published()->with('coverFile')->where('slug', $slug)->first();
+        $article = $post ? $this->presenter->article($post) : PublicReview::cards('posts')->firstWhere('slug', $slug);
+        abort_unless($article, 404);
 
-        return $this->article('Tin tức', $this->presenter->article($post), [
+        return $this->article('Tin tức', $article, [
             'activeNav' => 'posts', 'backUrl' => route('website.posts'),
         ]);
     }
@@ -137,9 +143,13 @@ class WebsiteController extends Controller
         return SiteMedia::image($member->logoFile);
     }
 
-    private function listing(string $title, iterable $items, string $empty, array $extra = [], string $activeNav = ''): View
+    private function listing(string $title, LengthAwarePaginator $items, string $empty, string $activeNav, array $extra = []): View
     {
-        return Screen::render('website.index', compact('title', 'items', 'empty', 'activeNav') + $extra);
+        $cards = $items->total() === 0 && $items->onFirstPage()
+            ? PublicReview::cards($activeNav)->when($extra['activeArea'] ?? null, fn ($cards, $slug) => $cards->where('area_slug', $slug))
+            : $items;
+
+        return Screen::render('website.index', compact('title', 'items', 'empty', 'activeNav', 'cards') + $extra);
     }
 
     private function article(string $section, array $article, array $extra = []): View

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\PublishesContent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -17,5 +18,11 @@ class BusinessArea extends Model
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_business_areas');
+    }
+
+    public function scopeWithCoverProject(Builder $query): Builder
+    {
+        return $query->with(['projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
+            ->latest('published_at')->latest('projects.id')->limit(1)]);
     }
 }

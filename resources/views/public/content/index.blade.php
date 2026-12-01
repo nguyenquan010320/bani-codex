@@ -20,8 +20,8 @@
             </nav>
         @endif
 
-        @if(count($items))
-            @include('public.content.editorial-cards', ['cards' => $items, 'isProjects' => $isProjects, 'label' => $isProjects ? 'Xem hồ sơ công trình' : 'Đọc bài viết'])
+        @if(count($cards))
+            @include('public.content.editorial-cards', ['isProjects' => $isProjects, 'label' => $isProjects ? 'Xem hồ sơ công trình' : 'Đọc bài viết'])
             @include('partials.pagination', ['paginator' => $items])
         @else
             <div class="editorial-card editorial-empty">

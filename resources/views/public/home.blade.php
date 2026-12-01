@@ -1,22 +1,12 @@
 @extends('layouts.public')
 
 @php
-    $projectPreview = $stitchPreview && $projects->isEmpty();
-    $newsPreview = $stitchPreview && $posts->isEmpty();
-    $projectCards = $projectPreview ? config('bani-home-preview.projects') : $projects;
-    $newsCards = $newsPreview ? config('bani-home-preview.posts') : $posts;
     $areaIcons = ['bat-dong-san' => 'apartment', 'noi-that' => 'chair', 'my-thuat' => 'palette'];
-    $previewAreaSummaries = [
-        'bat-dong-san' => 'Phát triển & triển khai dự án',
-        'noi-that' => 'Thiết kế & thi công hoàn thiện',
-        'my-thuat' => 'Chế tác mỹ thuật kiến trúc',
-    ];
-
     $productWithPhoto = $products->first(fn ($product) => $product['cover'] && !$product['isDemo']);
-    $materialPhoto = $productWithPhoto['cover'] ?? [
-        'url' => asset('illustrations/stitch-aac-closeup.jpg'),
+    $materialPhoto = $productWithPhoto['cover'] ?? ($sampleHeroImage ? [
+        'url' => $sampleHeroImage,
         'alt' => 'Cận cảnh bề mặt bê tông khí chưng áp',
-    ];
+    ] : null);
 @endphp
 
 @section('title', 'Bani Group · Bê tông khí chưng áp')
@@ -34,10 +24,12 @@
                 <a class="home-arrow" href="#san-pham">Xem sản phẩm <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
             </div>
         </div>
-        <figure class="home-media home-hero__visual">
-            <img src="{{ $materialPhoto['url'] }}" alt="{{ $materialPhoto['alt'] }}" width="512" height="382" fetchpriority="high">
-            @unless($productWithPhoto)<figcaption>Ảnh minh họa</figcaption>@endunless
-        </figure>
+        @if($materialPhoto)
+            <figure class="home-media home-hero__visual">
+                <img src="{{ $materialPhoto['url'] }}" alt="{{ $materialPhoto['alt'] }}" width="512" height="382" fetchpriority="high">
+                @unless($productWithPhoto)<figcaption>Ảnh minh họa</figcaption>@endunless
+            </figure>
+        @endif
     </div>
 </section>
 
@@ -52,10 +44,9 @@
         <div class="home-grid home-grid--products">
             @forelse($products as $product)
                 <article class="home-card home-item">
-                    @if($product['cover'] || $product['isDemo'])
+                    @if($product['cover'])
                         <figure class="home-media home-item__media">
-                            <img src="{{ $product['previewImage'] ? asset($product['previewImage']) : ($product['cover']['url'] ?? asset('illustrations/stitch-alc-panels.jpg')) }}"
-                                alt="{{ $product['cover']['alt'] ?? 'Tấm bê tông khí chưng áp minh họa' }}"
+                            <img src="{{ $product['cover']['url'] }}" alt="{{ $product['cover']['alt'] }}"
                                 width="720" height="315" loading="lazy">
                             @if($product['isDemo'])<figcaption>Ảnh minh họa</figcaption>@endif
                         </figure>
@@ -87,10 +78,14 @@
         </header>
         @if($primaryArea)
             <article class="home-card home-primary-area">
-                <figure class="home-media">
-                    <img src="{{ asset('illustrations/stitch-aac-installation.jpg') }}" alt="Lắp dựng tấm bê tông khí chưng áp" width="512" height="286" loading="lazy">
-                    <figcaption>Ảnh minh họa</figcaption>
-                </figure>
+                @if($primaryArea['cover'])
+                    <figure class="home-media">
+                        <img src="{{ $primaryArea['cover']['url'] }}" alt="{{ $primaryArea['cover']['alt'] }}" width="512" height="286" loading="lazy">
+                        @if($primaryArea['cover']['isIllustration'])<figcaption>Ảnh minh họa</figcaption>@endif
+                    </figure>
+                @else
+                    <div class="home-media home-item__placeholder">Chưa có ảnh lĩnh vực</div>
+                @endif
                 <div class="home-primary-area__body">
                     <p class="home-badge"><span class="home-desktop-text">Lĩnh vực kinh doanh chủ đạo</span><span class="home-mobile-text">Chủ đạo</span></p>
                     <h3><a href="{{ $primaryArea['url'] }}">Cung cấp Bê tông khí<span class="home-desktop-text"> chưng áp</span> ALC &amp; AA</a></h3>
@@ -108,11 +103,7 @@
                             <span class="home-area-card__number home-desktop-text">Lĩnh vực {{ sprintf('%02d', $loop->iteration + 1) }}</span>
                         </div>
                         <h3><a href="{{ $area['url'] }}">{{ $area['title'] }}</a></h3>
-                        @if($stitchPreview && isset($previewAreaSummaries[$slug]))
-                            <p><span class="home-desktop-text">{{ $area['summary'] }}</span><span class="home-mobile-text">{{ $previewAreaSummaries[$slug] }}</span></p>
-                        @elseif($area['summary'])
-                            <p>{{ $area['summary'] }}</p>
-                        @endif
+                        @if($area['summary'])<p>{{ $area['summary'] }}</p>@endif
                     </article>
                 @endforeach
             </div>
@@ -128,29 +119,25 @@
             <p class="home-kicker">Hồ sơ công trình</p>
             <h2 id="home-projects-title">Dự án <span class="home-desktop-text">tiêu biểu </span>theo lĩnh vực</h2>
         </header>
-        @if(count($projectCards))
+        @if($projects->isNotEmpty())
             <div class="home-grid">
-                @foreach($projectCards as $project)
+                @foreach($projects as $project)
                     <article class="home-card home-item home-item--project">
-                        @if($projectPreview || $project['cover'])
+                        @if($project['cover'])
                             <figure class="home-media home-item__media">
-                                <img src="{{ $projectPreview ? asset($project['image']) : $project['cover']['url'] }}"
-                                    alt="{{ $projectPreview ? 'Hình minh họa lĩnh vực '.$project['area'] : $project['cover']['alt'] }}" width="512" height="382" loading="lazy">
-                                @if($projectPreview)<figcaption>Ảnh minh họa</figcaption>@endif
+                                <img src="{{ $project['cover']['url'] }}"
+                                    alt="{{ $project['cover']['alt'] }}" width="512" height="382" loading="lazy">
+                                @if(!empty($project['isIllustration']))<figcaption>Ảnh minh họa</figcaption>@endif
                             </figure>
                         @endif
                         <div class="home-item__body">
                             @if($project['area'])<p class="home-kicker">{{ $project['area'] }}</p>@endif
-                            <h3>
-                                @if($projectPreview){{ $project['title'] }}
-                                @else<a href="{{ $project['url'] }}">{{ $project['title'] }}</a>
-                                @endif
-                            </h3>
+                            <h3><a href="{{ $project['url'] }}">{{ $project['title'] }}</a></h3>
                             @if(!empty($project['summary']))<p>{{ $project['summary'] }}</p>@endif
                         </div>
                         @if($project['scope'])
                             <div class="home-item__scope">
-                                <span>{{ $projectPreview ? 'Hạng mục minh họa' : 'Hạng mục Bani đảm nhận' }}</span>
+                                <span>{{ !empty($project['isIllustration']) ? 'Hạng mục minh họa' : 'Hạng mục Bani đảm nhận' }}</span>
                                 <p>{{ $project['scope'] }}</p>
                             </div>
                         @endif
@@ -172,20 +159,19 @@
             <p class="home-kicker">Cập nhật chuyên ngành</p>
             <h2 id="home-news-title">Tin tức &amp; Tài liệu kỹ thuật</h2>
         </header>
-        @if(count($newsCards))
+        @if($posts->isNotEmpty())
             <div class="home-grid">
-                @foreach($newsCards as $post)
+                @foreach($posts as $post)
                     <article class="home-card home-news-card">
-                        @if($newsPreview)
-                            <p class="home-news-card__label">{{ $post['category'] }}</p>
-                            <h3>{{ $post['title'] }}</h3>
-                            <span class="home-news-card__note">Bài viết minh họa</span>
-                        @else
-                            @if($post['date'])<p class="home-news-card__label">{{ $post['date'] }}</p>@endif
-                            <h3><a href="{{ $post['url'] }}">{{ $post['title'] }}</a></h3>
-                            @if($post['summary'])<p>{{ $post['summary'] }}</p>@endif
-                            <a class="home-arrow" href="{{ $post['url'] }}">Đọc bài viết<span class="sr-only"> {{ $post['title'] }}</span></a>
+                        @if($post['category'] ?? $post['date'] ?? null)
+                            <p class="home-news-card__label">{{ $post['category'] ?? $post['date'] }}</p>
                         @endif
+                        <h3><a href="{{ $post['url'] }}">{{ $post['title'] }}</a></h3>
+                        @if(!empty($post['isIllustration']))<span class="home-news-card__note">Bài viết minh họa</span>@endif
+                        @if(!empty($post['summary']))<p>{{ $post['summary'] }}</p>@endif
+                        @empty($post['isIllustration'])
+                            <a class="home-arrow" href="{{ $post['url'] }}">Đọc bài viết<span class="sr-only"> {{ $post['title'] }}</span></a>
+                        @endempty
                     </article>
                 @endforeach
             </div>

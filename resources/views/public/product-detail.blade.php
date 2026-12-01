@@ -5,12 +5,13 @@
 
 @php
     $isDemo = $product['isDemo'];
+    $showDemoImages = $isDemo && \App\Support\PublicReview::enabled();
     $hasVariants = count($variants) > 0;
     $cover = $product['cover'];
-    if ($isDemo && !$cover) {
+    if ($showDemoImages && !$cover) {
         $cover = ['url' => asset('illustrations/stitch-alc-panels.jpg'), 'alt' => 'Tấm bê tông khí chưng áp minh họa'];
     }
-    $gallery = $isDemo ? [
+    $gallery = $showDemoImages ? [
         ['url' => asset('illustrations/stitch-aac-closeup.jpg'), 'alt' => 'Bề mặt bê tông khí chưng áp minh họa'],
         ['url' => asset('illustrations/stitch-aac-installation.jpg'), 'alt' => 'Lắp dựng tấm bê tông khí chưng áp minh họa'],
     ] : [];

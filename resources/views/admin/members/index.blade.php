@@ -9,8 +9,8 @@
             <a class="btn btn--gold" href="{{ route('staff.members.create') }}">Thêm thành viên</a>
         </div>
         @include('partials.staff-feedback')
-        @if(app()->isLocal())
-            <p><a href="{{ route('home', ['footer-preview' => 1]) }}#cong-ty-thanh-vien">Xem bố cục với bốn logo Bani Group minh họa</a></p>
+        @if(\App\Support\PublicReview::enabled())
+            <p><a href="{{ route('home') }}#cong-ty-thanh-vien">Xem mục Công ty thành viên trên trang chủ</a></p>
         @endif
 
         @forelse($members as $member)

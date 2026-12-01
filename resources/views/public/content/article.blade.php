@@ -22,6 +22,9 @@
                 </div>
             @endif
             <div class="editorial-article__copy">
+                @if(!empty($article['isIllustration']))
+                    <p class="editorial-label">Nội dung minh họa</p>
+                @endif
                 @if(!empty($article['date']))<p class="editorial-label">{{ $article['date'] }}</p>@endif
                 @if(!empty($article['location']))<p>{{ $article['location'] }}</p>@endif
                 @if(!empty($article['areas']))
@@ -32,7 +35,7 @@
                     </ul>
                 @endif
                 @if(!empty($article['scope']))
-                    <h2 class="editorial-heading">Hạng mục Bani Group đảm nhận</h2>
+                    <h2 class="editorial-heading">{{ !empty($article['isIllustration']) ? 'Hạng mục minh họa' : 'Hạng mục Bani Group đảm nhận' }}</h2>
                     <p class="editorial-article__scope">{{ $article['scope'] }}</p>
                 @endif
                 <div class="prose">{!! $article['bodyHtml'] !!}</div>

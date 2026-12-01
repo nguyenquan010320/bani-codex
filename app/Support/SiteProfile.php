@@ -48,7 +48,7 @@ class SiteProfile
 
         return [
             'home' => $home,
-            'about' => $this->hasAbout ? route('website.about') : ($onHome ? '#gioi-thieu' : $home.'#gioi-thieu'),
+            'about' => $this->hasAbout || PublicReview::enabled() ? route('website.about') : ($onHome ? '#gioi-thieu' : $home.'#gioi-thieu'),
             'catalogue' => route('catalogue.index'),
             'areas' => route('website.areas'),
             'projects' => route('website.projects'),

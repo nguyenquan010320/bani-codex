@@ -100,10 +100,6 @@ class WebsiteContentTest extends TestCase
             $this->assertSame(3, substr_count($page->getContent(), 'aria-disabled="true"'));
             $this->assertSame(3, substr_count($page->getContent(), 'Chưa cấu hình liên kết'));
         }
-        $this->get('/')->assertOk()
-            ->assertDontSee('Đơn vị minh họa A')
-            ->assertDontSee('Hồ sơ công trình Bất động sản');
-
         config(['bani.contact.zalo_url' => 'https://zalo.me/example']);
         $mixed = $this->get('/')->assertOk()
             ->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false);
@@ -114,18 +110,15 @@ class WebsiteContentTest extends TestCase
             ->assertDontSee('Chưa cấu hình liên kết')->assertDontSee('Xem fanpage Facebook')->assertDontSee('Nhắn tin qua Messenger');
     }
 
-    public function test_member_strip_uses_demo_content_only_in_local_preview_and_yields_to_approved_members(): void
+    public function test_member_strip_uses_demo_content_on_local_and_yields_to_approved_members(): void
     {
         $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
         $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
         $this->app->instance('env', 'local');
-        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên');
-        $this->get('/?stitch-preview=1')->assertOk()->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A');
-        $preview = $this->get('/?footer-preview=1')->assertOk()
+        $preview = $this->get('/')->assertOk()
             ->assertSee('class="site-footer company-footer"', false)
             ->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A')
-            ->assertSee('href="tel:0962633855"', false)
-            ->assertDontSee('Hồ sơ công trình Bất động sản');
+            ->assertSee('href="tel:0962633855"', false);
         foreach (['A', 'B', 'C', 'D'] as $label) {
             $preview->assertSee('src="'.asset('brand/bani-group.jpg').'" alt="Logo Đơn vị minh họa '.$label.'"', false);
         }
@@ -133,18 +126,18 @@ class WebsiteContentTest extends TestCase
         MemberCompany::create([
             'name' => 'Thành viên kiểm thử', 'website_url' => 'https://member.example.test/', 'is_visible' => true,
         ]);
-        foreach (['/', '/?stitch-preview=1'] as $path) {
+        foreach (['/', '/?stitch-preview=1', '/?footer-preview=1'] as $path) {
             $this->get($path)->assertOk()->assertSee('Công ty thành viên')
                 ->assertSee('href="https://member.example.test/"', false)
                 ->assertDontSee('Đơn vị minh họa A');
         }
-        $this->get('/?footer-preview=1')->assertOk()->assertSee('Đơn vị minh họa D')->assertDontSee('Thành viên kiểm thử');
         $this->get('/lien-he')->assertOk()->assertDontSee('Công ty thành viên');
     }
 
     public function test_areas_list_places_the_published_flagship_first_and_handles_missing_images(): void
     {
         $this->get('/linh-vuc')->assertOk()->assertSee('Chưa có lĩnh vực được công bố.');
+        $this->app->instance('env', 'local');
 
         BusinessArea::create(['name' => 'Mỹ thuật', 'slug' => 'my-thuat', 'status' => 'published', 'sort_order' => 1]);
         BusinessArea::create(['name' => 'Lĩnh vực thiếu ảnh', 'slug' => 'khong-co-anh', 'status' => 'published', 'sort_order' => 2]);
@@ -178,28 +171,56 @@ class WebsiteContentTest extends TestCase
         $this->get('/tin-tuc')->assertOk()->assertSee('Chưa có bài viết được công bố.');
     }
 
-    public function test_stitch_preview_requires_local_opt_in_and_yields_to_published_content(): void
+    public function test_local_review_lists_and_links_samples_and_prefers_published_content(): void
     {
-        $previewUrl = '/?stitch-preview=1';
         $sampleProject = 'Hồ sơ công trình Bất động sản';
         $samplePost = 'Ứng dụng tấm panel ALC trong thi công vách ngăn công trình';
+        $projectPath = '/du-an/minh-hoa-ho-so-cong-trinh-bat-dong-san';
+        $postPath = '/tin-tuc/minh-hoa-ung-dung-tam-panel-alc';
 
         $this->app->instance('env', 'production');
-        $this->get($previewUrl)->assertOk()->assertDontSee($sampleProject)->assertDontSee($samplePost);
+        $this->get('/?stitch-preview=1&footer-preview=1')->assertOk()
+            ->assertDontSee($sampleProject)->assertDontSee($samplePost)->assertDontSee('illustrations/stitch-', false);
+        $this->get('/du-an?stitch-preview=1')->assertOk()->assertDontSee($sampleProject);
+        $this->get('/tin-tuc?stitch-preview=1')->assertOk()->assertDontSee($samplePost);
+        $this->get($projectPath.'?stitch-preview=1')->assertNotFound();
+        $this->get($postPath.'?stitch-preview=1')->assertNotFound();
 
         $this->app->instance('env', 'local');
-        $this->get('/')->assertOk()->assertDontSee($sampleProject)->assertDontSee($samplePost);
-        $this->get($previewUrl)->assertOk()->assertSee($sampleProject)->assertSee($samplePost);
+        $area = BusinessArea::create(['name' => 'Bất động sản', 'slug' => 'bat-dong-san', 'status' => 'published']);
+        $this->get('/')->assertOk()->assertSee($sampleProject)->assertSee($samplePost)
+            ->assertSee($projectPath, false)->assertSee($postPath, false)
+            ->assertSee('illustrations/stitch-aac-closeup.jpg', false);
+        $this->get('/du-an')->assertOk()->assertSee($sampleProject)->assertSee('Nội dung minh họa');
+        $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertSee($sampleProject)->assertDontSee('Hồ sơ công trình Nội thất');
+        $this->get('/tin-tuc')->assertOk()->assertSee($samplePost)->assertSee('Nội dung minh họa');
+        $this->get($projectPath)->assertOk()->assertSee($sampleProject)->assertSee('Nội dung minh họa');
+        $this->get($postPath)->assertOk()->assertSee($samplePost)->assertSee('Nội dung minh họa');
         $this->assertDatabaseCount('projects', 0);
         $this->assertDatabaseCount('posts', 0);
 
-        $area = BusinessArea::create(['name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'status' => 'published']);
-        $project = Project::create(['title' => 'Dự án đã công bố', 'slug' => 'du-an-da-cong-bo', 'status' => 'published']);
+        $project = Project::create(['title' => 'Dự án đã công bố', 'slug' => basename($projectPath), 'status' => 'published']);
         $project->areas()->attach($area);
-        Post::create(['title' => 'Tin tức đã công bố', 'slug' => 'tin-tuc-da-cong-bo', 'status' => 'published']);
+        Post::create(['title' => 'Tin tức đã công bố', 'slug' => basename($postPath), 'status' => 'published']);
 
-        $this->get($previewUrl)->assertOk()->assertSee($project->title)->assertSee('Tin tức đã công bố')
+        $this->get('/')->assertOk()->assertSee($project->title)->assertSee('Tin tức đã công bố')
             ->assertDontSee($sampleProject)->assertDontSee($samplePost);
+        $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertSee($project->title)->assertDontSee($sampleProject);
+        $this->get('/tin-tuc')->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee($samplePost);
+        $this->get($projectPath)->assertOk()->assertSee($project->title)->assertDontSee('Nội dung minh họa');
+        $this->get($postPath)->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee('Nội dung minh họa');
+    }
+
+    public function test_about_has_a_local_sample_until_the_official_page_is_published(): void
+    {
+        $page = Page::create(['title' => 'Giới thiệu chính thức', 'slug' => 'gioi-thieu', 'status' => 'draft']);
+        $this->app->instance('env', 'production');
+        $this->get('/gioi-thieu?stitch-preview=1')->assertNotFound();
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertSee('href="'.route('website.about').'" class="site-nav__link"', false);
+        $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung minh họa')->assertDontSee($page->title);
+        $page->update(['status' => 'published']);
+        $this->get('/gioi-thieu')->assertOk()->assertSee($page->title)->assertDontSee('Nội dung minh họa');
     }
 
     public function test_editor_can_create_publish_filter_and_hide_project_with_private_gallery(): void
