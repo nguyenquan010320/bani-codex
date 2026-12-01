@@ -19,8 +19,6 @@ return [
         'zalo_url' => env('BANI_ZALO_URL'),
         'messenger_url' => env('BANI_MESSENGER_URL'),
     ],
-    // Approved members use a name and optional public logo path and website URL.
-    'members' => [],
     'inquiry_mail_to' => env('BANI_INQUIRY_MAIL_TO'),
     'inquiry_mail_retry_after' => 60,
     'display_timezone' => 'Asia/Ho_Chi_Minh',

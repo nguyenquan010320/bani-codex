@@ -7,6 +7,7 @@ use App\Http\Controllers\StaffCategoryController;
 use App\Http\Controllers\StaffContentController;
 use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\StaffInquiryController;
+use App\Http\Controllers\StaffMemberCompanyController;
 use App\Http\Controllers\StaffProductController;
 use App\Http\Controllers\StaffSessionController;
 use App\Http\Controllers\StaffSettingsController;
@@ -29,6 +30,7 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/tin-tuc/{slug}', 'post')->name('posts.show');
     Route::get('/tin-tuc/{slug}/anh', 'postImage')->name('posts.media');
     Route::get('/thuong-hieu/logo/{file}', 'logo')->whereNumber('file')->name('logo');
+    Route::get('/cong-ty-thanh-vien/{member}/logo/{file}', 'memberLogo')->whereNumber(['member', 'file'])->name('members.logo');
 });
 
 Route::get('/san-pham', [CatalogueController::class, 'index'])->name('catalogue.index');
@@ -103,6 +105,15 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
         Route::middleware(RequireStaffRole::class.':admin')->group(function (): void {
             Route::get('/cau-hinh', [StaffSettingsController::class, 'edit'])->name('settings.edit');
             Route::post('/cau-hinh', [StaffSettingsController::class, 'update'])->name('settings.update');
+            Route::controller(StaffMemberCompanyController::class)->prefix('cong-ty-thanh-vien')->name('members.')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/tao', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{member}/sua', 'edit')->whereNumber('member')->name('edit');
+                Route::post('/{member}', 'update')->whereNumber('member')->name('update');
+                Route::post('/{member}/hien-thi', 'visibility')->whereNumber('member')->name('visibility');
+                Route::get('/{member}/logo/{file}', 'logo')->whereNumber(['member', 'file'])->name('logo');
+            });
             Route::controller(StaffUserController::class)->prefix('nguoi-dung')->name('users.')->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/tao', 'create')->name('create');

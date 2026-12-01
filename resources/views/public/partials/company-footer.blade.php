@@ -1,4 +1,4 @@
-<footer @class(['site-footer', 'company-footer', 'company-footer--preview' => $footerPreview ?? false])>
+<footer class="site-footer company-footer">
     <div class="container site-footer__inner company-footer__inner">
         <div class="company-footer__identity">
             <a href="{{ $navUrls['home'] }}" class="company-footer__brand">

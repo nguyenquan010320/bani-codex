@@ -2,10 +2,10 @@
 
 return [
     'members' => [
-        ['name' => 'Đơn vị minh họa A', 'initial' => 'A'],
-        ['name' => 'Đơn vị minh họa B', 'initial' => 'B'],
-        ['name' => 'Đơn vị minh họa C', 'initial' => 'C'],
-        ['name' => 'Đơn vị minh họa D', 'initial' => 'D'],
+        ['name' => 'Đơn vị minh họa A', 'logo' => 'brand/bani-group.jpg'],
+        ['name' => 'Đơn vị minh họa B', 'logo' => 'brand/bani-group.jpg'],
+        ['name' => 'Đơn vị minh họa C', 'logo' => 'brand/bani-group.jpg'],
+        ['name' => 'Đơn vị minh họa D', 'logo' => 'brand/bani-group.jpg'],
     ],
     'projects' => [
         [

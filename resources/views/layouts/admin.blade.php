@@ -24,6 +24,9 @@
                         @if(in_array($currentUser['role'], ['admin', 'editor'], true))
                             <a href="{{ $adminNavUrls['products'] }}" class="admin-nav__link">Sản phẩm</a>
                         @endif
+                        @if($currentUser['role'] === 'admin')
+                            <a href="{{ $adminNavUrls['members'] }}" class="admin-nav__link" @if($activeAdminNav === 'members') aria-current="page" @endif>Công ty thành viên</a>
+                        @endif
                     </nav>
                 @endif
             </div>

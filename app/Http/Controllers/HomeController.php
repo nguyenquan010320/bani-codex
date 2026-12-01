@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessArea;
+use App\Models\MemberCompany;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
@@ -18,8 +19,15 @@ class HomeController extends Controller
     {
         $stitchPreview = app()->isLocal() && $request->boolean('stitch-preview');
         $footerPreview = app()->isLocal() && $request->boolean('footer-preview');
-        $members = config('bani.members');
-        $membersAreIllustrative = ($stitchPreview || $footerPreview) && $members === [];
+        $members = $footerPreview ? [] : MemberCompany::visible()->orderBy('id')->get()
+            ->map(fn (MemberCompany $member) => [
+                'name' => $member->name,
+                'url' => $member->website_url,
+                'logo' => $member->logo_file_id
+                    ? route('website.members.logo', ['member' => $member, 'file' => $member->logo_file_id])
+                    : null,
+            ])->all();
+        $membersAreIllustrative = $footerPreview || ($stitchPreview && $members === []);
         $products = Product::published()->with('coverFile')
             ->when($stitchPreview, fn ($query) => $query->orderByRaw('CASE slug WHEN ? THEN 1 WHEN ? THEN 2 ELSE 0 END', [
                 'minh-hoa-tam-be-tong-khi', 'minh-hoa-gach-aac',
@@ -39,7 +47,6 @@ class HomeController extends Controller
 
         return Screen::render('home', [
             'stitchPreview' => $stitchPreview,
-            'footerPreview' => $footerPreview,
             'members' => $membersAreIllustrative ? config('bani-home-preview.members') : $members,
             'membersAreIllustrative' => $membersAreIllustrative,
             'products' => $products,

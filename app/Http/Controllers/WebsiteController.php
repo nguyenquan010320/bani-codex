@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessArea;
+use App\Models\MemberCompany;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Project;
@@ -127,6 +128,13 @@ class WebsiteController extends Controller
     public function logo(int $file): StreamedResponse
     {
         return SiteMedia::image(SiteSetting::whereKey(1)->where('logo_file_id', $file)->firstOrFail()->logoFile);
+    }
+
+    public function memberLogo(MemberCompany $member, int $file): StreamedResponse
+    {
+        abort_unless($member->is_visible && $member->logo_file_id === $file, 404);
+
+        return SiteMedia::image($member->logoFile);
     }
 
     private function listing(string $title, iterable $items, string $empty, array $extra = [], string $activeNav = ''): View

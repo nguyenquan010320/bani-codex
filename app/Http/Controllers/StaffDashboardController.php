@@ -36,6 +36,7 @@ class StaffDashboardController extends Controller
         if ($user->hasRole('admin')) {
             $links[] = ['title' => 'Nhóm sản phẩm', 'url' => route('staff.categories.index')];
             $links[] = ['title' => 'Cấu hình website', 'url' => route('staff.settings.edit')];
+            $links[] = ['title' => 'Công ty thành viên', 'url' => route('staff.members.index')];
             $links[] = ['title' => 'Tài khoản nội bộ', 'url' => route('staff.users.index')];
         }
 

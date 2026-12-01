@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BusinessArea;
 use App\Models\Inquiry;
+use App\Models\MemberCompany;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Project;
@@ -85,25 +86,28 @@ class WebsiteContentTest extends TestCase
     public function test_member_strip_uses_demo_content_only_in_local_preview_and_yields_to_approved_members(): void
     {
         $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
-        $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Công ty thành viên')->assertDontSee('company-footer--preview');
+        $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
         $this->app->instance('env', 'local');
-        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên')->assertDontSee('company-footer--preview');
+        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên');
         $this->get('/?stitch-preview=1')->assertOk()->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A');
-        $this->get('/?footer-preview=1')->assertOk()
-            ->assertSee('member-strip--preview')->assertSee('company-footer--preview')
+        $preview = $this->get('/?footer-preview=1')->assertOk()
+            ->assertSee('class="site-footer company-footer"', false)
             ->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A')
             ->assertSee('href="tel:0962633855"', false)
             ->assertDontSee('Hồ sơ công trình Bất động sản');
+        foreach (['A', 'B', 'C', 'D'] as $label) {
+            $preview->assertSee('src="'.asset('brand/bani-group.jpg').'" alt="Logo Đơn vị minh họa '.$label.'"', false);
+        }
 
-        config(['bani.members' => [[
-            'name' => 'Thành viên kiểm thử', 'logo' => 'brand/bani-group.jpg', 'url' => 'https://member.example.test/',
-        ]]]);
+        MemberCompany::create([
+            'name' => 'Thành viên kiểm thử', 'website_url' => 'https://member.example.test/', 'is_visible' => true,
+        ]);
         foreach (['/', '/?stitch-preview=1'] as $path) {
             $this->get($path)->assertOk()->assertSee('Công ty thành viên')
-                ->assertSee('alt="Logo Thành viên kiểm thử"', false)
                 ->assertSee('href="https://member.example.test/"', false)
                 ->assertDontSee('Đơn vị minh họa A');
         }
+        $this->get('/?footer-preview=1')->assertOk()->assertSee('Đơn vị minh họa D')->assertDontSee('Thành viên kiểm thử');
         $this->get('/lien-he')->assertOk()->assertDontSee('Công ty thành viên');
     }
 
