@@ -18,12 +18,16 @@
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
     <header class="site-header">
         <div class="container site-header__inner">
-            <a href="{{ $navUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Trang chủ">
+            <a href="{{ $navUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Trang chủ" aria-describedby="header-slogan">
                 @if($siteBrand['logoUrl'])
                     <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
-                @else
-                    <span class="brand-mark__name">{{ $siteBrand['name'] }}</span>
                 @endif
+                <span class="brand-mark__text">
+                    @unless($siteBrand['logoUrl'])
+                        <span class="brand-mark__name">{{ $siteBrand['name'] }}</span>
+                    @endunless
+                    <span class="brand-slogan" id="header-slogan">{{ $siteBrand['slogan'] }}</span>
+                </span>
             </a>
             <nav class="site-nav" aria-label="Điều hướng chính">
                 @include('partials.public-nav', ['mobile' => false])

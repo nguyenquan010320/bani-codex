@@ -5,7 +5,11 @@
                 @if($siteBrand['logoUrl'])
                     <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
                 @endif
-                <span><strong>{{ $siteBrand['name'] }}</strong><small>banigroup.vn</small></span>
+                <span>
+                    <strong>{{ $siteBrand['name'] }}</strong>
+                    <small>banigroup.vn</small>
+                    <span class="brand-slogan">{{ $siteBrand['slogan'] }}</span>
+                </span>
             </a>
             <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p>
             <a class="company-footer__link" href="{{ $navUrls['about'] }}">Giới thiệu Bani Group</a>

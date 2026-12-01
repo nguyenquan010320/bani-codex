@@ -336,7 +336,7 @@ a {
     flex-shrink: 0;
 }
 
-.brand-mark:hover {
+.admin-header .brand-mark:hover {
     color: #FFFFFF;
 }
 

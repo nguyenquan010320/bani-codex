@@ -26,6 +26,7 @@ class SiteProfile
     {
         return [
             'name' => $this->settings?->brand_name ?? 'Bani Group',
+            'slogan' => config('bani.company_slogan'),
             'usesBundledLogo' => $this->settings === null,
             'logoUrl' => match (true) {
                 $this->settings === null => asset('brand/bani-group.jpg'),

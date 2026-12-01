@@ -18,10 +18,6 @@
 .home-product__body .home-product__label { margin-top: 0; font-size: .8rem; font-weight: 700; color: var(--bg-navy-700); }
 .home-product__link { font-weight: 700; }
 
-@media (max-width: 760px) {
-    .site-header__actions > .btn { display: none; }
-}
-
 @font-face {
     font-family: "Stitch Material Symbols";
     src: url("../fonts/stitch-material-symbols.woff2") format("woff2");
@@ -95,11 +91,8 @@
         color: var(--home-green);
     }
 
-    .public-layout :is(.brand-mark, .company-footer__brand, .home-product__media):hover {
-        outline: 2px solid var(--public-focus-ring);
-    }
-
     .public-layout .home-product__media:hover {
+        outline: 2px solid var(--public-focus-ring);
         outline-offset: -2px;
     }
 }
@@ -142,6 +135,22 @@
     border-radius: 4px;
 }
 
+.public-layout .brand-mark,
+.public-layout .brand-mark__text {
+    min-width: 0;
+}
+
+.public-layout .brand-mark {
+    flex-shrink: 1;
+}
+
+.brand-slogan {
+    display: block;
+    color: var(--home-gold);
+    font: 600 12px / 1.35 var(--home-heading);
+    white-space: pre;
+}
+
 .public-layout .site-header .site-nav {
     gap: 24px;
 }
@@ -182,10 +191,6 @@
 
 .public-layout .site-header__actions {
     gap: 8px;
-}
-
-.public-layout .site-header .site-header__actions > .btn {
-    display: inline-flex;
 }
 
 .public-layout .nav-toggle {
@@ -664,12 +669,16 @@
         gap: 8px;
     }
 
+    .public-layout .brand-mark {
+        gap: 8px;
+    }
+
+    .site-header .brand-slogan {
+        font-size: clamp(12px, 3.25vw, 14px);
+    }
+
     .public-layout .site-header .site-header__actions > .btn {
-        min-height: 32px;
-        padding: 8px 12px;
-        font-size: 12px;
-        line-height: 16px;
-        letter-spacing: .4px;
+        display: none;
     }
 
     .public-layout .home-logo {
