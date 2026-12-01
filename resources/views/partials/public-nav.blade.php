@@ -1,6 +1,7 @@
 @php
     $items = [
         'about' => 'Giới thiệu',
+        'home' => 'Trang chủ',
         'catalogue' => 'Sản phẩm',
         'areas' => 'Lĩnh vực',
         'projects' => 'Dự án',

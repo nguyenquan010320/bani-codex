@@ -70,23 +70,6 @@
     </div>
 </section>
 
-<section class="home-section" id="gioi-thieu" aria-labelledby="home-about-title">
-    <div class="container home-about__grid">
-        <div class="home-about__copy">
-            <header class="home-heading">
-                <h2 id="home-about-title">Giới thiệu Bani Group</h2>
-            </header>
-            <p>{{ $aboutSummary }}</p>
-            <a class="btn btn--gold" href="{{ $navUrls['about'] }}">Tìm hiểu về Bani Group</a>
-        </div>
-        @if($siteBrand['logoUrl'])
-            <div class="home-card home-about__brand">
-                <img src="{{ $siteBrand['logoUrl'] }}" alt="Logo {{ $siteBrand['name'] }}" loading="lazy">
-            </div>
-        @endif
-    </div>
-</section>
-
 <section class="home-section home-section--tint" id="linh-vuc" aria-labelledby="home-areas-title">
     <div class="container">
         <header class="home-heading">

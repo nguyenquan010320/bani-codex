@@ -107,7 +107,6 @@
 
 .public-layout .site-header .site-nav__link:hover,
 .public-layout .site-header .site-nav__link[aria-current="page"],
-.homepage .site-header .site-nav__link[href$="/san-pham"],
 .public-layout .mobile-nav__link:hover,
 .public-layout .mobile-nav__link[aria-current="page"] {
     color: var(--home-gold);
@@ -361,45 +360,6 @@
 .home-grid--products {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 32px;
-}
-
-.home-about__grid {
-    display: grid;
-    align-items: center;
-    gap: 32px;
-}
-
-.home-about__grid:has(.home-about__brand) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-}
-
-.home-about__copy {
-    display: grid;
-    justify-items: start;
-    gap: 20px;
-}
-
-.home-about__copy .home-heading,
-.home-about__copy p {
-    margin: 0;
-}
-
-.home-about__copy p {
-    max-width: 60ch;
-    color: var(--home-ink-muted);
-    line-height: 1.65;
-}
-
-.home-about__brand {
-    display: grid;
-    padding: 24px;
-    place-items: center;
-}
-
-.home-about__brand img {
-    display: block;
-    width: min(100%, 280px);
-    height: auto;
 }
 
 .home-card {
@@ -686,7 +646,6 @@
     }
 
     .home-hero__grid,
-    .home-about__grid:has(.home-about__brand),
     .home-grid,
     .home-primary-area {
         grid-template-columns: minmax(0, 1fr);
@@ -699,18 +658,6 @@
     .home-hero__grid {
         gap: 24px;
         padding-block: 32px;
-    }
-
-    .home-about__grid {
-        gap: 20px;
-    }
-
-    .home-about__brand {
-        padding: 12px;
-    }
-
-    .home-about__brand img {
-        width: min(100%, 172px);
     }
 
     .home-hero__copy {

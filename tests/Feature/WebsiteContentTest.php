@@ -23,9 +23,18 @@ class WebsiteContentTest extends TestCase
     {
         $contact = route('inquiries.contact');
         $about = route('website.about');
-        $this->get('/')->assertOk()->assertSee('id="gioi-thieu"', false)
+        $home = $this->get('/')->assertOk()
             ->assertSee('class="site-footer company-footer"', false)
-            ->assertSee('class="company-footer__link" href="'.$about.'"', false);
+            ->assertSee('class="company-footer__link" href="'.$about.'"', false)
+            ->assertSeeInOrder([
+                '>Giới thiệu</a>', '>Trang chủ</a>', '>Sản phẩm</a>',
+                '>Giới thiệu</a>', '>Trang chủ</a>', '>Sản phẩm</a>',
+            ], false)
+            ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
+            ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
+            ->assertSeeInOrder(['id="home-products-title"', 'id="home-areas-title"'], false)
+            ->assertDontSee('id="home-about-title"', false);
+        $this->assertCurrentPublicMenu($home, 'Trang chủ');
 
         foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
             $this->get($path)->assertOk()
@@ -233,7 +242,7 @@ class WebsiteContentTest extends TestCase
         $this->get($postPath)->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee('Nội dung minh họa');
     }
 
-    public function test_home_and_about_use_the_company_overview_until_the_official_page_is_published(): void
+    public function test_about_uses_the_company_overview_until_the_official_page_is_published(): void
     {
         $page = Page::create([
             'title' => 'Giới thiệu chính thức', 'slug' => 'gioi-thieu', 'status' => 'draft',
@@ -241,17 +250,11 @@ class WebsiteContentTest extends TestCase
         ]);
         $overview = config('bani.company_intro');
         $this->app->instance('env', 'production');
-        $this->get('/')->assertOk()
-            ->assertSeeInOrder(['id="home-products-title"', 'id="home-about-title"', 'id="home-areas-title"'], false)
-            ->assertSee('href="'.route('website.about').'">Tìm hiểu về Bani Group</a>', false)
-            ->assertSee($overview)->assertDontSee('Thông tin đã duyệt');
         $this->get('/gioi-thieu')->assertOk()->assertSee($overview)->assertDontSee($page->title);
 
         $page->update(['status' => 'published']);
-        $this->get('/')->assertOk()->assertSee('Thông tin đã duyệt & công bố. Nội dung bổ sung.')
-            ->assertDontSee('Nội dung độc hại')->assertDontSee($overview);
         $this->get('/gioi-thieu')->assertOk()->assertSee($page->title)->assertSee('<strong>đã duyệt</strong>', false)
-            ->assertDontSee($overview);
+            ->assertDontSee('Nội dung độc hại')->assertDontSee($overview);
 
         $page->update(['status' => 'hidden']);
         $this->app->instance('env', 'local');
