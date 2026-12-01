@@ -239,16 +239,21 @@
     z-index: 12;
     right: var(--contact-dock-edge);
     bottom: calc(var(--contact-dock-edge) + var(--contact-dock-offset, 0px));
+    font-family: var(--public-font);
+}
+
+.contact-dock,
+.contact-dock__channels {
     display: grid;
     gap: 8px;
-    font-family: var(--public-font);
 }
 
 .contact-dock[data-obstructed] {
     visibility: hidden;
 }
 
-.contact-dock__icon {
+.contact-dock__icon,
+.contact-dock__top {
     --public-focus-edge: var(--home-gold);
     position: relative;
     display: grid;
@@ -266,7 +271,25 @@
     display: block;
 }
 
-.contact-dock__icon[href]:focus-visible {
+.contact-dock__top {
+    padding: 0;
+    border-color: var(--action-gold-bg);
+    color: var(--action-gold-ink);
+    background: var(--action-gold-bg);
+    cursor: pointer;
+}
+
+.contact-dock__top[hidden] {
+    display: none;
+}
+
+.contact-dock__top .home-icon {
+    font-size: 22px;
+    transform: rotate(-90deg);
+}
+
+.contact-dock__icon[href]:focus-visible,
+.contact-dock__top:focus-visible {
     border-color: var(--home-green);
 }
 
@@ -300,13 +323,18 @@
         background: var(--home-card-surface);
     }
 
+    .contact-dock__top:hover {
+        border-color: var(--home-green);
+        background: var(--action-gold-hover);
+    }
+
     .contact-dock__icon:hover .contact-dock__hint {
         visibility: visible;
     }
 }
 
 @media (max-width: 1023px) {
-    .public-layout:has(.contact-dock) :is(.quote-section, .contact-section) > .container {
+    .public-layout:has(.contact-dock__channels) :is(.quote-section, .contact-section) > .container {
         padding-inline-end: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 8px);
     }
 }

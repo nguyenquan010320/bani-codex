@@ -156,9 +156,11 @@
     }
 
     function initContactDock() {
-        var dock = document.querySelector("[data-contact-dock]");
+        var dock = document.querySelector("[data-floating-controls]");
         if (!dock) return;
 
+        var backToTop = dock.querySelector("[data-back-to-top]");
+        var homeLink = document.querySelector(".site-header .brand-mark");
         var protectedElements = document.querySelectorAll(
             ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form"
         );
@@ -166,6 +168,7 @@
 
         function placeDock() {
             frame = 0;
+            backToTop.hidden = window.scrollY <= 240;
             var gap = 12;
             var dockRect = dock.getBoundingClientRect();
             var viewportHeight = window.innerHeight;
@@ -192,6 +195,12 @@
         function schedulePlacement() {
             if (!frame) frame = window.requestAnimationFrame(placeDock);
         }
+
+        backToTop.addEventListener("click", function () {
+            var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+            homeLink.focus({ preventScroll: true });
+        });
 
         window.addEventListener("scroll", schedulePlacement, { passive: true });
         window.addEventListener("resize", schedulePlacement);
