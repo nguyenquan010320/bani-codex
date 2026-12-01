@@ -85,9 +85,15 @@ class WebsiteContentTest extends TestCase
     public function test_member_strip_uses_demo_content_only_in_local_preview_and_yields_to_approved_members(): void
     {
         $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Công ty thành viên')->assertDontSee('company-footer--preview');
         $this->app->instance('env', 'local');
-        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên')->assertDontSee('company-footer--preview');
         $this->get('/?stitch-preview=1')->assertOk()->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A');
+        $this->get('/?footer-preview=1')->assertOk()
+            ->assertSee('member-strip--preview')->assertSee('company-footer--preview')
+            ->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A')
+            ->assertSee('href="tel:0962633855"', false)
+            ->assertDontSee('Hồ sơ công trình Bất động sản');
 
         config(['bani.members' => [[
             'name' => 'Thành viên kiểm thử', 'logo' => 'brand/bani-group.jpg', 'url' => 'https://member.example.test/',

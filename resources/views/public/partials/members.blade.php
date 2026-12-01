@@ -1,4 +1,4 @@
-<section class="member-strip" aria-labelledby="members-heading">
+<section id="cong-ty-thanh-vien" @class(['member-strip', 'member-strip--preview' => $footerPreview]) aria-labelledby="members-heading">
     <div class="container">
         <div class="member-strip__heading">
             <h2 id="members-heading">Công ty thành viên</h2>
@@ -10,6 +10,8 @@
                     <div class="member-strip__logo">
                         @if(!empty($member['logo']))
                             <img src="{{ asset($member['logo']) }}" alt="Logo {{ $member['name'] }}" loading="lazy" decoding="async">
+                        @elseif($footerPreview && $membersAreIllustrative && isset($member['initial']))
+                            <span class="member-strip__initial" aria-hidden="true">{{ $member['initial'] }}</span>
                         @else
                             <span>Logo chờ cung cấp</span>
                         @endif

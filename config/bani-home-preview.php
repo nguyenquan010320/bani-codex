@@ -2,10 +2,10 @@
 
 return [
     'members' => [
-        ['name' => 'Đơn vị minh họa A'],
-        ['name' => 'Đơn vị minh họa B'],
-        ['name' => 'Đơn vị minh họa C'],
-        ['name' => 'Đơn vị minh họa D'],
+        ['name' => 'Đơn vị minh họa A', 'initial' => 'A'],
+        ['name' => 'Đơn vị minh họa B', 'initial' => 'B'],
+        ['name' => 'Đơn vị minh họa C', 'initial' => 'C'],
+        ['name' => 'Đơn vị minh họa D', 'initial' => 'D'],
     ],
     'projects' => [
         [

@@ -17,8 +17,9 @@ class HomeController extends Controller
     public function __invoke(Request $request, CataloguePresenter $catalogue, WebsitePresenter $website): View
     {
         $stitchPreview = app()->isLocal() && $request->boolean('stitch-preview');
+        $footerPreview = app()->isLocal() && $request->boolean('footer-preview');
         $members = config('bani.members');
-        $membersAreIllustrative = $stitchPreview && $members === [];
+        $membersAreIllustrative = ($stitchPreview || $footerPreview) && $members === [];
         $products = Product::published()->with('coverFile')
             ->when($stitchPreview, fn ($query) => $query->orderByRaw('CASE slug WHEN ? THEN 1 WHEN ? THEN 2 ELSE 0 END', [
                 'minh-hoa-tam-be-tong-khi', 'minh-hoa-gach-aac',
@@ -38,6 +39,7 @@ class HomeController extends Controller
 
         return Screen::render('home', [
             'stitchPreview' => $stitchPreview,
+            'footerPreview' => $footerPreview,
             'members' => $membersAreIllustrative ? config('bani-home-preview.members') : $members,
             'membersAreIllustrative' => $membersAreIllustrative,
             'products' => $products,
