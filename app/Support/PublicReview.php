@@ -30,19 +30,4 @@ class PublicReview
             'bodyHtml' => '<p>'.e($entry['body']).'</p>',
         ]);
     }
-
-    public static function about(): ?array
-    {
-        if (! self::enabled()) {
-            return null;
-        }
-
-        $entry = config('bani-home-preview.about');
-
-        return [
-            'title' => $entry['title'],
-            'bodyHtml' => '<p>'.e($entry['body']).'</p>',
-            'isIllustration' => true,
-        ];
-    }
 }

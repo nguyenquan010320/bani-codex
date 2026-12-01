@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Page;
 use App\Models\SiteSetting;
 use Illuminate\Database\QueryException;
 
@@ -10,22 +9,16 @@ class SiteProfile
 {
     private ?SiteSetting $settings = null;
 
-    public readonly bool $hasAbout;
-
     public function __construct(bool $loadSettings = true)
     {
         if (! $loadSettings) {
-            $this->hasAbout = false;
-
             return;
         }
 
         try {
             $this->settings = SiteSetting::find(1);
-            $this->hasAbout = Page::published()->where('slug', 'gioi-thieu')->exists();
         } catch (QueryException) {
             // Keep navigation available on the recoverable quote error screen.
-            $this->hasAbout = false;
         }
     }
 
@@ -42,13 +35,11 @@ class SiteProfile
         ];
     }
 
-    public function navigation(bool $onHome = false): array
+    public function navigation(): array
     {
-        $home = route('home');
-
         return [
-            'home' => $home,
-            'about' => $this->hasAbout || PublicReview::enabled() ? route('website.about') : ($onHome ? '#gioi-thieu' : $home.'#gioi-thieu'),
+            'home' => route('home'),
+            'about' => route('website.about'),
             'catalogue' => route('catalogue.index'),
             'areas' => route('website.areas'),
             'projects' => route('website.projects'),
@@ -94,7 +85,7 @@ class SiteProfile
             'facebook_name' => $config['facebook_name'] ?: 'Bani Group',
             'facebook_embed_url' => $facebookUrl
                 ? 'https://www.facebook.com/plugins/page.php?'.http_build_query([
-                    'href' => $facebookUrl, 'width' => 240, 'height' => 132, 'small_header' => 'true', 'adapt_container_width' => 'true',
+                    'href' => $facebookUrl, 'width' => 240, 'height' => 180, 'small_header' => 'true', 'adapt_container_width' => 'true',
                 ])
                 : null,
             'zalo_url' => $this->providerUrl($config['zalo_url'], ['zalo.me', 'oa.zalo.me']),

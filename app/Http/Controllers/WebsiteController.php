@@ -23,9 +23,11 @@ class WebsiteController extends Controller
 
     public function about(): View
     {
-        $page = Page::published()->where('slug', 'gioi-thieu')->first();
-        $article = $page ? $this->presenter->article($page) : PublicReview::about();
-        abort_unless($article, 404);
+        $page = Page::published()->where('slug', Page::ABOUT_SLUG)->first();
+        $article = $page ? $this->presenter->article($page) : [
+            'title' => 'Giới thiệu Bani Group',
+            'bodyHtml' => '<p>'.e(config('bani.company_intro')).'</p>',
+        ];
 
         return Screen::render('website.about', [
             'article' => $article,

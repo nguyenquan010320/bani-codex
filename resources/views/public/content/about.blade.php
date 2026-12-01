@@ -10,11 +10,15 @@
                     <a class="editorial-intro__back" href="{{ $backUrl }}">Quay lại chỉnh sửa</a>
                     <p class="demo-pill">Xem trước · {{ $statusLabels[$article['previewStatus']] }}</p>
                 @else
-                    <p class="areas-intro__label">{{ !empty($article['isIllustration']) ? 'Nội dung minh họa' : 'Giới thiệu' }}</p>
+                    <p class="areas-intro__label">Giới thiệu</p>
                 @endif
                 <h1 class="editorial-heading">{{ $article['title'] }}</h1>
             </div>
-            <div class="editorial-placeholder editorial-about-hero__media">Chưa có ảnh giới thiệu</div>
+            @if($siteBrand['logoUrl'])
+                <div class="editorial-about-hero__media">
+                    <img src="{{ $siteBrand['logoUrl'] }}" alt="Logo {{ $siteBrand['name'] }}">
+                </div>
+            @endif
         </div>
     </header>
     <section class="editorial-about-content">

@@ -45,7 +45,7 @@ class Screen
             'siteBrand' => $profile->brand(),
             'roleLabels' => $roles,
             'statusLabels' => ['draft' => 'Nháp', 'published' => 'Đã xuất bản', 'hidden' => 'Đã ẩn'],
-            'navUrls' => $profile->navigation(onHome: $name === 'home'),
+            'navUrls' => $profile->navigation(),
             'adminNavUrls' => [
                 'inbox' => route('staff.inquiries.index'),
                 'home' => route('staff.home'),

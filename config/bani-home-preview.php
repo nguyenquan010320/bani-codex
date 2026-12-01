@@ -1,10 +1,6 @@
 <?php
 
 return [
-    'about' => [
-        'title' => 'Giới thiệu Bani Group',
-        'body' => 'Trang giới thiệu này dùng để duyệt bố cục trên máy local. Nội dung chính thức sẽ xuất hiện sau khi được công bố.',
-    ],
     'hero_image' => 'illustrations/stitch-aac-closeup.jpg',
     'product_images' => [
         'minh-hoa-tam-be-tong-khi' => 'illustrations/stitch-alc-panels.jpg',

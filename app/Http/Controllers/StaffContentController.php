@@ -136,7 +136,7 @@ class StaffContentController extends Controller
         $titleField = $section->titleField();
         $model = $section->model();
         if ($section === ContentSection::Pages) {
-            $request->merge(['slug' => 'gioi-thieu']);
+            $request->merge(['slug' => Page::ABOUT_SLUG]);
         } elseif ($request->input('slug') === null && is_string($request->input($titleField))) {
             $request->merge(['slug' => $record?->slug ?? rtrim(Str::limit(Str::slug($request->input($titleField)), 155, ''), '-')]);
         }

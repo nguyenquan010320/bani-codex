@@ -8,10 +8,20 @@ use App\Models\Page;
 use App\Models\Post;
 use App\Models\Project;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class WebsitePresenter
 {
     public function __construct(private CataloguePresenter $catalogue) {}
+
+    public function aboutSummary(string $body): string
+    {
+        $html = $this->catalogue->cleanBody($body);
+        $html = preg_replace('~</(?:p|h[23]|li|blockquote|t[dh])>|<br\s*/?>~i', ' ', $html);
+        $text = Str::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return $text !== '' ? Str::limit($text, 240, '…', preserveWords: true) : config('bani.company_intro');
+    }
 
     public function area(BusinessArea $area): array
     {

@@ -22,17 +22,17 @@ class WebsiteContentTest extends TestCase
     public function test_public_navigation_reuses_the_home_shell_and_links_to_an_available_form(): void
     {
         $contact = route('inquiries.contact');
-        $aboutFallback = route('home').'#gioi-thieu';
+        $about = route('website.about');
         $this->get('/')->assertOk()->assertSee('id="gioi-thieu"', false)
             ->assertSee('class="site-footer company-footer"', false)
-            ->assertSee('class="company-footer__link" href="#gioi-thieu"', false);
+            ->assertSee('class="company-footer__link" href="'.$about.'"', false);
 
         foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('class="home-logo"', false)
                 ->assertSee('class="site-footer company-footer"', false)
-                ->assertSee('class="company-footer__link" href="'.$aboutFallback.'"', false)
-                ->assertSee('href="'.$aboutFallback.'" class="site-nav__link"', false)
+                ->assertSee('class="company-footer__link" href="'.$about.'"', false)
+                ->assertSee('href="'.$about.'" class="site-nav__link"', false)
                 ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         }
         $this->assertCurrentPublicMenu($this->get('/san-pham'), 'Sản phẩm');
@@ -65,8 +65,9 @@ class WebsiteContentTest extends TestCase
 
     public function test_contact_channels_use_separate_provider_urls_and_always_offer_direct_links(): void
     {
+        $this->app->instance('env', 'production');
         config([
-            'bani.contact.facebook_name' => 'Fanpage kiểm thử',
+            'bani.contact.facebook_name' => 'Bani Group kiểm thử',
             'bani.contact.facebook_url' => 'https://www.facebook.com/example',
             'bani.contact.zalo_url' => 'https://zalo.me/example',
             'bani.contact.messenger_url' => 'https://m.me/example-messenger',
@@ -81,12 +82,33 @@ class WebsiteContentTest extends TestCase
             ->assertDontSee('class="contact-dock__icon" href="tel:', false)
             ->assertSee('href="tel:0962633855"', false)
             ->assertSee('href="tel:0945394388"', false)
-            ->assertSee('Fanpage kiểm thử')
+            ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+            ->assertSee('title="Fanpage Bani Group kiểm thử"', false)
+            ->assertSee('src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fexample', false)
+            ->assertSee('href="https://www.facebook.com/example" target="_blank" rel="noopener">Xem trên Facebook</a>', false)
+            ->assertDontSee('Chưa cấu hình fanpage Facebook')
             ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
             ->assertDontSee('Vị trí Bani Group trên Google Maps');
 
         config(['bani.contact.messenger_url' => 'https://www.facebook.com/example']);
         $this->get('/')->assertOk()->assertSee('Xem trên Facebook')->assertDontSee('Nhắn tin qua Messenger');
+    }
+
+    public function test_facebook_footer_placeholder_is_visible_only_on_local(): void
+    {
+        $this->app->instance('env', 'local');
+        foreach (['/', '/lien-he'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+                ->assertSee('Chưa cấu hình fanpage Facebook')
+                ->assertDontSee('facebook.com/plugins/page.php', false)
+                ->assertDontSee('Xem trên Facebook');
+        }
+
+        $this->app->instance('env', 'production');
+        config(['bani.contact.facebook_url' => 'https://example.test/not-facebook']);
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('footer-facebook-title', false);
+        $this->get('/lien-he')->assertOk()->assertDontSee('footer-facebook-title', false);
     }
 
     public function test_contact_dock_shows_unconfigured_channels_only_in_the_local_environment(): void
@@ -211,16 +233,29 @@ class WebsiteContentTest extends TestCase
         $this->get($postPath)->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee('Nội dung minh họa');
     }
 
-    public function test_about_has_a_local_sample_until_the_official_page_is_published(): void
+    public function test_home_and_about_use_the_company_overview_until_the_official_page_is_published(): void
     {
-        $page = Page::create(['title' => 'Giới thiệu chính thức', 'slug' => 'gioi-thieu', 'status' => 'draft']);
+        $page = Page::create([
+            'title' => 'Giới thiệu chính thức', 'slug' => 'gioi-thieu', 'status' => 'draft',
+            'body' => '<p>Thông tin <strong>đã duyệt</strong> &amp; công bố.</p><p>Nội dung bổ sung.</p><script>Nội dung độc hại</script>',
+        ]);
+        $overview = config('bani.company_intro');
         $this->app->instance('env', 'production');
-        $this->get('/gioi-thieu?stitch-preview=1')->assertNotFound();
-        $this->app->instance('env', 'local');
-        $this->get('/')->assertOk()->assertSee('href="'.route('website.about').'" class="site-nav__link"', false);
-        $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung minh họa')->assertDontSee($page->title);
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['id="home-products-title"', 'id="home-about-title"', 'id="home-areas-title"'], false)
+            ->assertSee('href="'.route('website.about').'">Tìm hiểu về Bani Group</a>', false)
+            ->assertSee($overview)->assertDontSee('Thông tin đã duyệt');
+        $this->get('/gioi-thieu')->assertOk()->assertSee($overview)->assertDontSee($page->title);
+
         $page->update(['status' => 'published']);
-        $this->get('/gioi-thieu')->assertOk()->assertSee($page->title)->assertDontSee('Nội dung minh họa');
+        $this->get('/')->assertOk()->assertSee('Thông tin đã duyệt & công bố. Nội dung bổ sung.')
+            ->assertDontSee('Nội dung độc hại')->assertDontSee($overview);
+        $this->get('/gioi-thieu')->assertOk()->assertSee($page->title)->assertSee('<strong>đã duyệt</strong>', false)
+            ->assertDontSee($overview);
+
+        $page->update(['status' => 'hidden']);
+        $this->app->instance('env', 'local');
+        $this->get('/gioi-thieu')->assertOk()->assertSee($overview)->assertDontSee($page->title);
     }
 
     public function test_editor_can_create_publish_filter_and_hide_project_with_private_gallery(): void
@@ -275,12 +310,13 @@ class WebsiteContentTest extends TestCase
     public function test_about_and_news_expose_only_published_content(): void
     {
         $editor = User::factory()->create(['role' => 'editor']);
-        $this->get('/gioi-thieu')->assertNotFound();
+        $this->get('/gioi-thieu')->assertOk()->assertSee(config('bani.company_intro'));
         $this->actingAs($editor)->post('/quan-tri/trang-noi-dung', [
             'title' => 'Giới thiệu thử', 'body' => '<p>Nội dung đã duyệt</p><script>forbidden()</script>',
         ])->assertStatus(303);
         $page = Page::sole();
-        $this->get('/gioi-thieu')->assertNotFound();
+        $this->get('/gioi-thieu')->assertOk()->assertSee(config('bani.company_intro'))
+            ->assertDontSee('Nội dung đã duyệt');
         $this->post('/quan-tri/trang-noi-dung/'.$page->id.'/xuat-ban')->assertStatus(303);
         $this->app->forgetScopedInstances();
         $about = $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung đã duyệt')->assertDontSee('forbidden()')

@@ -13,7 +13,7 @@
 @section('body-class', 'bani-public homepage')
 
 @section('content')
-<section class="home-hero" id="gioi-thieu" aria-labelledby="home-title">
+<section class="home-hero" aria-labelledby="home-title">
     <div class="container home-hero__grid">
         <div class="home-hero__copy">
             <p class="home-badge home-hero__badge"><span class="home-desktop-text">Lĩnh vực chủ đạo</span><span class="home-mobile-text">Chủ đạo</span> · {{ $siteBrand['name'] }}</p>
@@ -67,6 +67,23 @@
                 <p class="home-card home-empty">Chưa có sản phẩm được công bố.</p>
             @endforelse
         </div>
+    </div>
+</section>
+
+<section class="home-section" id="gioi-thieu" aria-labelledby="home-about-title">
+    <div class="container home-about__grid">
+        <div class="home-about__copy">
+            <header class="home-heading">
+                <h2 id="home-about-title">Giới thiệu Bani Group</h2>
+            </header>
+            <p>{{ $aboutSummary }}</p>
+            <a class="btn btn--gold" href="{{ $navUrls['about'] }}">Tìm hiểu về Bani Group</a>
+        </div>
+        @if($siteBrand['logoUrl'])
+            <div class="home-card home-about__brand">
+                <img src="{{ $siteBrand['logoUrl'] }}" alt="Logo {{ $siteBrand['name'] }}" loading="lazy">
+            </div>
+        @endif
     </div>
 </section>
 
