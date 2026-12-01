@@ -31,6 +31,7 @@
         'product_variant_id' => 'field-product_variant_id',
         'name' => 'field-name',
         'contact' => 'field-contact',
+        'business_area_id' => 'field-business-area',
         'quantity' => 'field-quantity',
         'phone' => 'field-phone',
         'email' => 'field-email',
@@ -217,6 +218,25 @@
                             </div>
                         @endif
 
+                        @unless($isQuote)
+                            <div class="form-group form-group--business-area">
+                                <label for="field-business-area" class="form-label">Lĩnh vực quan tâm</label>
+                                <select id="field-business-area" name="business_area_id" class="form-select" @disabled($businessAreas === null)
+                                    @isset($fieldErrors['business_area_id']) aria-invalid="true" aria-describedby="error-business-area" @endisset>
+                                    <option value="">{{ $businessAreas === null ? 'Tạm thời chưa tải được danh sách' : 'Không chọn lĩnh vực' }}</option>
+                                    @foreach($businessAreas ?? [] as $area)
+                                        <option value="{{ $area->id }}" @selected($selectedBusinessAreaId === $area->id)>{{ $area->name }}</option>
+                                    @endforeach
+                                </select>
+                                @if($businessAreas === null && $selectedBusinessAreaId)
+                                    <input type="hidden" name="business_area_id" value="{{ $selectedBusinessAreaId }}">
+                                @endif
+                                @isset($fieldErrors['business_area_id'])
+                                    <p id="error-business-area" class="form-error">{{ $fieldErrors['business_area_id'] }}</p>
+                                @endisset
+                            </div>
+                        @endunless
+
                         {{-- Message / Needs --}}
                         <div class="form-group form-group--message">
                             <label for="field-message" class="form-label">{{ $isQuote ? 'Nội dung yêu cầu' : 'Nội dung trao đổi' }}</label>
@@ -235,7 +255,7 @@
                             <p id="hint-message" class="{{ $isQuote ? 'sr-only' : 'form-hint' }}">
                                 {{ $isQuote
                                     ? 'Tùy chọn. Số lượng dự kiến và nội dung yêu cầu cộng lại tối đa 4.000 ký tự.'
-                                    : 'Tùy chọn (tối đa 4.000 ký tự). Gợi ý ghi số lượng dự kiến hoặc địa điểm giao hàng để nhận báo giá sát nhu cầu hơn.' }}
+                                    : 'Tùy chọn. Lĩnh vực quan tâm và nội dung trao đổi cộng lại tối đa 4.000 ký tự.' }}
                             </p>
                             @if (isset($fieldErrors['message']))
                                 <p id="error-message" class="form-error">{{ $fieldErrors['message'] }}</p>

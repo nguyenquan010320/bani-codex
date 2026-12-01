@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\BusinessArea;
 use App\Models\Inquiry;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
@@ -232,6 +234,65 @@ class InquirySubmissionTest extends TestCase
         $this->post('/bao-gia', array_replace($payload, ['name' => 'Khách khác']))->assertUnprocessable()
             ->assertViewHas('form', fn (array $form) => isset($form['errors']['submission_token']) && $form['submissionToken'] !== $token);
         $this->assertDatabaseCount('inquiries', 1);
+    }
+
+    public function test_contact_keeps_the_selected_area_after_validation_and_saves_its_public_name_once(): void
+    {
+        $area = BusinessArea::create(['name' => 'Nội thất', 'slug' => 'noi-that', 'status' => 'published']);
+        BusinessArea::create(['name' => 'Lĩnh vực nội bộ', 'slug' => 'noi-bo', 'status' => 'hidden']);
+        $token = $this->get('/lien-he')->assertOk()->assertSee('Nội thất')->assertDontSee('Lĩnh vực nội bộ')
+            ->viewData('form')['submissionToken'];
+        $notes = "Cần tư vấn hoàn thiện văn phòng.\nCó thể liên hệ vào thứ Ba.";
+        $payload = [
+            'name' => 'Khách kiểm thử',
+            'business_area_id' => $area->id,
+            'message' => $notes,
+            'submission_token' => $token,
+        ];
+
+        $this->post('/lien-he', $payload + ['contact' => ''])->assertUnprocessable()
+            ->assertViewHas('selectedBusinessAreaId', $area->id)
+            ->assertViewHas('form', fn (array $form) => $form['old']['message'] === $notes && isset($form['errors']['contact']));
+        $this->assertDatabaseCount('inquiries', 0);
+
+        $payload += ['contact' => 'khach@example.test', 'business_area_name' => 'Tên do khách gửi'];
+        $receipt = $this->post('/lien-he', $payload)->assertStatus(303)->headers->get('Location');
+        $this->post('/lien-he', $payload)->assertStatus(303)->assertRedirect($receipt);
+        $inquiry = Inquiry::sole();
+        $expected = "Lĩnh vực quan tâm: Nội thất\n\n".$notes;
+        $this->assertSame($expected, $inquiry->message);
+        $this->actingAs(User::factory()->create(['role' => 'sales']))
+            ->get(route('staff.inquiries.show', $inquiry))->assertOk()->assertSee($expected);
+    }
+
+    public function test_contact_saves_just_the_notes_when_no_area_is_selected(): void
+    {
+        $token = $this->get('/lien-he')->assertOk()->viewData('form')['submissionToken'];
+        $notes = "Nội dung tư vấn chung.\nDòng thứ hai.";
+        $this->post('/lien-he', [
+            'name' => 'Khách kiểm thử', 'contact' => '090 123 4567', 'business_area_id' => '',
+            'message' => $notes, 'submission_token' => $token,
+        ])->assertStatus(303);
+
+        $this->assertSame($notes, Inquiry::sole()->message);
+    }
+
+    public function test_contact_rejects_areas_that_are_invalid_or_no_longer_public(): void
+    {
+        $area = BusinessArea::create(['name' => 'Nội thất', 'slug' => 'noi-that', 'status' => 'published']);
+        $token = $this->get('/lien-he')->assertOk()->assertSee('Nội thất')->viewData('form')['submissionToken'];
+        $area->update(['status' => 'hidden']);
+        $notes = 'Ghi chú đi kèm.';
+        foreach (['khong-phai-id', $area->id, $area->id + 100, [$area->id]] as $invalid) {
+            $this->post('/lien-he', [
+                'name' => 'Khách kiểm thử', 'contact' => 'khach@example.test', 'business_area_id' => $invalid,
+                'message' => $notes, 'submission_token' => $token,
+            ])->assertUnprocessable()
+                ->assertViewHas('form', fn (array $form) => $form['old']['message'] === $notes && isset($form['errors']['business_area_id']))
+                ->assertSee('id="error-business-area"', false);
+        }
+
+        $this->assertDatabaseCount('inquiries', 0);
     }
 
     public function test_unavailable_catalogue_keeps_a_branded_503_and_the_quote_for_retry(): void

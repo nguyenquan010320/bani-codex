@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BusinessArea;
 use App\Models\Product;
 use App\Services\InquiryIntake;
 use App\Services\InquiryNotification;
@@ -22,6 +23,10 @@ class InquirySubmissionController extends Controller
     private const CONTACT_FIELDS = ['name', 'phone', 'email', 'message'];
 
     private const QUOTE_FIELDS = ['contact', 'quantity'];
+
+    private const GENERAL_FIELDS = ['contact', 'business_area_id'];
+
+    private const MESSAGE_LIMIT = 4000;
 
     private const PHONE_RULES = ['string', 'max:32', 'regex:/^\+?[0-9]{7,15}$/D'];
 
@@ -79,7 +84,7 @@ class InquirySubmissionController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'required_without:email', ...self::PHONE_RULES],
             'email' => ['nullable', 'required_without:phone', ...self::EMAIL_RULES],
-            'message' => ['nullable', 'string', 'max:4000'],
+            'message' => ['nullable', 'string', 'max:'.self::MESSAGE_LIMIT],
             'product_id' => $mode === 'quote' ? ['required', 'integer', 'min:1'] : ['prohibited'],
             'product_variant_id' => $mode === 'quote' ? ['nullable', 'integer', 'min:1'] : ['prohibited'],
             'submission_token' => ['required', 'uuid'],
@@ -95,6 +100,8 @@ class InquirySubmissionController extends Controller
             if (is_string($quantity) && $quantity !== '' && ($notes === null || is_string($notes))) {
                 $input['message'] = 'Số lượng dự kiến: '.$quantity.($notes === null || $notes === '' ? '' : "\n\n".$notes);
             }
+        } else {
+            $rules['business_area_id'] = ['bail', 'nullable', 'integer', 'min:1'];
         }
 
         $validator = Validator::make($input, $rules, [
@@ -107,6 +114,7 @@ class InquirySubmissionController extends Controller
             'contact.*' => 'Vui lòng nhập số điện thoại hoặc email hợp lệ.',
             'quantity.max' => 'Số lượng dự kiến được nhập tối đa 120 ký tự.',
             'quantity.*' => 'Vui lòng ghi số lượng và đơn vị trên một dòng.',
+            'business_area_id.*' => 'Vui lòng chọn một lĩnh vực đang được công bố hoặc để trống.',
             ...($mode === 'quote' ? ['message.max' => 'Số lượng dự kiến và nội dung yêu cầu cộng lại tối đa 4.000 ký tự.'] : []),
             'product_id.*' => 'Sản phẩm hiện không nhận báo giá.',
             'product_variant_id.*' => 'Vui lòng chọn một quy cách đang hiển thị của sản phẩm.',
@@ -135,6 +143,11 @@ class InquirySubmissionController extends Controller
         }
 
         try {
+            if (isset($validated['business_area_id'])) {
+                $validated['message'] = $this->messageWithBusinessArea(
+                    (int) $validated['business_area_id'], $validated['message'] ?? null,
+                );
+            }
             $inquiry = $intake->submit($mode, $token, $validated);
         } catch (ValidationException $exception) {
             $errors = $exception->errors();
@@ -229,6 +242,16 @@ class InquirySubmissionController extends Controller
         ];
         if ($mode === 'general') {
             $data['contactInfo'] = app(SiteProfile::class)->contact();
+            $data['selectedBusinessAreaId'] = $request->isMethod('GET') ? null : $this->positiveId($request->input('business_area_id'));
+            try {
+                $data['businessAreas'] = BusinessArea::published()->orderBy('sort_order')->orderBy('id')->get(['id', 'name']);
+            } catch (QueryException $exception) {
+                if ($status !== 503) {
+                    throw $exception;
+                }
+
+                $data['businessAreas'] = null;
+            }
         }
         if ($status === 503) {
             $data['retryProductId'] = $productId;
@@ -246,7 +269,26 @@ class InquirySubmissionController extends Controller
 
     private function formFields(string $mode): array
     {
-        return $mode === 'quote' ? [...self::CONTACT_FIELDS, ...self::QUOTE_FIELDS] : [...self::CONTACT_FIELDS, 'contact'];
+        return [...self::CONTACT_FIELDS, ...($mode === 'quote' ? self::QUOTE_FIELDS : self::GENERAL_FIELDS)];
+    }
+
+    private function messageWithBusinessArea(int $areaId, ?string $notes): string
+    {
+        $areaName = BusinessArea::published()->whereKey($areaId)->value('name');
+        if ($areaName === null) {
+            throw ValidationException::withMessages([
+                'business_area_id' => 'Vui lòng chọn một lĩnh vực đang được công bố hoặc để trống.',
+            ]);
+        }
+
+        $message = 'Lĩnh vực quan tâm: '.$areaName.($notes === null || $notes === '' ? '' : "\n\n".$notes);
+        if (mb_strlen($message) > self::MESSAGE_LIMIT) {
+            throw ValidationException::withMessages([
+                'message' => 'Lĩnh vực quan tâm và nội dung trao đổi cộng lại tối đa 4.000 ký tự.',
+            ]);
+        }
+
+        return $message;
     }
 
     private function activeForms(Request $request): array

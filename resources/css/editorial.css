@@ -278,6 +278,10 @@
     margin-bottom: 24px;
 }
 
+.quote-form.contact-form {
+    gap: 16px;
+}
+
 .contact-panel .quote-form__actions {
     justify-content: flex-end;
 }
@@ -372,8 +376,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .contact-form .form-group--message,
-    .contact-form .quote-form__actions {
+    .contact-form :is(.form-group--business-area, .form-group--message, .quote-form__actions) {
         grid-column: 1 / -1;
     }
 }
