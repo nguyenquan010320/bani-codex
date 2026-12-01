@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Inquiry;
 use App\Models\User;
+use App\Support\SiteProfile;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -43,10 +44,10 @@ class InquiryNotification
         }
 
         $sent = false;
-        $to = config('bani.inquiry_mail_to');
         $error = 'Không gửi được thông báo.';
         try {
-            if (! is_string($to) || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            $to = app(SiteProfile::class)->notificationRecipient();
+            if ($to === null) {
                 $error = 'Chưa cấu hình địa chỉ nhận thông báo hợp lệ.';
                 throw new RuntimeException($error);
             }

@@ -7,7 +7,7 @@
                 @endif
                 @include('public.partials.brand-slogan', ['sloganId' => 'footer-slogan'])
             </a>
-            <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p>
+            @if($contactInfo['company_name']) <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p> @endif
             <a class="company-footer__link" href="{{ $navUrls['about'] }}">Giới thiệu Bani Group</a>
         </div>
 

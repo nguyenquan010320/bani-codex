@@ -40,6 +40,16 @@
 .editor-form fieldset { min-width: 0; margin: 1rem 0 0; }
 .editor-form fieldset > label { display: block; margin: .6rem 0; }
 .editor-form fieldset .editor-check { display: flex; }
+.settings-form { max-width: 960px; }
+.settings-form .form-fieldset { display: grid; gap: .85rem; margin-top: 0; }
+.settings-form .form-fieldset > .editor-check { margin: 0; }
+.settings-form #settings-maps-check[hidden] { display: none; }
+.settings-form__grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.settings-form__field { display: grid; gap: .3rem; min-width: 0; }
+.settings-form__logo { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; }
+.settings-form__logo > div { flex: 1 1 16rem; min-width: 0; }
+.settings-form__logo .editor-check { margin-top: .5rem; }
+.settings-form .form-input[aria-invalid="true"], .settings-form .form-textarea[aria-invalid="true"] { border-color: #dc2626; }
 .home-products { align-items: start; }
 .site-footer__links a { display: inline-flex; align-items: center; min-height: 42px; }
 @media (max-width: 540px) {
