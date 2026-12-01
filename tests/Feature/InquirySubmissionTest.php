@@ -71,6 +71,32 @@ class InquirySubmissionTest extends TestCase
         ]);
     }
 
+    public function test_quote_keeps_the_selected_summary_and_entered_fields_on_validation_error(): void
+    {
+        $product = $this->product();
+        $variant = $this->variant($product, 'Quy cách đã chọn');
+        $token = $this->token($product, $variant);
+        $message = 'Số lượng dự kiến 25 m³, giao tại công trình.';
+
+        $this->post('/bao-gia', array_replace($this->payload($product, $token, $variant), [
+            'name' => '',
+            'email' => 'khach@example.test',
+            'message' => $message,
+        ]))->assertUnprocessable()
+            ->assertViewHas('selectedVariantId', $variant->id)
+            ->assertViewHas('form', fn (array $form): bool => $form['old']['message'] === $message
+                && $form['old']['phone'] === '090 123 4567'
+                && $form['old']['email'] === 'khach@example.test')
+            ->assertSee('data-quote-variant-summary aria-live="polite">Quy cách đã chọn</dd>', false)
+            ->assertSee('Chưa có ảnh sản phẩm')
+            ->assertSee($message);
+
+        $this->assertDatabaseCount('inquiries', 0);
+        $this->post('/bao-gia', $this->payload($product, $token, $variant) + ['message' => $message])
+            ->assertStatus(303);
+        $this->assertDatabaseHas('inquiries', ['message' => $message, 'product_variant_id' => $variant->id]);
+    }
+
     public function test_a_variant_from_another_product_is_rejected_and_the_form_keeps_the_contact(): void
     {
         $product = $this->product();
@@ -133,7 +159,9 @@ class InquirySubmissionTest extends TestCase
         $this->variant($product, 'Quy cách đang hiện');
         $quote = $this->token($product);
         $this->post('/bao-gia', $this->payload($product, $quote))
-            ->assertUnprocessable()->assertViewHas('form', fn (array $form) => isset($form['errors']['product_variant_id']));
+            ->assertUnprocessable()
+            ->assertViewHas('form', fn (array $form) => isset($form['errors']['product_variant_id']))
+            ->assertDontSee('Quy cách vừa thay đổi');
 
         $contact = $this->get('/lien-he')->assertOk()->viewData('form')['submissionToken'];
         $this->post('/lien-he', ['name' => 'Khách', 'submission_token' => $contact])

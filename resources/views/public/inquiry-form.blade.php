@@ -19,6 +19,10 @@
             $fieldErrors[$key] = (string) $val;
         }
     }
+    if ($isQuote && isset($fieldErrors['phone'], $fieldErrors['email']) && $fieldErrors['phone'] === $fieldErrors['email']) {
+        $fieldErrors['contact'] = $fieldErrors['phone'];
+        unset($fieldErrors['phone'], $fieldErrors['email']);
+    }
 
     $fieldAnchors = [
         'product_variant_id' => 'field-product_variant_id',
@@ -30,16 +34,17 @@
     ];
 
     $hasVariantOptions = !empty($variantOptions) && count($variantOptions) > 0;
-    $currentVariantId = array_key_exists('product_variant_id', $old)
-        ? $old['product_variant_id']
-        : ($selectedVariantId ?? '');
+    $currentVariantId = $selectedVariantId ?? null;
+    $selectedVariant = $isQuote ? collect($variantOptions)->firstWhere('id', $currentVariantId) : null;
     $canSubmitForm = $contextState !== 'product_unavailable' && empty($form['tokenExpired']);
     $headerQuoteUrl = $canSubmitForm ? '#inquiry-form' : null;
 @endphp
 
 @section('title', $isQuote ? 'Yêu cầu báo giá — Bani Group' : 'Liên hệ tư vấn chung — Bani Group')
+@section('body-class', $isQuote ? 'bani-public quote-page' : '')
 
 @section('content')
+@unless($isQuote)
 <section class="page-hero page-hero--compact">
     <div class="container">
         <nav class="breadcrumb" aria-label="Đường dẫn điều hướng">
@@ -47,41 +52,26 @@
                 <li class="breadcrumb__item">
                     <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="breadcrumb__link">Sản phẩm</a>
                 </li>
-                @if ($isQuote && !empty($product['url']))
-                    <li class="breadcrumb__item">
-                        <a href="{{ $product['url'] }}" class="breadcrumb__link">{{ $product['name'] }}</a>
-                    </li>
-                @endif
                 <li class="breadcrumb__item">
-                    <span class="breadcrumb__current" aria-current="page">{{ $isQuote ? 'Yêu cầu báo giá' : 'Liên hệ tư vấn' }}</span>
+                    <span class="breadcrumb__current" aria-current="page">Liên hệ tư vấn</span>
                 </li>
             </ol>
         </nav>
 
-        <div class="page-hero__eyebrow">
-            <span>{{ $isQuote ? 'Báo giá sản phẩm' : 'Tư vấn chung' }}</span>
-            @if (!empty($product['isDemo']))
-                <span class="demo-pill">Dữ liệu minh họa</span>
-            @endif
-        </div>
-        <h1 class="page-hero__title">
-            {{ $isQuote ? 'Gửi yêu cầu báo giá' : 'Liên hệ tư vấn Bani Group' }}
-        </h1>
-        <p class="page-hero__desc">
-            @if ($isQuote)
-                Điền thông tin liên hệ và nhu cầu dự kiến. Đội ngũ kinh doanh Bani Group sẽ tiếp nhận và liên hệ báo giá.
-            @else
-                Gửi câu hỏi về nhiều sản phẩm, hạng mục thi công hoặc yêu cầu tư vấn vật liệu bê tông khí chưng áp.
-            @endif
-        </p>
+        <div class="page-hero__eyebrow"><span>Tư vấn chung</span></div>
+        <h1 class="page-hero__title">Liên hệ tư vấn Bani Group</h1>
+        <p class="page-hero__desc">Gửi câu hỏi về nhiều sản phẩm, hạng mục thi công hoặc yêu cầu tư vấn vật liệu bê tông khí chưng áp.</p>
     </div>
 </section>
+@endunless
 
-<section class="page-section" data-quote-form-root>
+<section class="{{ $isQuote ? 'quote-section' : 'page-section' }}" data-quote-form-root>
     <div class="container">
-        <div class="form-layout">
-            {{-- Main Form Column --}}
-            <div class="card">
+        <div class="{{ $isQuote ? 'quote-layout' : 'form-layout' }}">
+            @if ($isQuote)
+                @include('public.quote-summary')
+            @endif
+            <div class="{{ $isQuote ? 'quote-panel' : 'card' }}">
                 {{-- Product Unavailable State --}}
                 @if ($isQuote && $contextState === 'product_unavailable')
                     <div class="alert alert--danger" role="alert">
@@ -156,7 +146,7 @@
                 @endif
 
                 @if ($canSubmitForm)
-                    <form id="inquiry-form" tabindex="-1" action="{{ $form['action'] }}" method="POST" class="stack-md" novalidate data-lock-on-submit>
+                    <form id="inquiry-form" tabindex="-1" action="{{ $form['action'] }}" method="POST" class="{{ $isQuote ? 'quote-form' : 'stack-md' }}" novalidate data-lock-on-submit>
                         @csrf
                         <input type="hidden" name="submission_token" value="{{ $form['submissionToken'] }}">
                         @if ($isQuote && !empty($product['id']))
@@ -164,41 +154,46 @@
                         @endif
 
                         @if ($isQuote && !empty($product))
-                            @if ($hasVariantOptions)
+                            <div class="form-grid form-grid--2">
                                 <div class="form-group">
-                                    <label for="field-product_variant_id" class="form-label">
-                                        Quy cách sản phẩm <span class="form-required" aria-hidden="true">*</span>
-                                    </label>
-                                    <select
-                                        id="field-product_variant_id"
-                                        name="product_variant_id"
-                                        class="form-select"
-                                        data-variant-select
-                                        data-variant-scope="[data-quote-form-root]"
+                                    <label for="quote-selected-product" class="form-label">Sản phẩm đã chọn</label>
+                                    <input id="quote-selected-product" class="form-input" value="{{ $product['name'] }}" readonly>
+                                </div>
+                                @if ($hasVariantOptions)
+                                    <div class="form-group">
+                                        <label for="field-product_variant_id" class="form-label">
+                                            Quy cách sản phẩm <span class="form-required" aria-hidden="true">*</span>
+                                        </label>
+                                        <select
+                                            id="field-product_variant_id"
+                                            name="product_variant_id"
+                                            class="form-select"
+                                            required
+                                            data-variant-select
+                                            @if (isset($fieldErrors['product_variant_id']))
+                                                aria-invalid="true"
+                                                aria-describedby="error-product_variant_id"
+                                            @endif
+                                        >
+                                            <option value="">Chưa chọn quy cách</option>
+                                            @foreach ($variantOptions as $variant)
+                                                <option value="{{ $variant['id'] }}" data-variant-label="{{ $variant['label'] }}"
+                                                    data-variant-unit="{{ $variant['effectiveUnit'] ?? '' }}" @selected($currentVariantId === $variant['id'])>
+                                                    {{ $variant['label'] }}@if (!empty($variant['effectiveUnit'])) ({{ $variant['effectiveUnit'] }})@endif
+                                                </option>
+                                            @endforeach
+                                        </select>
                                         @if (isset($fieldErrors['product_variant_id']))
-                                            aria-invalid="true"
-                                            aria-describedby="error-product_variant_id"
+                                            <p id="error-product_variant_id" class="form-error">{{ $fieldErrors['product_variant_id'] }}</p>
                                         @endif
-                                    >
-                                        <option value="">Chọn quy cách</option>
-                                        @foreach ($variantOptions as $variant)
-                                            <option
-                                                value="{{ $variant['id'] }}"
-                                                @if ((string) $currentVariantId === (string) $variant['id']) selected @endif
-                                            >
-                                                {{ $variant['label'] }}@if (!empty($variant['effectiveUnit'])) ({{ $variant['effectiveUnit'] }})@endif
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @if (isset($fieldErrors['product_variant_id']))
-                                        <p id="error-product_variant_id" class="form-error">{{ $fieldErrors['product_variant_id'] }}</p>
-                                    @endif
-                                </div>
-                            @else
-                                <div class="alert alert--info mb-0" role="status">
-                                    <strong>Báo giá cấp sản phẩm:</strong> Sản phẩm này hiện chưa có lựa chọn quy cách công khai. Yêu cầu của bạn sẽ được ghi nhận trực tiếp cho sản phẩm <strong>{{ $product['name'] }}</strong>.
-                                </div>
-                            @endif
+                                    </div>
+                                @else
+                                    <div class="form-group">
+                                        <label for="quote-selected-scope" class="form-label">Phạm vi báo giá</label>
+                                        <input id="quote-selected-scope" class="form-input" value="Báo giá cấp sản phẩm" readonly>
+                                    </div>
+                                @endif
+                            </div>
                         @endif
 
                         {{-- Name --}}
@@ -228,9 +223,15 @@
 
                         {{-- Contact Group (Phone or Email required) --}}
                         <fieldset class="form-fieldset {{ isset($fieldErrors['contact']) ? 'form-fieldset--error' : '' }}">
-                            <legend class="form-legend">Thông tin liên hệ</legend>
-                            <p id="hint-contact" class="form-hint" style="margin-bottom:0.85rem;">
-                                Cung cấp số điện thoại hoặc email để Bani Group liên hệ
+                            <legend class="form-legend">
+                                @if ($isQuote)
+                                    Số điện thoại hoặc email <span class="form-required" aria-hidden="true">*</span>
+                                @else
+                                    Thông tin liên hệ
+                                @endif
+                            </legend>
+                            <p id="hint-contact" class="form-hint" @unless($isQuote) style="margin-bottom:0.85rem;" @endunless>
+                                {{ $isQuote ? 'Nhập ít nhất một thông tin liên hệ.' : 'Cung cấp số điện thoại hoặc email để Bani Group liên hệ' }}
                             </p>
 
                             @if (isset($fieldErrors['contact']))
@@ -284,7 +285,7 @@
 
                         {{-- Message / Needs --}}
                         <div class="form-group">
-                            <label for="field-message" class="form-label">Nhu cầu</label>
+                            <label for="field-message" class="form-label">{{ $isQuote ? 'Nội dung yêu cầu' : 'Nhu cầu' }}</label>
                             <textarea
                                 id="field-message"
                                 name="message"
@@ -298,89 +299,29 @@
                                 @endif
                             >{{ $old['message'] ?? '' }}</textarea>
                             <p id="hint-message" class="form-hint">
-                                Tùy chọn (tối đa 4.000 ký tự). Gợi ý ghi số lượng dự kiến hoặc địa điểm giao hàng để nhận báo giá sát nhu cầu hơn.
+                                {{ $isQuote
+                                    ? 'Tùy chọn. Ghi số lượng dự kiến, đơn vị hoặc địa điểm giao hàng nếu có.'
+                                    : 'Tùy chọn (tối đa 4.000 ký tự). Gợi ý ghi số lượng dự kiến hoặc địa điểm giao hàng để nhận báo giá sát nhu cầu hơn.' }}
                             </p>
                             @if (isset($fieldErrors['message']))
                                 <p id="error-message" class="form-error">{{ $fieldErrors['message'] }}</p>
                             @endif
                         </div>
 
-                        <div class="row-wrap">
-                            <button type="submit" class="btn btn--gold btn--lg" data-loading-text="Đang gửi…">
-                                Gửi yêu cầu
+                        <div class="{{ $isQuote ? 'quote-form__actions' : 'row-wrap' }}">
+                            <button type="submit" class="btn btn--gold{{ $isQuote ? '' : ' btn--lg' }}" data-loading-text="Đang gửi…">
+                                {{ $isQuote ? 'Gửi yêu cầu báo giá' : 'Gửi yêu cầu' }}
                             </button>
-                            <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="btn btn--outline">
-                                Quay lại sản phẩm
-                            </a>
+                            @unless($isQuote)
+                                <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="btn btn--outline">Quay lại sản phẩm</a>
+                            @endunless
                         </div>
                     </form>
                 @endif
             </div>
 
-            {{-- Context Sidebar --}}
-            <aside class="stack-md" aria-label="Thông tin ngữ cảnh yêu cầu">
-                @if ($isQuote && !empty($product))
-                    <div class="context-card">
-                        <p class="context-card__eyebrow">Sản phẩm đang yêu cầu báo giá</p>
-                        <h2 class="context-card__name">{{ $product['name'] }}</h2>
-                        @if (!empty($product['category']['name']))
-                            <p class="context-card__meta">Nhóm: {{ $product['category']['name'] }}</p>
-                        @endif
-                        <p
-                            class="context-card__meta"
-                            style="margin-top:0.35rem; color: var(--bg-gold-400); font-weight:600;"
-                            data-effective-unit
-                            data-default-unit="{{ $product['unit'] ?? '' }}"
-                            @if (empty($product['unit'])) hidden @endif
-                        >
-                            @if (!empty($product['unit']))
-                                Đơn vị: {{ $product['unit'] }}
-                            @endif
-                        </p>
-
-                        @if ($hasVariantOptions)
-                            @foreach ($variantOptions as $variant)
-                                @if (!empty($variant['specs']))
-                                    <div
-                                        class="context-card__specs"
-                                        data-variant-spec-block="{{ $variant['id'] }}"
-                                        data-variant-label="{{ $variant['label'] }}"
-                                        data-variant-unit="{{ $variant['effectiveUnit'] ?? ($product['unit'] ?? '') }}"
-                                    >
-                                        <div class="variant-spec-block__head">
-                                            <strong style="font-size:0.86rem; color:var(--bg-navy-900);">{{ $variant['label'] }}</strong>
-                                        </div>
-                                        <div class="specs-table-wrap">
-                                            <table class="specs-table" style="font-size:0.84rem;">
-                                                <tbody>
-                                                    @foreach ($variant['specs'] as $spec)
-                                                        <tr>
-                                                            <th scope="row">{{ $spec['label'] }}</th>
-                                                            <td class="specs-table__val">{{ $spec['value'] }}</td>
-                                                            <td class="specs-table__unit">{{ !empty($spec['unit']) ? $spec['unit'] : '' }}</td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-                                @endif
-                            @endforeach
-                        @else
-                            <p class="context-card__meta" style="margin-top:0.75rem;">
-                                Báo giá cấp sản phẩm — chưa có quy cách công khai tách riêng.
-                            </p>
-                        @endif
-                    </div>
-
-                    <div class="card card--subtle">
-                        <h3 class="card__title" style="font-size:0.98rem;">Cần hỏi nhiều sản phẩm?</h3>
-                        <p class="text-sm text-muted mt-0">
-                            Mỗi yêu cầu báo giá gắn với một sản phẩm. Nếu dự án cần tổng hợp nhiều hạng mục, hãy dùng biểu mẫu Tư vấn chung.
-                        </p>
-                        <a href="{{ $contactUrl ?? '/lien-he' }}" class="btn btn--outline btn--sm">Chuyển sang Tư vấn chung</a>
-                    </div>
-                @else
+            @unless($isQuote)
+                <aside class="stack-md" aria-label="Thông tin ngữ cảnh yêu cầu">
                     {{-- Contact / General Mode Info --}}
                     @if (!empty($contactInfo) && (!empty($contactInfo['address']) || !empty($contactInfo['phone']) || !empty($contactInfo['email'])))
                         <div class="context-card">
@@ -416,8 +357,8 @@
                         </p>
                         <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="btn btn--navy btn--sm">Mở catalogue sản phẩm</a>
                     </div>
-                @endif
-            </aside>
+                </aside>
+            @endunless
         </div>
     </div>
 </section>

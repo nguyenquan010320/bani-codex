@@ -1,7 +1,7 @@
 /**
  * Bani Group — Progressive Enhancement UI Scripts (banigroup.vn)
  * Everything works without JavaScript (standard HTML forms, readable spec blocks,
- * server-rendered errors). JS enhances variant spec switching, mobile nav,
+ * server-rendered errors). JS enhances the quote summary, mobile nav,
  * submit locking, focus management, and completion confirmation.
  */
 (function () {
@@ -43,65 +43,33 @@
         });
     }
 
-    /* 2. Variant Spec Switcher (Product Detail & Quote Form) */
-    function initVariantSpecSwitcher() {
-        var selectors = document.querySelectorAll("[data-variant-select]");
-        selectors.forEach(function (selectEl) {
-            var scopeSelector = selectEl.getAttribute("data-variant-scope") || "document";
-            var root = scopeSelector === "document"
-                ? document
-                : (selectEl.closest(scopeSelector) || document);
+    /* 2. Keep the quote summary in sync with the selected variant. */
+    function initQuoteSummary() {
+        var root = document.querySelector("[data-quote-form-root]");
+        if (!root) return;
+        var select = root.querySelector("[data-variant-select]");
+        var label = root.querySelector("[data-quote-variant-summary]");
+        if (!select || !label) return;
 
-            var blocks = root.querySelectorAll("[data-variant-spec-block]");
-            var unitDisplay = root.querySelector("[data-effective-unit]");
-            var defaultUnit = unitDisplay ? unitDisplay.getAttribute("data-default-unit") || "" : "";
-            var hintEl = root.querySelector("[data-variant-spec-hint]");
+        var unit = root.querySelector("[data-quote-unit]");
+        var unitRow = root.querySelector("[data-quote-unit-row]");
+        var specs = root.querySelectorAll("[data-quote-variant-specs]");
+        var emptyLabel = select.options[0].textContent.trim();
 
-            function sync() {
-                var selectedId = selectEl.value;
-                var matchedBlock = null;
+        function sync() {
+            var option = select.selectedOptions[0];
+            var nextLabel = option.dataset.variantLabel || emptyLabel;
+            var nextUnit = option.dataset.variantUnit || unit.dataset.defaultUnit;
+            if (label.textContent !== nextLabel) label.textContent = nextLabel;
+            unit.textContent = nextUnit;
+            unitRow.hidden = !nextUnit;
+            specs.forEach(function (block) {
+                block.hidden = block.dataset.quoteVariantSpecs !== select.value;
+            });
+        }
 
-                blocks.forEach(function (block) {
-                    var blockId = block.getAttribute("data-variant-spec-block");
-                    if (!selectedId) {
-                        // Show all public variants when nothing is selected yet
-                        block.hidden = false;
-                        block.classList.remove("variant-spec-block--active");
-                    } else if (blockId === selectedId) {
-                        block.hidden = false;
-                        block.classList.add("variant-spec-block--active");
-                        matchedBlock = block;
-                    } else {
-                        block.hidden = true;
-                        block.classList.remove("variant-spec-block--active");
-                    }
-                });
-
-                if (unitDisplay) {
-                    var nextUnit = matchedBlock
-                        ? (matchedBlock.getAttribute("data-variant-unit") || defaultUnit)
-                        : defaultUnit;
-                    if (nextUnit) {
-                        unitDisplay.textContent = "Đơn vị: " + nextUnit;
-                        unitDisplay.hidden = false;
-                    } else {
-                        unitDisplay.hidden = true;
-                    }
-                }
-
-                if (hintEl) {
-                    if (selectedId && matchedBlock) {
-                        var label = matchedBlock.getAttribute("data-variant-label") || "";
-                        hintEl.textContent = "Đang hiển thị thông số cho quy cách: " + label;
-                    } else {
-                        hintEl.textContent = "Chọn một quy cách phía trên để lọc nhanh bảng thông số tương ứng.";
-                    }
-                }
-            }
-
-            selectEl.addEventListener("change", sync);
-            sync();
-        });
+        select.addEventListener("change", sync);
+        sync();
     }
 
     /* 3. Focus Validation Error Summary on Page Load */
@@ -189,7 +157,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
-        initVariantSpecSwitcher();
+        initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();
         initConfirmForms();

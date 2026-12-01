@@ -153,8 +153,9 @@ class InquirySubmissionController extends Controller
                 if (in_array($requestedVariant, array_column($options, 'id'), true)) {
                     $selected = $requestedVariant;
                 }
-                $invalidSelection = ($input['product_variant_id'] ?? null) !== null && $selected === null;
-                if ($invalidSelection || isset($errors['product_variant_id']) || isset($errors['product_id'])) {
+                $invalidSelection = ($input['product_variant_id'] ?? null) !== null
+                    && ($selected === null || isset($errors['product_variant_id']));
+                if ($invalidSelection || isset($errors['product_id'])) {
                     $context = 'variant_changed';
                 }
             } else {
