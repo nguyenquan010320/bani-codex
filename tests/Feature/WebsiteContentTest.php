@@ -18,6 +18,29 @@ class WebsiteContentTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_navigation_reuses_the_home_shell_and_links_to_an_available_form(): void
+    {
+        $contact = route('inquiries.contact');
+        $aboutFallback = route('home').'#gioi-thieu';
+        $this->get('/')->assertOk()->assertSee('id="gioi-thieu"', false);
+
+        foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertSee('class="home-logo"', false)
+                ->assertSee('class="site-footer home-footer"', false)
+                ->assertSee('href="'.$aboutFallback.'" class="site-nav__link"', false)
+                ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false);
+        }
+        $this->assertCurrentPublicMenu($this->get('/san-pham'), 'Sản phẩm');
+
+        $this->get('/lien-he')->assertOk()
+            ->assertSee('href="#inquiry-form" class="btn btn--gold btn--sm">Nhận báo giá', false)
+            ->assertSee('<form id="inquiry-form"', false);
+        $this->get('/bao-gia')->assertOk()
+            ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false)
+            ->assertDontSee('<form id="inquiry-form"', false);
+    }
+
     public function test_home_lists_only_public_products_and_approved_areas(): void
     {
         BusinessArea::create(['name' => 'Mỹ thuật', 'slug' => 'my-thuat', 'status' => 'published']);
@@ -90,7 +113,9 @@ class WebsiteContentTest extends TestCase
         $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($project->title);
         $this->get('/du-an?linh_vuc=my-thuat')->assertOk()->assertSee($project->title);
         $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title);
-        $this->get($public)->assertOk()->assertSee($project->bani_scope);
+        $projectPage = $this->get($public)->assertOk()->assertSee($project->bani_scope)
+            ->assertSee('class="site-footer home-footer"', false);
+        $this->assertCurrentPublicMenu($projectPage, 'Dự án');
         $this->get($public.'/anh/'.$media->id)->assertOk();
 
         $area->update(['status' => 'hidden']);
@@ -109,7 +134,10 @@ class WebsiteContentTest extends TestCase
         $page = Page::sole();
         $this->get('/gioi-thieu')->assertNotFound();
         $this->post('/quan-tri/trang-noi-dung/'.$page->id.'/xuat-ban')->assertStatus(303);
-        $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung đã duyệt')->assertDontSee('forbidden()');
+        $this->app->forgetScopedInstances();
+        $about = $this->get('/gioi-thieu')->assertOk()->assertSee('Nội dung đã duyệt')->assertDontSee('forbidden()')
+            ->assertSee('href="'.route('website.about').'" class="site-nav__link"', false);
+        $this->assertCurrentPublicMenu($about, 'Giới thiệu');
 
         $this->post('/quan-tri/tin-tuc', [
             'title' => 'Bài viết thử', 'slug' => 'bai-viet-thu', 'summary' => 'Tóm tắt thử', 'body' => 'Nội dung thử',
@@ -118,7 +146,9 @@ class WebsiteContentTest extends TestCase
         $this->get('/tin-tuc/bai-viet-thu')->assertNotFound();
         $this->post('/quan-tri/tin-tuc/'.$post->id.'/xuat-ban')->assertStatus(303);
         $this->get('/tin-tuc')->assertSee('Bài viết thử');
-        $this->get('/tin-tuc/bai-viet-thu')->assertSee('Nội dung thử');
+        $article = $this->get('/tin-tuc/bai-viet-thu')->assertSee('Nội dung thử')
+            ->assertSee('class="site-footer home-footer"', false);
+        $this->assertCurrentPublicMenu($article, 'Tin tức');
     }
 
     public function test_admin_settings_and_account_safeguards(): void

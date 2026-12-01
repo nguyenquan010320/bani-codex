@@ -36,6 +36,21 @@ class SiteProfile
         ];
     }
 
+    public function navigation(bool $onHome = false): array
+    {
+        $home = route('home');
+
+        return [
+            'home' => $home,
+            'about' => $this->hasAbout ? route('website.about') : ($onHome ? '#gioi-thieu' : $home.'#gioi-thieu'),
+            'catalogue' => route('catalogue.index'),
+            'areas' => route('website.areas'),
+            'projects' => route('website.projects'),
+            'posts' => route('website.posts'),
+            'contact' => route('inquiries.contact'),
+        ];
+    }
+
     public function contact(): array
     {
         return $this->settings ? [

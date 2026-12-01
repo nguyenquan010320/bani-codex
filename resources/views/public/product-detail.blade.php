@@ -1,4 +1,4 @@
-@extends('layouts.public-branded')
+@extends('layouts.public')
 
 @section('title', $product['name'] . ' — Bani Group')
 @section('body-class', 'bani-public product-detail-page')

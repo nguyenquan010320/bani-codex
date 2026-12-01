@@ -2,15 +2,7 @@
     $profile = app(\App\Support\SiteProfile::class);
     $siteBrand ??= $profile->brand();
     $activeNav ??= '';
-    $navUrls ??= [
-        'home' => route('home'),
-        'about' => $profile->hasAbout ? route('website.about') : null,
-        'areas' => route('website.areas'),
-        'catalogue' => route('catalogue.index'),
-        'projects' => route('website.projects'),
-        'posts' => route('website.posts'),
-        'contact' => route('inquiries.contact'),
-    ];
+    $navUrls ??= $profile->navigation();
 @endphp
 <!DOCTYPE html>
 <html lang="vi" class="no-js">
@@ -21,15 +13,15 @@
     <link rel="icon" type="image/jpeg" href="{{ asset('brand/bani-group.jpg') }}">
     @include('partials.assets')
 </head>
-<body class="@yield('body-class')">
+<body class="public-layout @yield('body-class')">
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
     <header class="site-header">
         <div class="container site-header__inner">
             <a href="{{ $navUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Trang chủ">
-                @hasSection('header-brand')
-                    @yield('header-brand')
+                @if($siteBrand['logoUrl'])
+                    <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
                 @else
-                    @include('partials.brand')
+                    <span class="brand-mark__name">{{ $siteBrand['name'] }}</span>
                 @endif
             </a>
             <nav class="site-nav" aria-label="Điều hướng chính">
@@ -39,10 +31,11 @@
                 @hasSection('header-quote')
                     @yield('header-quote')
                 @else
-                    <a href="{{ $navUrls['quoteCta'] ?? $navUrls['catalogue'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
+                    <a href="{{ $headerQuoteUrl ?? $navUrls['contact'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
                 @endif
                 <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav-drawer">
-                    @yield('menu-toggle', 'Menu')
+                    <span class="sr-only">Mở menu điều hướng</span>
+                    <span class="home-icon home-menu-icon" aria-hidden="true">menu</span>
                 </button>
             </div>
         </div>
@@ -57,17 +50,21 @@
         @yield('content')
     </main>
 
-    @section('footer')
-    <footer class="site-footer">
+    <footer class="site-footer home-footer">
         <div class="container site-footer__inner">
-            <strong>{{ $siteBrand['name'] }}</strong>
-            <div class="site-footer__links">
-                <a href="{{ $navUrls['catalogue'] }}" class="site-footer__link">Danh mục sản phẩm</a>
-                <a href="{{ $navUrls['contact'] }}" class="site-footer__link">Liên hệ tư vấn</a>
-                <a href="{{ route('staff.home') }}" class="site-footer__link">Cổng nhân viên</a>
-            </div>
+            <a class="home-footer__brand" href="{{ $navUrls['home'] }}">
+                @if($siteBrand['logoUrl'])
+                    <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
+                @endif
+                <span>
+                    <strong><span>{{ $siteBrand['name'] }}</span> · banigroup.vn</strong>
+                    <small>Kiến tạo không gian, nâng tầm giá trị</small>
+                </span>
+            </a>
+            <nav class="home-footer__links" aria-label="Điều hướng chân trang">
+                @include('partials.public-nav', ['mobile' => false, 'navLinkClass' => 'home-footer__link'])
+            </nav>
         </div>
     </footer>
-    @show
 </body>
 </html>

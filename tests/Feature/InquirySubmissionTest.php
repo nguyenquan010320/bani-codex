@@ -27,6 +27,9 @@ class InquirySubmissionTest extends TestCase
         $product = $this->product();
         $variant = $this->variant($product, 'Quy cách duyệt');
         $token = $this->token($product, $variant);
+        $this->get('/bao-gia?product_id='.$product->id.'&product_variant_id='.$variant->id)->assertOk()
+            ->assertSee('href="#inquiry-form" class="btn btn--gold btn--sm">Nhận báo giá', false)
+            ->assertSee('<form id="inquiry-form"', false);
 
         $response = $this->post('/bao-gia', $this->payload($product, $token, $variant))->assertStatus(303);
         $inquiry = Inquiry::sole();
@@ -43,7 +46,9 @@ class InquirySubmissionTest extends TestCase
         $variant->delete();
         $this->assertNull($inquiry->refresh()->product_variant_id);
         $this->assertSame('Quy cách duyệt', $inquiry->variant_label_snapshot);
-        $this->get($receipt)->assertOk()->assertViewHas('code', $inquiry->code())->assertDontSee('0901234567');
+        $this->get($receipt)->assertOk()->assertViewHas('code', $inquiry->code())->assertDontSee('0901234567')
+            ->assertSee('class="site-footer home-footer"', false)
+            ->assertSee('href="'.route('inquiries.contact').'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         $this->flushSession();
         $this->get($receipt)->assertNotFound();
     }

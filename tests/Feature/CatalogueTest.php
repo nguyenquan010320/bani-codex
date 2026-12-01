@@ -38,9 +38,12 @@ class CatalogueTest extends TestCase
         $this->get($preview.'/tep/catalogue')->assertOk()->assertDownload('catalogue.pdf');
         $this->post($preview.'/xuat-ban')->assertRedirect($preview.'/sua');
 
-        $this->get($public)->assertOk()->assertSee('Nội dung duyệt')->assertSee('Tải catalogue PDF')->assertDontSee('bad()');
+        $detail = $this->get($public)->assertOk()->assertSee('Nội dung duyệt')->assertSee('Tải catalogue PDF')->assertDontSee('bad()')
+            ->assertSee('form="product-quote"', false);
+        $this->assertCurrentPublicMenu($detail, 'Sản phẩm');
         $this->get($public.'/tep/catalogue')->assertDownload('catalogue.pdf');
-        $this->get('/san-pham/nhom/'.$category->slug)->assertSee('Sản phẩm mẫu');
+        $group = $this->get('/san-pham/nhom/'.$category->slug)->assertSee('Sản phẩm mẫu');
+        $this->assertCurrentPublicMenu($group, 'Sản phẩm');
         Storage::disk('local')->delete($product->catalogueFile->storage_path);
         $this->get($public)->assertOk()->assertDontSee('Tải catalogue PDF');
         $this->post($preview.'/an')->assertRedirect($preview.'/sua');

@@ -1,9 +1,6 @@
-@extends('layouts.public-branded')
+@extends('layouts.public')
 
 @php
-    $navUrls['about'] ??= '#gioi-thieu';
-    $navUrls['quoteCta'] = route('inquiries.contact');
-
     $projectPreview = $stitchPreview && $projects->isEmpty();
     $newsPreview = $stitchPreview && $posts->isEmpty();
     $projectCards = $projectPreview ? config('bani-home-preview.projects') : $projects;
@@ -24,7 +21,6 @@
 
 @section('title', 'Bani Group · Bê tông khí chưng áp')
 @section('body-class', 'bani-public homepage')
-@section('branded-footer-nav', 'true')
 
 @section('content')
 <section class="home-hero" id="gioi-thieu" aria-labelledby="home-title">
@@ -34,7 +30,7 @@
             <h1 id="home-title">Bê tông khí chưng áp cho công trình</h1>
             <p class="home-hero__lead">Cung ứng tấm panel ALC và gạch bê tông khí chưng áp AA cho nhà thầu, kiến trúc sư và chủ đầu tư<span class="home-desktop-text"> trên toàn quốc</span>.</p>
             <div class="home-actions">
-                <a class="btn btn--gold home-cta" href="{{ $navUrls['quoteCta'] }}">Nhận báo giá</a>
+                <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
                 <a class="home-arrow" href="#san-pham">Xem sản phẩm <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
             </div>
         </div>
@@ -209,7 +205,7 @@
             <h2 id="home-contact-title"><span class="home-desktop-text">Cần tư vấn quy cách ALC/AA cho công trình?</span><span class="home-mobile-text">Liên hệ tư vấn báo giá</span></h2>
             <p><span class="home-desktop-text">Gửi yêu cầu trực tuyến để bộ phận kinh doanh và kỹ thuật của {{ $siteBrand['name'] }} phản hồi thông tin sản phẩm phù hợp.</span><span class="home-mobile-text">Gửi yêu cầu trực tuyến để nhận thông tin sản phẩm ALC &amp; AA.</span></p>
         </div>
-        <a class="btn btn--gold home-cta" href="{{ $navUrls['quoteCta'] }}">Nhận báo giá</a>
+        <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
     </div>
 </section>
 @endsection

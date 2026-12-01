@@ -41,17 +41,7 @@ class Screen
             'siteBrand' => $profile->brand(),
             'roleLabels' => $roles,
             'statusLabels' => ['draft' => 'Nháp', 'published' => 'Đã xuất bản', 'hidden' => 'Đã ẩn'],
-            'navUrls' => [
-                'home' => route('home'),
-                'about' => $profile->hasAbout ? route('website.about') : null,
-                'areas' => route('website.areas'),
-                'projects' => route('website.projects'),
-                'posts' => route('website.posts'),
-                'catalogue' => route('catalogue.index'),
-                'contact' => route('inquiries.contact'),
-                'staffInbox' => route('staff.home'),
-                'quoteCta' => route('catalogue.index'),
-            ],
+            'navUrls' => $profile->navigation(onHome: $name === 'home'),
             'adminNavUrls' => [
                 'inbox' => route('staff.inquiries.index'),
                 'home' => route('staff.home'),

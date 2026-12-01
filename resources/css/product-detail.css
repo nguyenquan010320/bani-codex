@@ -1,8 +1,3 @@
-.product-detail-page .site-header .site-nav__link[aria-current="page"] {
-    background: transparent;
-    box-shadow: none;
-}
-
 .product-detail__breadcrumb {
     background: var(--home-card-surface);
     border-bottom: 1px solid var(--home-border);

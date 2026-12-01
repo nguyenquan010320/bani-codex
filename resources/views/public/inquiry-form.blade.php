@@ -34,6 +34,7 @@
         ? $old['product_variant_id']
         : ($selectedVariantId ?? '');
     $canSubmitForm = $contextState !== 'product_unavailable' && empty($form['tokenExpired']);
+    $headerQuoteUrl = $canSubmitForm ? '#inquiry-form' : null;
 @endphp
 
 @section('title', $isQuote ? 'Yêu cầu báo giá — Bani Group' : 'Liên hệ tư vấn chung — Bani Group')
@@ -155,7 +156,7 @@
                 @endif
 
                 @if ($canSubmitForm)
-                    <form action="{{ $form['action'] }}" method="POST" class="stack-md" novalidate data-lock-on-submit>
+                    <form id="inquiry-form" tabindex="-1" action="{{ $form['action'] }}" method="POST" class="stack-md" novalidate data-lock-on-submit>
                         @csrf
                         <input type="hidden" name="submission_token" value="{{ $form['submissionToken'] }}">
                         @if ($isQuote && !empty($product['id']))
