@@ -74,27 +74,75 @@ class InquirySubmissionTest extends TestCase
     public function test_quote_keeps_the_selected_summary_and_entered_fields_on_validation_error(): void
     {
         $product = $this->product();
-        $variant = $this->variant($product, 'Quy cách đã chọn');
+        $this->variant($product, 'Quy cách A');
+        $variant = $this->variant($product, 'Quy cách B');
         $token = $this->token($product, $variant);
-        $message = 'Số lượng dự kiến 25 m³, giao tại công trình.';
-
-        $this->post('/bao-gia', array_replace($this->payload($product, $token, $variant), [
-            'name' => '',
-            'email' => 'khach@example.test',
+        $message = "Giao tại công trình.\nGọi trước khi giao.";
+        $payload = $this->payload($product, $token, $variant) + [
+            'contact' => 'khach@',
+            'quantity' => '120 m²',
             'message' => $message,
-        ]))->assertUnprocessable()
+        ];
+
+        $this->post('/bao-gia', $payload)->assertUnprocessable()
             ->assertViewHas('selectedVariantId', $variant->id)
             ->assertViewHas('form', fn (array $form): bool => $form['old']['message'] === $message
-                && $form['old']['phone'] === '090 123 4567'
-                && $form['old']['email'] === 'khach@example.test')
-            ->assertSee('data-quote-variant-summary aria-live="polite">Quy cách đã chọn</dd>', false)
+                && $form['old']['quantity'] === '120 m²'
+                && $form['old']['contact'] === 'khach@'
+                && isset($form['errors']['contact']))
+            ->assertSee('data-quote-variant-summary aria-live="polite">Quy cách B</dd>', false)
+            ->assertSee('id="error-contact"', false)
             ->assertSee('Chưa có ảnh sản phẩm')
             ->assertSee($message);
 
         $this->assertDatabaseCount('inquiries', 0);
-        $this->post('/bao-gia', $this->payload($product, $token, $variant) + ['message' => $message])
+        $this->post('/bao-gia', array_replace($payload, ['contact' => 'khach@example.test']))
             ->assertStatus(303);
-        $this->assertDatabaseHas('inquiries', ['message' => $message, 'product_variant_id' => $variant->id]);
+        $this->assertDatabaseHas('inquiries', [
+            'email' => 'khach@example.test',
+            'phone' => null,
+            'message' => "Số lượng dự kiến: 120 m²\n\n".$message,
+            'product_variant_id' => $variant->id,
+        ]);
+    }
+
+    public function test_quote_with_phone_and_quantity_only_can_be_replayed_at_product_level(): void
+    {
+        $product = $this->product();
+        $token = $this->token($product);
+        $payload = $this->payload($product, $token) + ['contact' => '090 123 4567', 'quantity' => '24 tấm'];
+        unset($payload['phone']);
+
+        $this->post('/bao-gia', array_replace($payload, ['contact' => '']))
+            ->assertUnprocessable()->assertSee('Vui lòng nhập số điện thoại hoặc email.');
+        $this->post('/bao-gia', array_replace($payload, ['contact' => '090-abc']))
+            ->assertUnprocessable()->assertSee('Vui lòng nhập số điện thoại hoặc email hợp lệ.');
+        $this->assertDatabaseCount('inquiries', 0);
+
+        $receipt = $this->post('/bao-gia', $payload)->assertStatus(303)->headers->get('Location');
+        $this->post('/bao-gia', array_replace($payload, ['contact' => '(090) 123 4567']))
+            ->assertRedirect($receipt);
+        $this->assertDatabaseCount('inquiries', 1);
+        $this->assertDatabaseHas('inquiries', [
+            'phone' => '0901234567',
+            'email' => null,
+            'message' => 'Số lượng dự kiến: 24 tấm',
+            'product_variant_id' => null,
+        ]);
+    }
+
+    public function test_quote_validates_the_combined_message_limit_without_overwriting_old_notes(): void
+    {
+        $product = $this->product();
+        $token = $this->token($product);
+        $message = str_repeat('á', 4000);
+
+        $this->post('/bao-gia', $this->payload($product, $token) + ['quantity' => '120 m²', 'message' => $message])
+            ->assertUnprocessable()
+            ->assertViewHas('form', fn (array $form): bool => isset($form['errors']['message'])
+                && $form['old']['message'] === $message
+                && $form['old']['quantity'] === '120 m²');
+        $this->assertDatabaseCount('inquiries', 0);
     }
 
     public function test_a_variant_from_another_product_is_rejected_and_the_form_keeps_the_contact(): void

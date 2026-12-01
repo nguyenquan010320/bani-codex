@@ -118,7 +118,7 @@
                             <dt class="kv-item__label">Nội dung nhu cầu</dt>
                             <dd class="kv-item__value">
                                 @if (!empty($contact['message']))
-                                    {{ $contact['message'] }}
+                                    <span @class(['content-text' => $isQuoteType])>{{ $contact['message'] }}</span>
                                 @else
                                     <span class="text-muted">Khách hàng không nhập thêm ghi chú nhu cầu.</span>
                                 @endif

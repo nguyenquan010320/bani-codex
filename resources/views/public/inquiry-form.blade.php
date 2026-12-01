@@ -19,15 +19,16 @@
             $fieldErrors[$key] = (string) $val;
         }
     }
-    if ($isQuote && isset($fieldErrors['phone'], $fieldErrors['email']) && $fieldErrors['phone'] === $fieldErrors['email']) {
-        $fieldErrors['contact'] = $fieldErrors['phone'];
+    if ($isQuote && (isset($fieldErrors['phone']) || isset($fieldErrors['email']))) {
+        $fieldErrors['contact'] ??= $fieldErrors['phone'] ?? $fieldErrors['email'];
         unset($fieldErrors['phone'], $fieldErrors['email']);
     }
 
     $fieldAnchors = [
         'product_variant_id' => 'field-product_variant_id',
         'name' => 'field-name',
-        'contact' => 'field-phone',
+        'contact' => $isQuote ? 'field-contact' : 'field-phone',
+        'quantity' => 'field-quantity',
         'phone' => 'field-phone',
         'email' => 'field-email',
         'message' => 'field-message',
@@ -221,17 +222,13 @@
                             @endif
                         </div>
 
-                        {{-- Contact Group (Phone or Email required) --}}
+                        @if ($isQuote)
+                            @include('public.quote-contact-fields')
+                        @else
                         <fieldset class="form-fieldset {{ isset($fieldErrors['contact']) ? 'form-fieldset--error' : '' }}">
-                            <legend class="form-legend">
-                                @if ($isQuote)
-                                    Số điện thoại hoặc email <span class="form-required" aria-hidden="true">*</span>
-                                @else
-                                    Thông tin liên hệ
-                                @endif
-                            </legend>
-                            <p id="hint-contact" class="form-hint" @unless($isQuote) style="margin-bottom:0.85rem;" @endunless>
-                                {{ $isQuote ? 'Nhập ít nhất một thông tin liên hệ.' : 'Cung cấp số điện thoại hoặc email để Bani Group liên hệ' }}
+                            <legend class="form-legend">Thông tin liên hệ</legend>
+                            <p id="hint-contact" class="form-hint" style="margin-bottom:0.85rem;">
+                                Cung cấp số điện thoại hoặc email để Bani Group liên hệ
                             </p>
 
                             @if (isset($fieldErrors['contact']))
@@ -282,6 +279,7 @@
                                 </div>
                             </div>
                         </fieldset>
+                        @endif
 
                         {{-- Message / Needs --}}
                         <div class="form-group">
@@ -292,15 +290,15 @@
                                 class="form-textarea"
                                 maxlength="4000"
                                 rows="4"
-                                placeholder="Ghi số lượng dự kiến, địa điểm giao hàng hoặc tiến độ công trình nếu có..."
+                                placeholder="{{ $isQuote ? 'Mô tả hạng mục công trình, địa điểm giao hàng hoặc quy cách mong muốn...' : 'Ghi số lượng dự kiến, địa điểm giao hàng hoặc tiến độ công trình nếu có...' }}"
                                 aria-describedby="hint-message{{ isset($fieldErrors['message']) ? ' error-message' : '' }}"
                                 @if (isset($fieldErrors['message']))
                                     aria-invalid="true"
                                 @endif
                             >{{ $old['message'] ?? '' }}</textarea>
-                            <p id="hint-message" class="form-hint">
+                            <p id="hint-message" class="{{ $isQuote ? 'sr-only' : 'form-hint' }}">
                                 {{ $isQuote
-                                    ? 'Tùy chọn. Ghi số lượng dự kiến, đơn vị hoặc địa điểm giao hàng nếu có.'
+                                    ? 'Tùy chọn. Số lượng dự kiến và nội dung yêu cầu cộng lại tối đa 4.000 ký tự.'
                                     : 'Tùy chọn (tối đa 4.000 ký tự). Gợi ý ghi số lượng dự kiến hoặc địa điểm giao hàng để nhận báo giá sát nhu cầu hơn.' }}
                             </p>
                             @if (isset($fieldErrors['message']))
@@ -309,6 +307,9 @@
                         </div>
 
                         <div class="{{ $isQuote ? 'quote-form__actions' : 'row-wrap' }}">
+                            @if ($isQuote)
+                                <p class="quote-form__note">Bani Group dùng thông tin này để phản hồi báo giá.</p>
+                            @endif
                             <button type="submit" class="btn btn--gold{{ $isQuote ? '' : ' btn--lg' }}" data-loading-text="Đang gửi…">
                                 {{ $isQuote ? 'Gửi yêu cầu báo giá' : 'Gửi yêu cầu' }}
                             </button>

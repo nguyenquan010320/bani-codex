@@ -21,6 +21,12 @@ class InquirySubmissionController extends Controller
 {
     private const CONTACT_FIELDS = ['name', 'phone', 'email', 'message'];
 
+    private const QUOTE_FIELDS = ['contact', 'quantity'];
+
+    private const PHONE_RULES = ['string', 'max:32', 'regex:/^\+?[0-9]{7,15}$/D'];
+
+    private const EMAIL_RULES = ['string', 'email:rfc', 'max:254'];
+
     public function __construct(private CataloguePresenter $presenter) {}
 
     public function quote(Request $request): Response
@@ -56,28 +62,52 @@ class InquirySubmissionController extends Controller
 
     private function store(Request $request, string $mode, InquiryIntake $intake, InquiryNotification $notification): Response|RedirectResponse
     {
-        $input = $request->only([...self::CONTACT_FIELDS, 'product_id', 'product_variant_id', 'submission_token']);
-        if (is_string($input['phone'] ?? null) && strlen($input['phone']) <= 32) {
-            $input['phone'] = preg_replace('/[ .()\-]/', '', $input['phone']);
+        $input = $request->only([...$this->formFields($mode), 'product_id', 'product_variant_id', 'submission_token']);
+        $contactColumn = null;
+        if ($mode === 'quote' && array_key_exists('contact', $input)) {
+            $contactColumn = is_string($input['contact']) && str_contains($input['contact'], '@') ? 'email' : 'phone';
+        }
+        $phoneKey = $contactColumn === 'phone' ? 'contact' : 'phone';
+        if (is_string($input[$phoneKey] ?? null) && strlen($input[$phoneKey]) <= 32) {
+            $input[$phoneKey] = preg_replace('/[ .()\-]/', '', $input[$phoneKey]);
         }
         if (is_string($input['message'] ?? null)) {
             $input['message'] = str_replace(["\r\n", "\r"], "\n", $input['message']);
         }
 
-        $validator = Validator::make($input, [
+        $rules = [
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:32', 'regex:/^\+?[0-9]{7,15}$/D'],
-            'email' => ['nullable', 'required_without:phone', 'string', 'email:rfc', 'max:254'],
+            'phone' => ['nullable', 'required_without:email', ...self::PHONE_RULES],
+            'email' => ['nullable', 'required_without:phone', ...self::EMAIL_RULES],
             'message' => ['nullable', 'string', 'max:4000'],
             'product_id' => $mode === 'quote' ? ['required', 'integer', 'min:1'] : ['prohibited'],
             'product_variant_id' => $mode === 'quote' ? ['nullable', 'integer', 'min:1'] : ['prohibited'],
             'submission_token' => ['required', 'uuid'],
-        ], [
+        ];
+        if ($contactColumn !== null) {
+            $rules['contact'] = ['bail', 'required', ...($contactColumn === 'email' ? self::EMAIL_RULES : self::PHONE_RULES)];
+            unset($rules['phone'], $rules['email']);
+        }
+        if ($mode === 'quote') {
+            $rules['quantity'] = ['bail', 'nullable', 'string', 'max:120', 'not_regex:/\R/u'];
+            $quantity = $input['quantity'] ?? null;
+            $notes = $input['message'] ?? null;
+            if (is_string($quantity) && $quantity !== '' && ($notes === null || is_string($notes))) {
+                $input['message'] = 'Số lượng dự kiến: '.$quantity.($notes === null || $notes === '' ? '' : "\n\n".$notes);
+            }
+        }
+
+        $validator = Validator::make($input, $rules, [
             'name.required' => 'Vui lòng nhập họ và tên.',
             'phone.required_without' => 'Vui lòng cung cấp số điện thoại hoặc email.',
             'email.required_without' => 'Vui lòng cung cấp số điện thoại hoặc email.',
             'phone.regex' => 'Số điện thoại chưa hợp lệ.',
             'email.email' => 'Địa chỉ email chưa hợp lệ.',
+            'contact.required' => 'Vui lòng nhập số điện thoại hoặc email.',
+            'contact.*' => 'Vui lòng nhập số điện thoại hoặc email hợp lệ.',
+            'quantity.max' => 'Số lượng dự kiến được nhập tối đa 120 ký tự.',
+            'quantity.*' => 'Vui lòng ghi số lượng và đơn vị trên một dòng.',
+            ...($mode === 'quote' ? ['message.max' => 'Số lượng dự kiến và nội dung yêu cầu cộng lại tối đa 4.000 ký tự.'] : []),
             'product_id.*' => 'Sản phẩm hiện không nhận báo giá.',
             'product_variant_id.*' => 'Vui lòng chọn một quy cách đang hiển thị của sản phẩm.',
             'submission_token.*' => 'Biểu mẫu đã hết hạn. Kiểm tra thông tin và gửi lại.',
@@ -99,8 +129,13 @@ class InquirySubmissionController extends Controller
             return $this->form($request, $mode, $errors, isset($errors['submission_token']) ? null : $token, 422);
         }
 
+        $validated = $validator->validated();
+        if ($contactColumn !== null) {
+            $validated[$contactColumn] = $validated['contact'];
+        }
+
         try {
-            $inquiry = $intake->submit($mode, $token, $validator->validated());
+            $inquiry = $intake->submit($mode, $token, $validated);
         } catch (ValidationException $exception) {
             $errors = $exception->errors();
 
@@ -180,7 +215,7 @@ class InquirySubmissionController extends Controller
                 'mode' => $mode,
                 'action' => route($mode === 'quote' ? 'inquiries.quote.store' : 'inquiries.contact.store'),
                 'submissionToken' => $token,
-                'old' => $request->isMethod('GET') ? [] : array_filter($request->only(self::CONTACT_FIELDS), 'is_string'),
+                'old' => $request->isMethod('GET') ? [] : array_filter($request->only($this->formFields($mode)), 'is_string'),
                 'errors' => $errors,
                 'contextState' => $context,
                 'contextMessage' => $errors['product_variant_id'][0] ?? $errors['product_id'][0] ?? null,
@@ -201,6 +236,11 @@ class InquirySubmissionController extends Controller
 
         return response(Screen::render('inquiries.form', $data, fallbackOnly: $status === 503 && $mode === 'quote' && ! $product),
             $status, ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function formFields(string $mode): array
+    {
+        return $mode === 'quote' ? [...self::CONTACT_FIELDS, ...self::QUOTE_FIELDS] : self::CONTACT_FIELDS;
     }
 
     private function activeForms(Request $request): array

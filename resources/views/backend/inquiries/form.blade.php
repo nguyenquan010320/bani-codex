@@ -51,14 +51,12 @@
                 @endif
             @endif
 
-            @php
-                $fields = [
-                    'name' => ['Họ và tên', 'text', 120, 'name'],
-                    'phone' => ['Số điện thoại', 'tel', 32, 'tel'],
-                    'email' => ['Email', 'email', 254, 'email'],
-                ];
-            @endphp
-            <p id="contact-hint">Cung cấp số điện thoại hoặc email để Bani Group liên hệ.</p>
+            @php($fields = $form['mode'] === 'quote'
+                ? ['name' => ['Họ và tên', 'text', 120, 'name']]
+                : ['name' => ['Họ và tên', 'text', 120, 'name'], 'phone' => ['Số điện thoại', 'tel', 32, 'tel'], 'email' => ['Email', 'email', 254, 'email']])
+            @if ($form['mode'] !== 'quote')
+                <p id="contact-hint">Cung cấp số điện thoại hoặc email để Bani Group liên hệ.</p>
+            @endif
             @foreach($fields as $field => [$label, $type, $limit, $autocomplete])
                 @php($error = $form['errors'][$field][0] ?? null)
                 <p>
@@ -70,6 +68,9 @@
                     @if($error) <span id="error-{{ $field }}">{{ $error }}</span> @endif
                 </p>
             @endforeach
+            @if ($form['mode'] === 'quote')
+                @include('public.quote-contact-fields', ['old' => $form['old'], 'fieldErrors' => []])
+            @endif
             <p>
                 <label for="message">Nhu cầu</label>
                 <textarea id="message" name="message" maxlength="4000"

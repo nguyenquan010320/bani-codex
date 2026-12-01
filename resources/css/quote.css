@@ -157,31 +157,11 @@
     gap: 4px;
 }
 
-.quote-form .form-fieldset {
-    display: grid;
-    min-inline-size: 0;
-    gap: 8px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-
-.quote-form .form-legend {
-    padding: 0;
-    margin-block-end: 4px;
-}
-
-.quote-form :is(.form-label, .form-legend) {
+.quote-form .form-label {
     color: var(--home-ink);
     font-size: 14px;
     font-weight: 400;
     line-height: 20px;
-}
-
-.quote-form .form-hint {
-    color: var(--home-ink-muted);
-    font-size: 12px;
-    line-height: 16px;
 }
 
 .quote-form :is(.form-input, .form-select, .form-textarea) {
@@ -205,7 +185,21 @@
 
 .quote-form__actions {
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.quote-form__note {
+    margin: 0;
+    color: var(--home-ink-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.quote-form__actions .btn {
+    margin-inline-start: auto;
 }
 
 @media (min-width: 1024px) {
@@ -260,12 +254,16 @@
         gap: 24px;
     }
 
-    .quote-form :is(.form-label, .form-legend) {
+    .quote-form .form-label {
         font-size: 12px;
         line-height: 16px;
     }
 
     .quote-form :is(.form-input, .form-select, .form-textarea) {
         font-size: 14px;
+    }
+
+    .quote-form__actions {
+        margin-block-start: 8px;
     }
 }
