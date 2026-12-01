@@ -61,7 +61,7 @@
                         <p>Catalogue kỹ thuật</p>
                         <small>Tài liệu tham khảo quy cách sản phẩm</small>
                     </div>
-                    <a class="btn product-detail__outline" href="{{ $product['catalogueUrl'] }}">Tải catalogue PDF</a>
+                    <a class="btn btn--outline product-detail__outline" href="{{ $product['catalogueUrl'] }}">Tải catalogue PDF</a>
                 </div>
             @endif
 
@@ -74,7 +74,7 @@
                         </form>
                     @endif
                     @if($hasVariants)
-                        <a class="btn product-detail__outline" href="#bang-quy-cach">{{ $quoteUrl ? 'Chọn quy cách bên dưới' : 'Xem bảng quy cách' }}</a>
+                        <a class="btn btn--outline product-detail__outline" href="#bang-quy-cach">{{ $quoteUrl ? 'Chọn quy cách bên dưới' : 'Xem bảng quy cách' }}</a>
                     @endif
                 </div>
             @endif
@@ -119,7 +119,7 @@
                                 <option value="{{ $variant['id'] }}">{{ $variant['label'] }}</option>
                             @endforeach
                         </select>
-                        <button class="btn product-detail__variant-cta" type="submit" form="product-quote" aria-label="Nhận báo giá quy cách đã chọn">Nhận báo giá</button>
+                        <button class="btn btn--gold product-detail__variant-cta" type="submit" form="product-quote" aria-label="Nhận báo giá quy cách đã chọn">Nhận báo giá</button>
                     </div>
                 </div>
             @endif
@@ -159,7 +159,7 @@
                                 </td>
                                 @if($quoteUrl)
                                     <td role="cell">
-                                        <a class="btn product-detail__variant-cta"
+                                        <a class="btn btn--gold product-detail__variant-cta"
                                             href="{{ route('inquiries.quote', ['product_id' => $product['id'], 'product_variant_id' => $variant['id']]) }}">
                                             Nhận báo giá<span class="sr-only"> · {{ $variant['label'] }}</span>
                                         </a>

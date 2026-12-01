@@ -35,10 +35,6 @@
     text-decoration: none;
 }
 
-.product-detail__breadcrumb a:hover {
-    text-decoration: underline;
-}
-
 .product-detail__intro {
     padding-block: 64px;
     border-bottom: 1px solid var(--home-border);
@@ -240,10 +236,6 @@
     border-radius: 6px;
 }
 
-.product-detail-page .product-detail__outline:hover {
-    background: var(--home-card-surface);
-}
-
 .product-detail__specs {
     padding-block: 64px;
     background: var(--home-surface);
@@ -291,8 +283,7 @@
 .product-detail-page .product-detail__variant-cta {
     min-height: 36px;
     padding: 8px 16px;
-    background: var(--home-gold-dark);
-    color: white;
+    border: 1.5px solid transparent;
     font: 400 14px / 20px "Alata", var(--font-sans);
     letter-spacing: .25px;
     border-radius: 6px;
@@ -301,10 +292,6 @@
 
 .product-detail__variant-controls .product-detail__variant-cta {
     min-height: 44px;
-}
-
-.product-detail-page .product-detail__variant-cta:hover {
-    background: #684500;
 }
 
 .product-detail__table-box {

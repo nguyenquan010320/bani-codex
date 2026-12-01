@@ -116,6 +116,7 @@
 }
 
 .areas-card__link {
+    --public-focus-offset: -4px;
     display: block;
     margin-top: auto;
     padding: 16px;
@@ -126,14 +127,6 @@
     line-height: 20px;
     letter-spacing: .4px;
     text-decoration: none;
-}
-
-.areas-card__link:hover {
-    text-decoration: underline;
-}
-
-.areas-card__link:focus-visible {
-    outline-offset: -4px;
 }
 
 @media (min-width: 1024px) {

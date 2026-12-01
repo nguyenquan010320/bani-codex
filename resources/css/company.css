@@ -154,10 +154,6 @@
     text-underline-offset: 3px;
 }
 
-.company-footer__link:hover {
-    color: white;
-}
-
 .company-footer__embed {
     display: block;
     width: 100%;
@@ -263,6 +259,7 @@
 }
 
 .contact-dock__icon {
+    --public-focus-edge: var(--home-gold);
     position: relative;
     display: grid;
     width: var(--contact-dock-size);
@@ -279,24 +276,15 @@
     display: block;
 }
 
-.contact-dock__icon[href]:hover {
+.contact-dock__icon[href]:focus-visible {
     border-color: var(--home-green);
-    background: var(--home-card-surface);
-}
-
-.contact-dock__icon:focus-visible {
-    outline: 2px solid var(--home-green);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--home-gold);
 }
 
 .contact-dock__icon[aria-disabled="true"] {
     background: var(--home-card-surface);
-    cursor: default;
-}
-
-.contact-dock__icon[aria-disabled="true"] img {
-    opacity: .68;
+    border-color: var(--home-ink-muted);
+    border-style: dashed;
+    cursor: not-allowed;
 }
 
 .contact-dock__hint {
@@ -312,9 +300,19 @@
     pointer-events: none;
 }
 
-.contact-dock__icon:hover .contact-dock__hint,
-.contact-dock__icon:focus .contact-dock__hint {
+.contact-dock__icon:focus-visible .contact-dock__hint {
     visibility: visible;
+}
+
+@media (hover: hover) {
+    .contact-dock__icon[href]:hover {
+        border-color: var(--home-green);
+        background: var(--home-card-surface);
+    }
+
+    .contact-dock__icon:hover .contact-dock__hint {
+        visibility: visible;
+    }
 }
 
 @media (max-width: 1023px) {

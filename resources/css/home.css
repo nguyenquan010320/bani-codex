@@ -14,7 +14,6 @@
 .home-product__body { padding: 1.5rem; }
 .home-product__body h3 { font-size: 1.35rem; line-height: 1.24; margin: 0; }
 .home-product__body h3 a { text-decoration: none; color: inherit; }
-.home-product__body h3 a:hover { text-decoration: underline; }
 .home-product__body p { color: var(--text-secondary); margin: .6rem 0 .85rem; }
 .home-product__body .home-product__label { margin-top: 0; font-size: .8rem; font-weight: 700; color: var(--bg-navy-700); }
 .home-product__link { font-weight: 700; }
@@ -36,7 +35,6 @@
     --home-green-light: #0b3b24;
     --home-on-green: #77a688;
     --home-gold: #fdbe58;
-    --home-gold-ink: #734d00;
     --home-gold-dark: #805600;
     --home-surface: #f6fbf4;
     --home-card-surface: #f0f5ee;
@@ -47,6 +45,63 @@
     --home-radius: 8px;
     --public-font: "Alata", var(--font-sans);
     --public-header-height: 81px;
+    --action-gold-bg: var(--home-gold);
+    --action-gold-hover: #ffd18a;
+    --action-gold-ink: var(--home-green);
+    --public-link-hover: var(--home-green);
+    --public-link-underline: currentColor;
+    --public-focus-ring: var(--home-green);
+    --public-focus-edge: white;
+}
+
+.public-layout :where(.site-header, .company-footer, .home-hero, .areas-intro, .catalogue-hero, .editorial-about-hero) {
+    --public-link-hover: white;
+    --public-link-underline: var(--home-gold);
+    --public-focus-ring: var(--home-gold);
+    --public-focus-edge: var(--home-green);
+}
+
+.public-layout :is(a[href], button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--public-focus-ring);
+    outline-offset: var(--public-focus-offset, 2px);
+    box-shadow: 0 0 0 2px var(--public-focus-edge);
+}
+
+.public-layout :is(.category-tab, .editorial-filters a, .pagination__link)[aria-current] {
+    background: var(--home-green);
+    border-color: var(--home-green);
+    color: white;
+    --public-link-underline: var(--home-gold);
+}
+
+@media (hover: hover) {
+    .public-layout :where(a[href]:not(
+        .btn, .site-nav__link, .mobile-nav__link, .category-tab, .editorial-filters a, .pagination__link,
+        .contact-dock__icon, .brand-mark, .company-footer__brand, .home-product__media, .skip-link
+    )):hover {
+        color: var(--public-link-hover);
+        text-decoration: underline;
+        text-decoration-color: var(--public-link-underline);
+    }
+
+    .public-layout :is(.category-tab, .editorial-filters a, .pagination__link):hover {
+        text-decoration: underline;
+        text-decoration-color: var(--public-link-underline);
+    }
+
+    .public-layout :is(.category-tab, .editorial-filters a, .pagination__link):not([aria-current], [aria-disabled]):hover {
+        background: var(--home-card-surface);
+        border-color: var(--home-green);
+        color: var(--home-green);
+    }
+
+    .public-layout :is(.brand-mark, .company-footer__brand, .home-product__media):hover {
+        outline: 2px solid var(--public-focus-ring);
+    }
+
+    .public-layout .home-product__media:hover {
+        outline-offset: -2px;
+    }
 }
 
 .bani-public {
@@ -100,16 +155,29 @@
     letter-spacing: .25px;
 }
 
-.public-layout .site-header .site-nav__link[aria-current="page"] {
-    background: transparent;
-    box-shadow: none;
+.public-layout :is(.site-nav__link, .mobile-nav__link)[aria-current="page"] {
+    color: var(--home-gold);
+    box-shadow: inset 0 -2px var(--home-gold);
 }
 
-.public-layout .site-header .site-nav__link:hover,
-.public-layout .site-header .site-nav__link[aria-current="page"],
-.public-layout .mobile-nav__link:hover,
 .public-layout .mobile-nav__link[aria-current="page"] {
-    color: var(--home-gold);
+    background: var(--home-green-light);
+    box-shadow: inset 3px 0 var(--home-gold);
+}
+
+@media (hover: hover) {
+    .public-layout :is(.site-nav__link, .mobile-nav__link):hover {
+        text-decoration: underline;
+        text-decoration-color: var(--home-gold);
+    }
+
+    .public-layout :is(.site-nav__link, .mobile-nav__link):not([aria-current]):hover {
+        color: white;
+    }
+
+    .public-layout .nav-toggle:hover {
+        border-color: var(--home-gold);
+    }
 }
 
 .public-layout .site-header__actions {
@@ -149,12 +217,9 @@
     background: var(--home-green);
 }
 
-.bani-public .btn--gold,
-.public-layout .site-header .btn--gold {
+.public-layout .btn--gold {
     min-height: 44px;
     padding: 12px 24px;
-    color: var(--home-gold-ink);
-    background: var(--home-gold);
     border: 0;
     border-radius: 6px;
     box-shadow: none;
@@ -162,14 +227,6 @@
     font-size: 14px;
     line-height: 20px;
     letter-spacing: .25px;
-}
-
-.bani-public .btn--gold:hover,
-.public-layout .site-header .btn--gold:hover {
-    color: var(--home-gold-ink);
-    background: #ffd18a;
-    box-shadow: none;
-    transform: none;
 }
 
 .public-layout #inquiry-form {
@@ -185,13 +242,6 @@
     line-height: 20px;
     letter-spacing: .25px;
     text-decoration: none;
-}
-
-.home-arrow:hover,
-.homepage h3 a:hover {
-    color: var(--home-gold-dark);
-    text-decoration: underline;
-    text-underline-offset: .22em;
 }
 
 .home-hero {
@@ -272,10 +322,6 @@
 
 .home-hero .home-arrow {
     color: white;
-}
-
-.home-hero .home-arrow:hover {
-    color: var(--home-gold);
 }
 
 .home-media {
@@ -462,10 +508,6 @@
     line-height: 16px;
     letter-spacing: .4px;
     text-decoration: none;
-}
-
-.home-item__quote:hover {
-    text-decoration: underline;
 }
 
 .home-primary-area {

@@ -135,12 +135,6 @@
     font-size: 12px;
 }
 
-.editorial-filters a:hover,
-.editorial-filters a[aria-current] {
-    background: var(--home-green);
-    color: white;
-}
-
 .editorial-article__media {
     height: clamp(190px, 35vw, 400px);
 }
@@ -231,6 +225,12 @@
     background: var(--home-card-surface);
 }
 
+@media (hover: hover) {
+    .editorial-about-content a.editorial-card:hover {
+        border-color: var(--home-green);
+    }
+}
+
 .editorial-cta {
     display: flex;
     flex-wrap: wrap;
@@ -273,16 +273,14 @@
 }
 
 .editorial-contact-link {
+    --public-link-hover: white;
+    --public-link-underline: var(--home-gold);
     padding: 12px 16px;
     border-radius: 6px;
     background: var(--home-green);
     color: white;
     text-align: center;
     text-decoration: none;
-}
-
-.editorial-contact-link:hover {
-    color: var(--home-gold);
 }
 
 .contact-panel > h2 {
