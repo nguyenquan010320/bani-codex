@@ -1,207 +1,186 @@
-@extends('layouts.public')
+@extends('layouts.public-branded')
 
 @section('title', $product['name'] . ' — Bani Group')
+@section('body-class', 'bani-public product-detail-page')
 
-@section('content')
 @php
-    $hasCover = !empty($product['cover']['url']);
-    $hasVariants = !empty($variants) && count($variants) > 0;
-    $variantsWithSpecs = [];
-    if ($hasVariants) {
-        foreach ($variants as $v) {
-            if (!empty($v['specs'])) {
-                $variantsWithSpecs[] = $v;
-            }
-        }
+    $isDemo = $product['isDemo'];
+    $hasVariants = count($variants) > 0;
+    $cover = $product['cover'];
+    if ($isDemo && !$cover) {
+        $cover = ['url' => asset('illustrations/stitch-alc-panels.jpg'), 'alt' => 'Tấm bê tông khí chưng áp minh họa'];
     }
-    $hasSpecs = count($variantsWithSpecs) > 0;
-    $defaultUnit = $product['unit'] ?? null;
+    $gallery = $isDemo ? [
+        ['url' => asset('illustrations/stitch-aac-closeup.jpg'), 'alt' => 'Bề mặt bê tông khí chưng áp minh họa'],
+        ['url' => asset('illustrations/stitch-aac-installation.jpg'), 'alt' => 'Lắp dựng tấm bê tông khí chưng áp minh họa'],
+    ] : [];
 @endphp
 
-<section class="page-hero">
-    <div class="container">
-        <nav class="breadcrumb" aria-label="Đường dẫn điều hướng">
-            <ol class="breadcrumb__list">
-                <li class="breadcrumb__item">
-                    <a href="{{ $navUrls['catalogue'] ?? '/san-pham' }}" class="breadcrumb__link">Sản phẩm</a>
-                </li>
-                @if (!empty($product['category']))
-                    <li class="breadcrumb__item">
-                        <a href="{{ $product['category']['url'] }}" class="breadcrumb__link">{{ $product['category']['name'] }}</a>
-                    </li>
-                @endif
-                <li class="breadcrumb__item">
-                    <span class="breadcrumb__current" aria-current="page">{{ $product['name'] }}</span>
-                </li>
-            </ol>
-        </nav>
+@if($quoteUrl)
+    @section('header-quote')
+        <button class="btn btn--gold btn--sm" type="submit" form="product-quote" aria-label="Nhận báo giá sản phẩm này">Nhận báo giá</button>
+    @endsection
+@endif
 
-        <div class="page-hero__eyebrow">
-            <span>{{ $product['category']['name'] ?? 'Bê tông khí chưng áp' }}</span>
-            @if (!empty($product['isDemo']))
-                <span class="demo-pill">Dữ liệu minh họa</span>
+@section('content')
+<nav class="product-detail__breadcrumb" aria-label="Đường dẫn điều hướng">
+    <ol class="container">
+        <li><a href="{{ $navUrls['home'] }}">Trang chủ</a></li>
+        <li><a href="{{ $navUrls['catalogue'] }}">Sản phẩm</a></li>
+        <li aria-current="page">{{ $product['name'] }}</li>
+    </ol>
+</nav>
+
+<section class="product-detail__intro" aria-labelledby="product-name">
+    <div class="container product-detail__layout">
+        <div class="product-detail__copy">
+            <header class="product-detail__heading">
+                <div class="product-detail__labels">
+                    <a class="product-detail__eyebrow" href="{{ $product['category']['url'] }}">Danh mục · {{ $product['category']['name'] }}</a>
+                    @if($isDemo)<span class="product-detail__badge">Dữ liệu minh họa</span>@endif
+                    @if($preview ?? false)<span class="product-detail__badge">Xem trước · {{ $statusLabels[$previewStatus] }}</span>@endif
+                </div>
+                <h1 id="product-name">{{ $product['name'] }}</h1>
+                @if($product['unit'])<span class="product-detail__muted">Đơn vị: {{ $product['unit'] }}</span>@endif
+            </header>
+
+            @if($product['summary'])<p class="product-detail__summary">{{ $product['summary'] }}</p>@endif
+
+            @if($product['bodyHtml'])
+                <section class="product-detail__description" aria-labelledby="product-description-title">
+                    <h2 id="product-description-title">Thông tin sản phẩm</h2>
+                    <div class="prose">{!! $product['bodyHtml'] !!}</div>
+                </section>
+            @endif
+
+            @if($product['catalogueUrl'])
+                <div class="product-detail__catalogue">
+                    <span class="product-detail__file-mark" aria-hidden="true">PDF</span>
+                    <div>
+                        <p>Catalogue kỹ thuật</p>
+                        <small>Tài liệu tham khảo quy cách sản phẩm</small>
+                    </div>
+                    <a class="btn product-detail__outline" href="{{ $product['catalogueUrl'] }}">Tải catalogue PDF</a>
+                </div>
+            @endif
+
+            @if($quoteUrl || $hasVariants)
+                <div class="product-detail__actions">
+                    @if($quoteUrl)
+                        <form id="product-quote" action="{{ $quoteUrl }}" method="GET">
+                            <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                            <button class="btn btn--gold" type="submit">Nhận báo giá</button>
+                        </form>
+                    @endif
+                    @if($hasVariants)
+                        <a class="btn product-detail__outline" href="#bang-quy-cach">{{ $quoteUrl ? 'Chọn quy cách bên dưới' : 'Xem bảng quy cách' }}</a>
+                    @endif
+                </div>
             @endif
         </div>
-        @if($preview ?? false)
-            <p class="demo-pill">Xem trước · {{ $statusLabels[$previewStatus] }}</p>
-        @endif
-        <h1 class="page-hero__title">{{ $product['name'] }}</h1>
-        @if (!empty($product['summary']))
-            <p class="page-hero__desc">{{ $product['summary'] }}</p>
-        @endif
+
+        <div class="product-detail__gallery">
+            @if($cover)
+                <figure class="product-detail__cover">
+                    <img src="{{ $cover['url'] }}" alt="{{ $cover['alt'] }}" fetchpriority="high">
+                    @if($isDemo)<figcaption>Ảnh minh họa</figcaption>@endif
+                </figure>
+            @else
+                <div class="product-detail__cover product-detail__image-placeholder">Chưa có ảnh sản phẩm</div>
+            @endif
+
+            @if($gallery)
+                <div class="product-detail__gallery-extras">
+                    @foreach($gallery as $image)
+                        <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" loading="lazy">
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </div>
 </section>
 
-<section class="page-section" data-product-detail-root>
-    <div class="container stack-lg">
-        <div class="product-layout {{ $hasCover ? 'product-layout--has-media' : '' }}">
-            @if ($hasCover)
-                <figure class="product-media mt-0 mb-0">
-                    <img src="{{ $product['cover']['url'] }}" alt="{{ $product['cover']['alt'] ?? $product['name'] }}" class="product-media__img">
-                    <figcaption class="product-media__caption">
-                        <span>{{ $product['cover']['alt'] ?? $product['name'] }}</span>
-                        @if (!empty($product['isDemo']))
-                            <span class="demo-pill demo-pill--light">Ảnh minh họa</span>
-                        @endif
-                    </figcaption>
-                </figure>
-            @endif
-
-            <div class="stack-md">
-                @if($quoteUrl || $product['catalogueUrl'])<div class="quote-box">
-                    <div class="quote-box__head">
-                        <h2 class="quote-box__title">
-                            @if ($hasVariants)
-                                Chọn quy cách &amp; nhận báo giá
-                            @else
-                                Yêu cầu báo giá sản phẩm
-                            @endif
-                        </h2>
-                        <span
-                            class="quote-box__unit"
-                            data-effective-unit
-                            data-default-unit="{{ $defaultUnit ?? '' }}"
-                            @if (empty($defaultUnit)) hidden @endif
-                        >
-                            @if (!empty($defaultUnit))
-                                Đơn vị: {{ $defaultUnit }}
-                            @endif
-                        </span>
-                    </div>
-
-                    @if($quoteUrl)<form action="{{ $quoteUrl }}" method="GET" class="stack-sm">
-                        <input type="hidden" name="product_id" value="{{ $product['id'] }}">
-
-                        @if ($hasVariants)
-                            <div class="quote-selector-row quote-selector-row--with-select">
-                                <div class="form-group">
-                                    <label for="product_variant_id" class="form-label">
-                                        Quy cách sản phẩm
-                                    </label>
-                                    <select
-                                        id="product_variant_id"
-                                        name="product_variant_id"
-                                        class="form-select"
-                                        data-variant-select
-                                        data-variant-scope="[data-product-detail-root]"
-                                    >
-                                        <option value="">Chọn quy cách</option>
-                                        @foreach ($variants as $variant)
-                                            <option value="{{ $variant['id'] }}">
-                                                {{ $variant['label'] }}@if (!empty($variant['effectiveUnit'])) ({{ $variant['effectiveUnit'] }})@endif
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <button type="submit" class="btn btn--gold btn--lg btn--full">
-                                        Nhận báo giá
-                                    </button>
-                                </div>
-                            </div>
-                        @else
-                            <p class="quote-box__note">
-                                Sản phẩm hiện chưa có bảng quy cách tách riêng. Bạn có thể gửi yêu cầu báo giá trực tiếp ở cấp sản phẩm và ghi thêm khối lượng hoặc yêu cầu kỹ thuật ở bước tiếp theo.
-                            </p>
-                            <div class="quote-selector-row">
-                                <button type="submit" class="btn btn--gold btn--lg">
-                                    Nhận báo giá
-                                </button>
-                            </div>
-                        @endif
-                    </form>@endif
-
-                    <div class="quote-box__extras">
-                        @if($quoteUrl)<span>Bani Group phản hồi qua điện thoại hoặc email bạn cung cấp.</span>@endif
-                        @if (!empty($product['catalogueUrl']))
-                            <a href="{{ $product['catalogueUrl'] }}" class="btn btn--outline-light btn--sm" target="_blank" rel="noopener">
-                                Tải catalogue PDF
-                            </a>
-                        @endif
-                    </div>
-                </div>@endif
-
-                @if (!empty($product['bodyHtml']))
-                    <div class="card">
-                        <h2 class="card__title">Thông tin sản phẩm</h2>
-                        <div class="prose">
-                            {!! $product['bodyHtml'] !!}
-                        </div>
-                    </div>
-                @endif
+<section class="product-detail__specs" id="bang-quy-cach" aria-labelledby="product-specs-title">
+    <div class="container">
+        <div class="product-detail__specs-head">
+            <div>
+                <p class="product-detail__eyebrow">Thông số &amp; lựa chọn quy cách</p>
+                <h2 id="product-specs-title">Bảng quy cách sản phẩm</h2>
             </div>
+
+            @if($hasVariants && $quoteUrl)
+                <div class="product-detail__variant-picker">
+                    <label for="product-detail-variant">Quy cách sản phẩm</label>
+                    <div class="product-detail__variant-controls">
+                        <select id="product-detail-variant" name="product_variant_id" form="product-quote" class="form-select">
+                            <option value="">Chọn quy cách</option>
+                            @foreach($variants as $variant)
+                                <option value="{{ $variant['id'] }}">{{ $variant['label'] }}</option>
+                            @endforeach
+                        </select>
+                        <button class="btn product-detail__variant-cta" type="submit" form="product-quote" aria-label="Nhận báo giá quy cách đã chọn">Nhận báo giá</button>
+                    </div>
+                </div>
+            @endif
         </div>
 
-        @if ($hasSpecs)
-            <section class="specs-section" aria-labelledby="specs-heading">
-                <div class="specs-header">
-                    <div>
-                        <h2 id="specs-heading" class="specs-header__title">Thông số kỹ thuật theo quy cách</h2>
-                        <p class="specs-header__hint" data-variant-spec-hint>
-                            Tất cả quy cách đang công khai được hiển thị bên dưới để bạn dễ đối chiếu.
-                        </p>
-                    </div>
-                    @if (!empty($product['isDemo']))
-                        <span class="demo-pill demo-pill--light">Thông số minh họa</span>
+        @if($hasVariants)
+            <div class="product-detail__table-box">
+                <table class="product-detail__table" role="table" aria-labelledby="product-specs-title">
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th role="columnheader" scope="col">Quy cách</th>
+                            <th role="columnheader" scope="col">Thông số kỹ thuật</th>
+                            <th role="columnheader" scope="col">Đơn vị</th>
+                            @if($quoteUrl)<th role="columnheader" scope="col">Thao tác</th>@endif
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        @foreach($variants as $variant)
+                            <tr role="row">
+                                <th role="rowheader" scope="row">{{ $variant['label'] }}</th>
+                                <td role="cell">
+                                    @if($variant['specs'])
+                                        <dl class="product-detail__measurements">
+                                            @foreach($variant['specs'] as $spec)
+                                                <div>
+                                                    <dt>{{ $spec['label'] }}</dt>
+                                                    <dd>{{ $spec['value'] }}{{ !empty($spec['unit']) ? ' '.$spec['unit'] : '' }}</dd>
+                                                </div>
+                                            @endforeach
+                                        </dl>
+                                    @else
+                                        <span class="product-detail__muted">Chưa có thông số công khai</span>
+                                    @endif
+                                </td>
+                                <td role="cell" class="product-detail__unit">
+                                    <span class="product-detail__mobile-unit">Đơn vị: </span>{{ $variant['effectiveUnit'] ?? '—' }}
+                                </td>
+                                @if($quoteUrl)
+                                    <td role="cell">
+                                        <a class="btn product-detail__variant-cta"
+                                            href="{{ route('inquiries.quote', ['product_id' => $product['id'], 'product_variant_id' => $variant['id']]) }}">
+                                            Nhận báo giá<span class="sr-only"> · {{ $variant['label'] }}</span>
+                                        </a>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="product-detail__empty">
+                <div>
+                    <h3>Sản phẩm chưa niêm yết quy cách</h3>
+                    @if($quoteUrl)
+                        <p>Bạn vẫn có thể gửi yêu cầu báo giá cho sản phẩm này và ghi quy cách mong muốn trong nội dung yêu cầu.</p>
                     @endif
                 </div>
-
-                @foreach ($variantsWithSpecs as $variant)
-                    <div
-                        class="variant-spec-block"
-                        data-variant-spec-block="{{ $variant['id'] }}"
-                        data-variant-label="{{ $variant['label'] }}"
-                        data-variant-unit="{{ $variant['effectiveUnit'] ?? ($defaultUnit ?? '') }}"
-                    >
-                        <div class="variant-spec-block__head">
-                            <h3 class="variant-spec-block__name">{{ $variant['label'] }}</h3>
-                            @if (!empty($variant['effectiveUnit']))
-                                <span class="badge badge--navy">Đơn vị: {{ $variant['effectiveUnit'] }}</span>
-                            @endif
-                        </div>
-                        <div class="specs-table-wrap">
-                            <table class="specs-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Thông số</th>
-                                        <th scope="col">Giá trị</th>
-                                        <th scope="col">Đơn vị</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($variant['specs'] as $spec)
-                                        <tr>
-                                            <th scope="row">{{ $spec['label'] }}</th>
-                                            <td class="specs-table__val">{{ $spec['value'] }}</td>
-                                            <td class="specs-table__unit">{{ !empty($spec['unit']) ? $spec['unit'] : '—' }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endforeach
-            </section>
+                @if($quoteUrl)
+                    <button class="btn btn--gold" type="submit" form="product-quote" aria-label="Nhận báo giá cấp sản phẩm">Nhận báo giá</button>
+                @endif
+            </div>
         @endif
     </div>
 </section>

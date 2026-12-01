@@ -1,14 +1,6 @@
-@extends('layouts.public')
+@extends('layouts.public-branded')
 
 @php
-    $navItems = [
-        'about' => 'Giới thiệu',
-        'catalogue' => 'Sản phẩm',
-        'areas' => 'Lĩnh vực',
-        'projects' => 'Dự án',
-        'posts' => 'Tin tức',
-        'contact' => 'Liên hệ',
-    ];
     $navUrls['about'] ??= '#gioi-thieu';
     $navUrls['quoteCta'] = route('inquiries.contact');
 
@@ -31,18 +23,8 @@
 @endphp
 
 @section('title', 'Bani Group · Bê tông khí chưng áp')
-@section('body-class', 'homepage')
-
-@if($siteBrand['logoUrl'])
-    @section('header-brand')
-        <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
-    @endsection
-@endif
-
-@section('menu-toggle')
-    <span class="sr-only">Mở menu điều hướng</span>
-    <span class="home-icon home-menu-icon" aria-hidden="true">menu</span>
-@endsection
+@section('body-class', 'bani-public homepage')
+@section('branded-footer-nav', 'true')
 
 @section('content')
 <section class="home-hero" id="gioi-thieu" aria-labelledby="home-title">
@@ -230,23 +212,4 @@
         <a class="btn btn--gold home-cta" href="{{ $navUrls['quoteCta'] }}">Nhận báo giá</a>
     </div>
 </section>
-@endsection
-
-@section('footer')
-<footer class="site-footer home-footer">
-    <div class="container site-footer__inner">
-        <a class="home-footer__brand" href="{{ $navUrls['home'] }}">
-            @if($siteBrand['logoUrl'])
-                <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
-            @endif
-            <span>
-                <strong><span>{{ $siteBrand['name'] }}</span> · banigroup.vn</strong>
-                <small>Kiến tạo không gian, nâng tầm giá trị</small>
-            </span>
-        </a>
-        <nav class="home-footer__links" aria-label="Điều hướng chân trang">
-            @include('partials.public-nav', ['mobile' => false, 'navLinkClass' => 'home-footer__link'])
-        </nav>
-    </div>
-</footer>
 @endsection

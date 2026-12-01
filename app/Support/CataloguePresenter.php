@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
@@ -36,7 +37,8 @@ class CataloguePresenter
             'category' => $this->category($product->category),
             'bodyHtml' => $product->body === null ? null : $this->cleanBody($product->body),
             'unit' => $product->unit,
-            'catalogueUrl' => $product->catalogueFile ? $this->mediaUrl($product, 'catalogue', $preview) : null,
+            'catalogueUrl' => $product->catalogueFile && Storage::disk('local')->exists($product->catalogueFile->storage_path)
+                ? $this->mediaUrl($product, 'catalogue', $preview) : null,
         ];
     }
 

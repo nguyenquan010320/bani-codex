@@ -36,7 +36,11 @@
                 @include('partials.public-nav', ['mobile' => false])
             </nav>
             <div class="site-header__actions">
-                <a href="{{ $navUrls['quoteCta'] ?? $navUrls['catalogue'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
+                @hasSection('header-quote')
+                    @yield('header-quote')
+                @else
+                    <a href="{{ $navUrls['quoteCta'] ?? $navUrls['catalogue'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
+                @endif
                 <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav-drawer">
                     @yield('menu-toggle', 'Menu')
                 </button>

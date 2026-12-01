@@ -31,7 +31,7 @@
     font-weight: 100 700;
 }
 
-.homepage {
+.bani-public {
     --home-green: #002413;
     --home-green-light: #0b3b24;
     --home-on-green: #77a688;
@@ -52,18 +52,18 @@
     overflow-wrap: anywhere;
 }
 
-.homepage .container {
+.bani-public .container {
     max-width: 1280px;
     padding-inline: 32px;
 }
 
-.homepage .site-header,
-.homepage .home-footer {
+.bani-public .site-header,
+.bani-public .home-footer {
     background: var(--home-green);
     border-color: var(--home-green-light);
 }
 
-.homepage .site-header__inner {
+.bani-public .site-header__inner {
     min-height: 80px;
     padding-block: 0;
     gap: 24px;
@@ -79,11 +79,11 @@
     border-radius: 4px;
 }
 
-.homepage .site-header .site-nav {
+.bani-public .site-header .site-nav {
     gap: 24px;
 }
 
-.homepage .site-header .site-nav__link {
+.bani-public .site-header .site-nav__link {
     display: inline-flex;
     align-items: center;
     padding: 0;
@@ -92,22 +92,22 @@
     letter-spacing: .25px;
 }
 
-.homepage .site-header .site-nav__link:hover,
-.homepage .site-header .site-nav__link[href$="/san-pham"],
-.homepage .mobile-nav__link:hover,
-.homepage .home-footer__link:hover {
+.bani-public .site-header .site-nav__link:hover,
+.bani-public .site-header .site-nav__link[href$="/san-pham"],
+.bani-public .mobile-nav__link:hover,
+.bani-public .home-footer__link:hover {
     color: var(--home-gold);
 }
 
-.homepage .site-header__actions {
+.bani-public .site-header__actions {
     gap: 8px;
 }
 
-.homepage .site-header .site-header__actions > .btn {
+.bani-public .site-header .site-header__actions > .btn {
     display: inline-flex;
 }
 
-.homepage .nav-toggle {
+.bani-public .nav-toggle {
     width: 40px;
     height: 40px;
     padding: 0;
@@ -132,11 +132,11 @@
     font-size: 20px;
 }
 
-.homepage .mobile-nav {
+.bani-public .mobile-nav {
     background: var(--home-green);
 }
 
-.homepage .btn--gold {
+.bani-public .btn--gold {
     min-height: 44px;
     padding: 12px 24px;
     color: var(--home-gold-ink);
@@ -150,7 +150,7 @@
     letter-spacing: .25px;
 }
 
-.homepage .btn--gold:hover {
+.bani-public .btn--gold:hover {
     color: var(--home-gold-ink);
     background: #ffd18a;
     box-shadow: none;
@@ -561,7 +561,7 @@
     flex-shrink: 0;
 }
 
-.homepage .home-footer {
+.bani-public .home-footer {
     margin-top: 0;
     padding-block: 32px;
     border-top: 1px solid var(--home-green-light);
@@ -623,35 +623,35 @@
 }
 
 @media (min-width: 1024px) {
-    .homepage .site-header .site-nav {
+    .bani-public .site-header .site-nav {
         display: flex;
     }
 
-    .homepage .site-header .nav-toggle,
-    .js-enabled .homepage .site-header .mobile-nav {
+    .bani-public .site-header .nav-toggle,
+    .js-enabled .bani-public .site-header .mobile-nav {
         display: none;
     }
 }
 
 @media (max-width: 1023px) {
-    .homepage .container {
+    .bani-public .container {
         padding-inline: 16px;
     }
 
-    .homepage .site-header .site-nav {
+    .bani-public .site-header .site-nav {
         display: none;
     }
 
-    .js-enabled .homepage .site-header .nav-toggle {
+    .js-enabled .bani-public .site-header .nav-toggle {
         display: inline-flex;
     }
 
-    .homepage .site-header__inner {
+    .bani-public .site-header__inner {
         min-height: 64px;
         gap: 8px;
     }
 
-    .homepage .site-header .site-header__actions > .btn {
+    .bani-public .site-header .site-header__actions > .btn {
         min-height: 32px;
         padding: 8px 12px;
         font-size: 12px;
@@ -659,7 +659,7 @@
         letter-spacing: .4px;
     }
 
-    .homepage .home-logo,
+    .bani-public .home-logo,
     .home-footer__brand .home-logo {
         width: 74px;
         height: 44px;
@@ -864,7 +864,7 @@
         min-block-size: 44px;
     }
 
-    .homepage .home-footer {
+    .bani-public .home-footer {
         padding-block: 24px;
     }
 }
