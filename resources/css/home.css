@@ -148,15 +148,11 @@
     display: grid;
     gap: 2px;
     color: white;
-    font: 600 12px / 1.25 var(--home-heading);
+    font: 600 clamp(12px, 1.05vw, 13px) / 1.25 var(--home-heading);
     white-space: nowrap;
 }
 
-.site-header .brand-slogan {
-    font-size: clamp(12px, 1.05vw, 13px);
-}
-
-.site-header .brand-slogan > :first-child {
+.brand-slogan > :first-child {
     font-size: 1.16em;
 }
 
@@ -682,7 +678,7 @@
         gap: 8px;
     }
 
-    .site-header .brand-slogan {
+    .brand-slogan {
         font-size: clamp(12px, 3.4vw, 14px);
     }
 
