@@ -27,8 +27,8 @@ class WebsiteContentTest extends TestCase
             ->assertSee('class="site-footer company-footer"', false)
             ->assertSee('class="company-footer__link" href="'.$about.'"', false)
             ->assertSeeInOrder([
-                '>Giới thiệu</a>', '>Trang chủ</a>', '>Sản phẩm</a>',
-                '>Giới thiệu</a>', '>Trang chủ</a>', '>Sản phẩm</a>',
+                '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
+                '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
             ], false)
             ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
             ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
