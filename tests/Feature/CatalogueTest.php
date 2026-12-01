@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MediaFile;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -13,6 +14,48 @@ use Tests\TestCase;
 class CatalogueTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_catalogue_filters_products_and_links_each_card_to_its_quote(): void
+    {
+        $disk = Storage::fake('local');
+        $cover = MediaFile::create([
+            'storage_path' => 'covers/preview.jpg',
+            'original_name' => 'preview.jpg',
+            'mime_type' => 'image/jpeg',
+            'size_bytes' => 1,
+            'alt_text' => 'Ảnh bìa dùng để kiểm thử',
+        ]);
+        $disk->put($cover->storage_path, 'x');
+        $category = ProductCategory::create(['name' => 'Nhóm có sản phẩm', 'slug' => 'nhom-co-san-pham']);
+        ProductCategory::create(['name' => 'Nhóm trống', 'slug' => 'nhom-trong']);
+
+        $this->get('/san-pham')->assertOk()->assertSee('Chưa có sản phẩm được công bố');
+        $this->get('/san-pham/nhom/nhom-trong')->assertOk()
+            ->assertSee('Chưa có sản phẩm trong nhóm này')
+            ->assertSee('Xem tất cả sản phẩm');
+
+        $product = $category->products()->create([
+            'name' => 'Tấm bê tông minh họa',
+            'slug' => 'minh-hoa-kiem-thu',
+            'status' => 'published',
+            'cover_file_id' => $cover->id,
+        ]);
+        $showUrl = route('catalogue.show', $product->slug);
+        $quoteUrl = route('inquiries.quote', ['product_id' => $product->id]);
+        $coverUrl = route('catalogue.media', ['slug' => $product->slug, 'kind' => 'cover']);
+        $listing = $this->get(route('catalogue.category', $category->slug))->assertOk()
+            ->assertSee('1 sản phẩm')
+            ->assertSee('Dữ liệu minh họa')
+            ->assertSee('href="'.$showUrl.'" class="product-card__cta"', false)
+            ->assertSee('href="'.$quoteUrl.'" class="btn btn--gold product-card__quote"', false)
+            ->assertSee('src="'.$coverUrl.'" alt="'.$cover->alt_text.'"', false);
+        $this->assertCurrentPublicMenu($listing, 'Sản phẩm');
+
+        $disk->delete($cover->storage_path);
+        $this->get('/san-pham')->assertOk()
+            ->assertSee('Chưa có ảnh sản phẩm')
+            ->assertDontSee('src="'.$coverUrl.'"', false);
+    }
 
     public function test_editor_can_publish_a_product_and_only_authorized_readers_can_access_draft_media(): void
     {

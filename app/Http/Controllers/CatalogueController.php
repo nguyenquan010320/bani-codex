@@ -20,11 +20,14 @@ class CatalogueController extends Controller
         $active = $slug === null ? null : $groups->firstWhere('slug', $slug);
         abort_if($slug !== null && $active === null, 404);
 
-        $products = Product::published()->with('coverFile')
+        $products = Product::published()->with(['category:id,name', 'coverFile'])
             ->when($active, fn ($query) => $query->where('category_id', $active->id))
             ->orderByDesc('published_at')->orderByDesc('id')
             ->paginate(12)
-            ->through(fn (Product $product) => $this->presenter->card($product));
+            ->through(fn (Product $product): array => $this->presenter->card($product) + [
+                'categoryName' => $product->category->name,
+                'quoteUrl' => route('inquiries.quote', ['product_id' => $product->id]),
+            ]);
 
         return Screen::render('catalogue.index', [
             'categories' => $groups->map(fn (ProductCategory $category): array => $this->presenter->category($category)

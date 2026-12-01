@@ -18,14 +18,16 @@ class CataloguePresenter
 
     public function card(Product $product, bool $preview = false): array
     {
+        $cover = $product->coverFile;
+
         return [
             'name' => $product->name,
             'isDemo' => str_starts_with($product->slug, 'minh-hoa-'),
             'summary' => $product->summary,
             'url' => route('catalogue.show', $product->slug),
-            'cover' => $product->coverFile ? [
+            'cover' => $cover && Storage::disk('local')->exists($cover->storage_path) ? [
                 'url' => $this->mediaUrl($product, 'cover', $preview),
-                'alt' => $product->coverFile->alt_text ?? $product->name,
+                'alt' => $cover->alt_text ?? $product->name,
             ] : null,
         ];
     }

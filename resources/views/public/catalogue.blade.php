@@ -1,95 +1,76 @@
 @extends('layouts.public')
 
-@section('title', !empty($activeCategory) ? $activeCategory['name'] . ' — Bani Group' : 'Catalogue bê tông khí chưng áp — Bani Group')
+@section('title', ($activeCategory['name'] ?? 'Sản phẩm bê tông khí chưng áp').' — Bani Group')
+@section('body-class', 'bani-public catalogue-page')
 
 @section('content')
-<section class="page-hero">
+<section class="catalogue-hero" aria-labelledby="catalogue-title">
     <div class="container">
-        <nav class="breadcrumb" aria-label="Đường dẫn điều hướng">
-            <ol class="breadcrumb__list">
-                <li class="breadcrumb__item">
-                    @if (!empty($activeCategory))
-                        <a href="{{ $navUrls['catalogue'] ?? '/san-pham' }}" class="breadcrumb__link">Sản phẩm</a>
-                    @else
-                        <span class="breadcrumb__current" aria-current="page">Sản phẩm</span>
-                    @endif
-                </li>
-                @if (!empty($activeCategory))
-                    <li class="breadcrumb__item">
-                        <span class="breadcrumb__current" aria-current="page">{{ $activeCategory['name'] }}</span>
-                    </li>
-                @endif
-            </ol>
-        </nav>
-
-        <div class="page-hero__eyebrow">
-            <span>Catalogue sản phẩm</span>
-            @if (!empty($isDemoData))
-                <span class="demo-pill">Dữ liệu minh họa</span>
-            @endif
+        <div class="catalogue-hero__copy">
+            <p class="catalogue-hero__label">Danh mục vật liệu chủ đạo</p>
+            <h1 id="catalogue-title">{{ $activeCategory['name'] ?? 'Sản phẩm Bê tông khí chưng áp' }}</h1>
+            <p class="catalogue-hero__description">
+                {{ ($activeCategory['description'] ?? null) ?: 'Chọn nhóm sản phẩm để xem thông tin ứng dụng, bảng quy cách và gửi yêu cầu báo giá tới đội ngũ Bani Group.' }}
+            </p>
         </div>
-        <h1 class="page-hero__title">
-            {{ !empty($activeCategory) ? $activeCategory['name'] : 'Bê tông khí chưng áp Bani Group' }}
-        </h1>
-        @if (!empty($activeCategory['description']))
-            <p class="page-hero__desc">{{ $activeCategory['description'] }}</p>
-        @else
-            <p class="page-hero__desc">Chọn sản phẩm và quy cách phù hợp để gửi yêu cầu báo giá trực tiếp tới đội ngũ kinh doanh Bani Group.</p>
-        @endif
     </div>
 </section>
 
-<section class="page-section">
-    <div class="container">
-        @if (!empty($categories))
-            <nav class="category-tabs" aria-label="Nhóm sản phẩm">
-                <a href="{{ $navUrls['catalogue'] ?? '/san-pham' }}" class="category-tab" @if (empty($activeCategory)) aria-current="page" @endif>
-                    Tất cả sản phẩm
-                </a>
-                @foreach ($categories as $category)
-                    <a href="{{ $category['url'] }}" class="category-tab" @if (!empty($category['isCurrent'])) aria-current="page" @endif>
-                        {{ $category['name'] }}
+<section class="catalogue-listing" aria-label="Danh sách sản phẩm">
+    <div class="container catalogue-listing__inner">
+        <div class="catalogue-filters">
+            @if ($categories)
+                <nav class="category-tabs" aria-label="Nhóm sản phẩm">
+                    <a href="{{ $navUrls['catalogue'] }}" class="category-tab" @if (!$activeCategory) aria-current="page" @endif>
+                        Tất cả nhóm sản phẩm
                     </a>
-                @endforeach
-            </nav>
-        @endif
+                    @foreach ($categories as $category)
+                        <a href="{{ $category['url'] }}" class="category-tab" @if ($category['isCurrent']) aria-current="page" @endif>
+                            {{ $category['name'] }}
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
+            <p class="catalogue-filters__count">{{ $products->total() }} sản phẩm</p>
+        </div>
 
-        @if (count($products) > 0)
+        @if ($products->isNotEmpty())
             <div class="product-grid">
                 @foreach ($products as $item)
-                    <article class="product-card {{ empty($item['cover']) ? 'product-card--text-only' : '' }}">
-                        @if (!empty($item['cover']['url']))
-                            <a href="{{ $item['url'] }}" class="product-card__media" tabindex="-1" aria-hidden="true">
-                                <img src="{{ $item['cover']['url'] }}" alt="{{ $item['cover']['alt'] ?? $item['name'] }}" loading="lazy">
-                            </a>
-                        @endif
+                    <article class="product-card">
+                        <div class="product-card__media">
+                            @if ($item['cover'])
+                                <img src="{{ $item['cover']['url'] }}" alt="{{ $item['cover']['alt'] }}" loading="lazy">
+                            @else
+                                <p class="product-card__placeholder">Chưa có ảnh sản phẩm</p>
+                            @endif
+                        </div>
                         <div class="product-card__body">
-                            @if (!empty($item['isDemo']))
-                                <span class="demo-pill demo-pill--light">Dữ liệu minh họa</span>
-                            @endif
-                            @if (!empty($item['badge']))
-                                <div style="margin-bottom:0.5rem;">
-                                    <span class="badge badge--navy">{{ $item['badge'] }}</span>
-                                </div>
-                            @endif
-                            <h2 class="product-card__title">
-                                <a href="{{ $item['url'] }}">{{ $item['name'] }}</a>
-                            </h2>
-                            @if (!empty($item['summary']))
+                            <div class="product-card__labels">
+                                <span class="product-card__category">{{ $item['categoryName'] }}</span>
+                                @if ($item['isDemo'])
+                                    <span class="product-card__demo">Dữ liệu minh họa</span>
+                                @endif
+                            </div>
+                            <h2 class="product-card__title">{{ $item['name'] }}</h2>
+                            @if ($item['summary'])
                                 <p class="product-card__summary">{{ $item['summary'] }}</p>
                             @endif
-                            <div class="product-card__footer">
-                                <a href="{{ $item['url'] }}" class="product-card__cta">
-                                    Xem chi tiết &amp; nhận báo giá
-                                    <span aria-hidden="true">→</span>
-                                </a>
-                            </div>
                         </div>
+                        <footer class="product-card__footer">
+                            <a href="{{ $item['url'] }}" class="product-card__cta">
+                                Xem chi tiết<span class="sr-only"> {{ $item['name'] }}</span>
+                                <span class="home-icon" aria-hidden="true">arrow_forward</span>
+                            </a>
+                            <a href="{{ $item['quoteUrl'] }}" class="btn btn--gold product-card__quote">
+                                Nhận báo giá<span class="sr-only"> {{ $item['name'] }}</span>
+                            </a>
+                        </footer>
                     </article>
                 @endforeach
             </div>
 
-            @if (is_object($products) && method_exists($products, 'hasPages') && $products->hasPages())
+            @if ($products->hasPages())
                 <nav class="pagination" aria-label="Phân trang danh sách sản phẩm">
                     <span class="pagination__info">
                         Trang {{ $products->currentPage() }} / {{ $products->lastPage() }} ({{ $products->total() }} sản phẩm)
@@ -117,14 +98,14 @@
             @endif
         @else
             <div class="empty-state" role="status">
-                <h2 class="empty-state__title">Chưa có sản phẩm trong nhóm này</h2>
+                <h2 class="empty-state__title">{{ $activeCategory ? 'Chưa có sản phẩm trong nhóm này' : 'Chưa có sản phẩm được công bố' }}</h2>
                 <p class="empty-state__desc">
                     Danh mục đang được cập nhật nội dung chính thức. Nếu bạn đang cần báo giá cho vật liệu bê tông khí chưng áp, đội ngũ Bani Group sẵn sàng tư vấn trực tiếp.
                 </p>
-                <div class="row-wrap" style="justify-content:center;">
-                    <a href="{{ $contactUrl ?? '/lien-he' }}" class="btn btn--gold">Liên hệ tư vấn</a>
-                    @if (!empty($activeCategory))
-                        <a href="{{ $navUrls['catalogue'] ?? '/san-pham' }}" class="btn btn--outline">Xem tất cả sản phẩm</a>
+                <div class="row-wrap catalogue-empty__actions">
+                    <a href="{{ $contactUrl }}" class="btn btn--gold">Liên hệ tư vấn</a>
+                    @if ($activeCategory)
+                        <a href="{{ $navUrls['catalogue'] }}" class="btn btn--outline">Xem tất cả sản phẩm</a>
                     @endif
                 </div>
             </div>
