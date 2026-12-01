@@ -32,8 +32,8 @@ class WebsiteContentTest extends TestCase
             ], false)
             ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
             ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
-            ->assertSeeInOrder(['id="home-products-title"', 'id="home-areas-title"'], false)
-            ->assertDontSee('id="home-about-title"', false);
+            ->assertSeeInOrder(['id="home-title"', 'id="home-about-title"', 'id="home-products-title"', 'id="home-areas-title"'], false)
+            ->assertSee('href="'.$about.'">Xem thêm</a>', false);
         $this->assertCurrentPublicMenu($home, 'Trang chủ');
         $this->assertSame(2, substr_count($home->getContent(), '>KIẾN TẠO KHÔNG GIAN</span>'));
         $this->assertSame(2, substr_count($home->getContent(), '>NÂNG TẦM GIÁ TRỊ</span>'));
@@ -256,14 +256,18 @@ class WebsiteContentTest extends TestCase
         ]);
         $overview = config('bani.company_intro');
         $this->app->instance('env', 'production');
+        $this->get('/')->assertOk()->assertSee($overview)->assertDontSee('Thông tin đã duyệt');
         $this->get('/gioi-thieu')->assertOk()->assertSee($overview)->assertDontSee($page->title);
 
         $page->update(['status' => 'published']);
+        $this->get('/')->assertOk()->assertSee('Thông tin đã duyệt & công bố.')->assertSee('Nội dung bổ sung.')
+            ->assertDontSee('Nội dung độc hại')->assertDontSee($overview);
         $this->get('/gioi-thieu')->assertOk()->assertSee($page->title)->assertSee('<strong>đã duyệt</strong>', false)
             ->assertDontSee('Nội dung độc hại')->assertDontSee($overview);
 
         $page->update(['status' => 'hidden']);
         $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertSee($overview)->assertDontSee('Thông tin đã duyệt');
         $this->get('/gioi-thieu')->assertOk()->assertSee($overview)->assertDontSee($page->title);
     }
 

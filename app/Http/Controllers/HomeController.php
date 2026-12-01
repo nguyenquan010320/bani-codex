@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BusinessArea;
 use App\Models\MemberCompany;
+use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
@@ -19,6 +20,7 @@ class HomeController extends Controller
     public function __invoke(CataloguePresenter $catalogue, WebsitePresenter $website, SiteProfile $profile): View
     {
         $review = PublicReview::enabled();
+        $aboutBody = Page::published()->where('slug', Page::ABOUT_SLUG)->value('body');
         $members = MemberCompany::visible()->orderBy('id')->get()
             ->map(fn (MemberCompany $member) => [
                 'name' => $member->name,
@@ -57,6 +59,7 @@ class HomeController extends Controller
             ->map(fn (Post $post) => $website->post($post));
 
         return Screen::render('home', [
+            'aboutSummary' => $website->aboutSummary($aboutBody ?? ''),
             'contactInfo' => $profile->contact(),
             'sampleHeroImage' => $review ? asset(config('bani-home-preview.hero_image')) : null,
             'members' => $membersAreIllustrative ? config('bani-home-preview.members') : $members,

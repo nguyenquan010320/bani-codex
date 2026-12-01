@@ -5,7 +5,7 @@ $mapsUrl = env('BANI_MAPS_URL') ?: $verifiedMapsUrl;
 
 return [
     'company_slogan' => ['KIẾN TẠO KHÔNG GIAN', 'NÂNG TẦM GIÁ TRỊ'],
-    'company_intro' => 'Bani Group tập trung cung cấp bê tông khí chưng áp cho công trình. Bên cạnh lĩnh vực vật liệu xây dựng, công ty còn hoạt động trong lĩnh vực bất động sản, nội thất và mỹ thuật.',
+    'company_intro' => 'Bani Group hoạt động trong bốn lĩnh vực, với trọng tâm là cung cấp bê tông khí chưng áp cho công trình. Bên cạnh vật liệu xây dựng, công ty còn hoạt động trong lĩnh vực bất động sản, nội thất và mỹ thuật.',
     'contact' => [
         'company_name' => env('BANI_COMPANY_NAME') ?: 'CÔNG TY TNHH TƯ VẤN ĐẦU TƯ VÀ THƯƠNG MẠI BANIGROUP',
         'address' => env('BANI_CONTACT_ADDRESS') ?: '85 Âu Cơ, phường Kinh Bắc, thành phố Bắc Ninh',

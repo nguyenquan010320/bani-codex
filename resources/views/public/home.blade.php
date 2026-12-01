@@ -33,6 +33,24 @@
     </div>
 </section>
 
+<section class="home-section home-section--tint home-about" id="gioi-thieu" aria-labelledby="home-about-title">
+    <div class="container home-about__grid">
+        <div class="home-about__copy">
+            <header class="home-heading">
+                <p class="home-kicker">Về chúng tôi</p>
+                <h2 id="home-about-title">Bani Group</h2>
+            </header>
+            <p class="home-about__summary">{{ $aboutSummary }}</p>
+            <a class="btn btn--gold" href="{{ $navUrls['about'] }}">Xem thêm</a>
+        </div>
+        @if($siteBrand['logoUrl'])
+            <div class="home-card home-about__brand">
+                <img src="{{ $siteBrand['logoUrl'] }}" alt="Logo {{ $siteBrand['name'] }}" loading="lazy">
+            </div>
+        @endif
+    </div>
+</section>
+
 <section class="home-section" id="san-pham" aria-labelledby="home-products-title">
     <div class="container">
         <header class="home-heading">
