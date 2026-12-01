@@ -57,18 +57,22 @@ class WebsiteContentTest extends TestCase
 
     public function test_company_contact_is_shared_between_public_routes_and_error_pages(): void
     {
+        $emailLink = 'href="mailto:congtybanigroup99@gmail.com"';
         foreach (['/' => 200, '/lien-he' => 200, '/bao-gia' => 200, '/trang-khong-ton-tai' => 404] as $path => $status) {
-            $this->get($path)->assertStatus($status)
+            $response = $this->get($path)->assertStatus($status)
                 ->assertSee('CÔNG TY TNHH TƯ VẤN ĐẦU TƯ VÀ THƯƠNG MẠI BANIGROUP')
                 ->assertSee('85 Âu Cơ, phường Kinh Bắc, thành phố Bắc Ninh')
                 ->assertSee('href="tel:0962633855"', false)
                 ->assertSee('href="tel:0945394388"', false)
+                ->assertSee($emailLink, false)
                 ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
                 ->assertSee('src="https://www.google.com/maps/embed?', false)
                 ->assertDontSee('data-contact-dock aria-label="Liên hệ nhanh"', false)
                 ->assertDontSee('Nhắn tin qua Messenger')
                 ->assertDontSee('Liên hệ qua Zalo')
                 ->assertDontSee('Xem trên Facebook');
+
+            $this->assertSame(in_array($path, ['/', '/lien-he'], true) ? 2 : 1, substr_count($response->getContent(), $emailLink));
         }
     }
 

@@ -10,7 +10,7 @@ return [
         'address' => env('BANI_CONTACT_ADDRESS') ?: '85 Âu Cơ, phường Kinh Bắc, thành phố Bắc Ninh',
         'phone' => env('BANI_CONTACT_PHONE') ?: '09 6263 3855',
         'second_phone' => env('BANI_CONTACT_SECOND_PHONE') ?: '0945 394 388',
-        'email' => env('BANI_CONTACT_EMAIL'),
+        'email' => env('BANI_CONTACT_EMAIL') ?: 'congtybanigroup99@gmail.com',
         'maps_url' => $mapsUrl,
         'maps_embed_url' => env('BANI_MAPS_EMBED_URL', $mapsUrl === $verifiedMapsUrl
             ? 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4117.260386681396!2d106.0670693!3d21.189542700000004!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31350c1e805cc029%3A0x3cfd48ff3cb6242!2zODUgxJDGsOG7nW5nIMOCdSBDxqEsIEtpbmggQuG6r2MsIELhuq9jIE5pbmggMjIwMDAwLCBWaeG7h3QgTmFt!5e1!3m2!1svi!2s!4v1796113463048!5m2!1svi!2s'

@@ -190,6 +190,9 @@
             <p class="home-kicker home-desktop-text">Liên hệ {{ $siteBrand['name'] }}</p>
             <h2 id="home-contact-title"><span class="home-desktop-text">Cần tư vấn quy cách ALC/AA cho công trình?</span><span class="home-mobile-text">Liên hệ tư vấn báo giá</span></h2>
             <p><span class="home-desktop-text">Gửi yêu cầu trực tuyến để bộ phận kinh doanh và kỹ thuật của {{ $siteBrand['name'] }} phản hồi thông tin sản phẩm phù hợp.</span><span class="home-mobile-text">Gửi yêu cầu trực tuyến để nhận thông tin sản phẩm ALC &amp; AA.</span></p>
+            @if($contactInfo['email'])
+                <p>Email <a href="mailto:{{ $contactInfo['email'] }}">{{ $contactInfo['email'] }}</a></p>
+            @endif
         </div>
         <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
     </div>
