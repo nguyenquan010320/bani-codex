@@ -105,21 +105,11 @@
     text-decoration: none;
 }
 
-.company-footer__brand strong,
-.company-footer__brand small {
-    display: block;
-}
-
-.company-footer__brand strong {
-    font: 600 24px / 1.2 var(--home-heading);
-}
-
 .company-footer__brand .home-logo {
     width: 104px;
     height: 64px;
 }
 
-.company-footer__brand small,
 .company-footer__link {
     color: var(--home-gold);
 }

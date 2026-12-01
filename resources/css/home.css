@@ -145,10 +145,19 @@
 }
 
 .brand-slogan {
-    display: block;
-    color: var(--home-gold);
-    font: 600 12px / 1.35 var(--home-heading);
-    white-space: pre;
+    display: grid;
+    gap: 2px;
+    color: white;
+    font: 600 12px / 1.25 var(--home-heading);
+    white-space: nowrap;
+}
+
+.site-header .brand-slogan {
+    font-size: clamp(12px, 1.05vw, 13px);
+}
+
+.site-header .brand-slogan > :first-child {
+    font-size: 1.16em;
 }
 
 .public-layout .site-header .site-nav {
@@ -674,7 +683,7 @@
     }
 
     .site-header .brand-slogan {
-        font-size: clamp(12px, 3.25vw, 14px);
+        font-size: clamp(12px, 3.4vw, 14px);
     }
 
     .public-layout .site-header .site-header__actions > .btn {

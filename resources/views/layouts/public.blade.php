@@ -26,7 +26,7 @@
                     @unless($siteBrand['logoUrl'])
                         <span class="brand-mark__name">{{ $siteBrand['name'] }}</span>
                     @endunless
-                    <span class="brand-slogan" id="header-slogan">{{ $siteBrand['slogan'] }}</span>
+                    @include('public.partials.brand-slogan', ['sloganId' => 'header-slogan'])
                 </span>
             </a>
             <nav class="site-nav" aria-label="Điều hướng chính">

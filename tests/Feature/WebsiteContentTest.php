@@ -35,7 +35,8 @@ class WebsiteContentTest extends TestCase
             ->assertSeeInOrder(['id="home-products-title"', 'id="home-areas-title"'], false)
             ->assertDontSee('id="home-about-title"', false);
         $this->assertCurrentPublicMenu($home, 'Trang chủ');
-        $this->assertSame(2, substr_count($home->getContent(), ">KIẾN TẠO KHÔNG GIAN\nNÂNG TẦM GIÁ TRỊ</span>"));
+        $this->assertSame(2, substr_count($home->getContent(), '>KIẾN TẠO KHÔNG GIAN</span>'));
+        $this->assertSame(2, substr_count($home->getContent(), '>NÂNG TẦM GIÁ TRỊ</span>'));
 
         foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
             $this->get($path)->assertOk()

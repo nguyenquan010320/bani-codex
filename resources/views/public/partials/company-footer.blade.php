@@ -1,15 +1,11 @@
 <footer class="site-footer company-footer">
     <div class="container site-footer__inner company-footer__inner">
         <div class="company-footer__identity">
-            <a href="{{ $navUrls['home'] }}" class="company-footer__brand">
+            <a href="{{ $navUrls['home'] }}" class="company-footer__brand" aria-label="{{ $siteBrand['name'] }} · Trang chủ" aria-describedby="footer-slogan">
                 @if($siteBrand['logoUrl'])
                     <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
                 @endif
-                <span>
-                    <strong>{{ $siteBrand['name'] }}</strong>
-                    <small>banigroup.vn</small>
-                    <span class="brand-slogan">{{ $siteBrand['slogan'] }}</span>
-                </span>
+                @include('public.partials.brand-slogan', ['sloganId' => 'footer-slogan'])
             </a>
             <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p>
             <a class="company-footer__link" href="{{ $navUrls['about'] }}">Giới thiệu Bani Group</a>
