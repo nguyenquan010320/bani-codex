@@ -56,6 +56,7 @@ class WebsiteContentTest extends TestCase
                 ->assertSee('href="tel:0945394388"', false)
                 ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
                 ->assertSee('src="https://www.google.com/maps/embed?', false)
+                ->assertDontSee('data-contact-dock aria-label="Liên hệ nhanh"', false)
                 ->assertDontSee('Nhắn tin qua Messenger')
                 ->assertDontSee('Liên hệ qua Zalo')
                 ->assertDontSee('Xem trên Facebook');
@@ -72,15 +73,35 @@ class WebsiteContentTest extends TestCase
             'bani.contact.maps_embed_url' => 'https://www.google.com/other',
         ]);
         $this->get('/lien-he')->assertOk()
-            ->assertSee('href="https://www.facebook.com/example"', false)
-            ->assertSee('href="https://m.me/example-messenger"', false)
-            ->assertSee('href="https://zalo.me/example"', false)
+            ->assertSeeInOrder([
+                'class="contact-dock__icon" href="https://www.facebook.com/example"',
+                'class="contact-dock__icon" href="https://zalo.me/example"',
+                'class="contact-dock__icon" href="https://m.me/example-messenger"',
+            ], false)
+            ->assertDontSee('class="contact-dock__icon" href="tel:', false)
+            ->assertSee('href="tel:0962633855"', false)
+            ->assertSee('href="tel:0945394388"', false)
             ->assertSee('Fanpage kiểm thử')
             ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
             ->assertDontSee('Vị trí Bani Group trên Google Maps');
 
         config(['bani.contact.messenger_url' => 'https://www.facebook.com/example']);
         $this->get('/')->assertOk()->assertSee('Xem trên Facebook')->assertDontSee('Nhắn tin qua Messenger');
+    }
+
+    public function test_contact_dock_previews_missing_channels_without_enabling_them(): void
+    {
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('data-contact-dock aria-label="Liên hệ nhanh"', false);
+        $this->app->instance('env', 'local');
+        $preview = $this->get('/?stitch-preview=1')->assertOk()
+            ->assertSeeInOrder(['contact-dock-hint-facebook', 'contact-dock-hint-zalo', 'contact-dock-hint-messenger'], false)
+            ->assertDontSee('class="contact-dock__icon" href=', false);
+        $this->assertSame(3, substr_count($preview->getContent(), 'aria-disabled="true"'));
+        $this->assertSame(3, substr_count($preview->getContent(), 'Chưa cấu hình liên kết'));
+
+        config(['bani.contact.zalo_url' => 'https://zalo.me/example']);
+        $this->get('/')->assertOk()->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false)
+            ->assertDontSee('Chưa cấu hình liên kết')->assertDontSee('Xem fanpage Facebook')->assertDontSee('Nhắn tin qua Messenger');
     }
 
     public function test_member_strip_uses_demo_content_only_in_local_preview_and_yields_to_approved_members(): void

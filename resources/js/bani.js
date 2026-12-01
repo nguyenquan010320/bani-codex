@@ -160,7 +160,7 @@
         if (!dock) return;
 
         var protectedElements = document.querySelectorAll(
-            ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form .form-error, #inquiry-form button[type=submit]"
+            ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form"
         );
         var frame = 0;
 
@@ -195,16 +195,6 @@
 
         window.addEventListener("scroll", schedulePlacement, { passive: true });
         window.addEventListener("resize", schedulePlacement);
-        dock.addEventListener("toggle", schedulePlacement, true);
-        dock.addEventListener("keydown", function (event) {
-            if (event.key !== "Escape") return;
-
-            var details = event.target.closest("details[open]");
-            if (details) {
-                details.open = false;
-                details.querySelector("summary").focus();
-            }
-        });
         schedulePlacement();
     }
 

@@ -235,12 +235,18 @@
     color: var(--home-green);
 }
 
+.public-layout {
+    --contact-dock-size: 44px;
+    --contact-dock-edge: 12px;
+}
+
 .contact-dock {
     position: fixed;
     z-index: 12;
-    right: 12px;
-    bottom: calc(12px + var(--contact-dock-offset, 0px));
-    max-width: calc(100% - 24px);
+    right: var(--contact-dock-edge);
+    bottom: calc(var(--contact-dock-edge) + var(--contact-dock-offset, 0px));
+    display: grid;
+    gap: 8px;
     font-family: var(--public-font);
 }
 
@@ -248,50 +254,65 @@
     visibility: hidden;
 }
 
-.contact-dock__desktop {
-    display: none;
-}
-
-.contact-dock__actions,
-.contact-dock__numbers {
+.contact-dock__icon {
+    position: relative;
     display: grid;
-    justify-items: end;
-    gap: 6px;
-    padding-top: 6px;
-}
-
-.contact-dock summary,
-.contact-dock a {
-    width: fit-content;
-    margin-left: auto;
-    padding: 11px 14px;
-    border: 1px solid var(--home-green-light);
-    border-radius: 6px;
-    background: var(--home-green);
-    color: white;
-    font-size: 14px;
-    line-height: 20px;
+    width: var(--contact-dock-size);
+    height: var(--contact-dock-size);
+    place-items: center;
+    border: 1px solid var(--home-border);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 8px rgb(0 36 19 / 16%);
     text-decoration: none;
 }
 
-.contact-dock summary {
-    cursor: pointer;
+.contact-dock__icon img {
+    display: block;
 }
 
-.contact-dock__numbers a {
-    min-width: 120px;
-    text-align: center;
+.contact-dock__icon[href]:hover {
+    border-color: var(--home-green);
+    background: var(--home-card-surface);
 }
 
-.contact-dock .contact-dock__mobile > summary,
-.contact-dock .contact-dock__call > summary {
-    background: var(--home-gold);
-    color: var(--home-gold-ink);
+.contact-dock__icon:focus-visible {
+    outline: 2px solid var(--home-green);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--home-gold);
 }
 
-.contact-dock a:hover {
-    background: var(--home-green-light);
+.contact-dock__icon[aria-disabled="true"] {
+    background: var(--home-card-surface);
+    cursor: default;
+}
+
+.contact-dock__icon[aria-disabled="true"] img {
+    opacity: .68;
+}
+
+.contact-dock__hint {
+    position: absolute;
+    right: calc(100% + 8px);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--home-green);
     color: white;
+    font-size: 12px;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.contact-dock__icon:hover .contact-dock__hint,
+.contact-dock__icon:focus .contact-dock__hint {
+    visibility: visible;
+}
+
+@media (max-width: 1023px) {
+    .public-layout:has(.contact-dock) :is(.quote-section, .contact-section) > .container {
+        padding-inline-end: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 8px);
+    }
 }
 
 @media (min-width: 760px) {
@@ -329,15 +350,5 @@
         padding-inline-start: 28px;
         border-block-start: 0;
         border-inline-start: 1px solid var(--home-green-light);
-    }
-
-    .contact-dock__desktop {
-        display: grid;
-        justify-items: end;
-        gap: 6px;
-    }
-
-    .contact-dock__mobile {
-        display: none;
     }
 }

@@ -1,17 +1,26 @@
-@if($contactInfo['hotlines'] || $contactInfo['zalo_url'] || $contactInfo['messenger_url'])
-    <aside class="contact-dock" data-contact-dock aria-label="Liên hệ nhanh">
-        @if($contactInfo['zalo_url'] || $contactInfo['messenger_url'])
-            <div class="contact-dock__desktop">
-                @include('public.partials.contact-dock-actions')
-            </div>
-            <details class="contact-dock__mobile">
-                <summary>Liên hệ</summary>
-                <div class="contact-dock__actions">
-                    @include('public.partials.contact-dock-actions')
-                </div>
-            </details>
-        @else
-            @include('public.partials.contact-dock-actions')
-        @endif
-    </aside>
+@php
+    $contactPreview = app()->isLocal() && request()->boolean('stitch-preview');
+    $contactChannels = [
+        'facebook' => ['url' => $contactInfo['facebook_url'], 'label' => 'Xem fanpage Facebook'],
+        'zalo' => ['url' => $contactInfo['zalo_url'], 'label' => 'Liên hệ qua Zalo'],
+        'messenger' => ['url' => $contactInfo['messenger_url'], 'label' => 'Nhắn tin qua Messenger'],
+    ];
+@endphp
+
+@if($contactPreview || array_filter(array_column($contactChannels, 'url')))
+    <nav class="contact-dock" data-contact-dock aria-label="Liên hệ nhanh">
+        @foreach($contactChannels as $key => $channel)
+            @if($channel['url'])
+                <a class="contact-dock__icon" href="{{ $channel['url'] }}" target="_blank" rel="noopener" aria-label="{{ $channel['label'] }}">
+                    <img src="{{ asset('brand/social/'.$key.'.png') }}" alt="" width="24" height="24">
+                </a>
+            @elseif($contactPreview)
+                <span class="contact-dock__icon" role="link" tabindex="0" aria-disabled="true" aria-label="{{ $channel['label'] }}"
+                    aria-describedby="contact-dock-hint-{{ $key }}">
+                    <img src="{{ asset('brand/social/'.$key.'.png') }}" alt="" width="24" height="24">
+                    <span class="contact-dock__hint" id="contact-dock-hint-{{ $key }}">Chưa cấu hình liên kết</span>
+                </span>
+            @endif
+        @endforeach
+    </nav>
 @endif
