@@ -61,7 +61,7 @@
                         <p>Catalogue kỹ thuật</p>
                         <small>Tài liệu tham khảo quy cách sản phẩm</small>
                     </div>
-                    <a class="btn btn--outline product-detail__outline" href="{{ $product['catalogueUrl'] }}">Tải catalogue PDF</a>
+                    <a class="btn btn--outline product-detail__outline" href="{{ $product['catalogueUrl'] }}" download>Tải catalogue PDF</a>
                 </div>
             @endif
 

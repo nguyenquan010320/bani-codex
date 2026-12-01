@@ -4,6 +4,7 @@
     $contactInfo ??= $profile->contact();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
+    $loadingLogo = $siteBrand['logoUrl'] ?? asset('brand/bani-group.jpg');
 @endphp
 <!DOCTYPE html>
 <html lang="vi" class="no-js">
@@ -12,9 +13,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', $siteBrand['name'])</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('brand/bani-group.jpg') }}">
+    <link rel="preload" as="image" href="{{ $loadingLogo }}" fetchpriority="high">
     @include('partials.assets')
 </head>
 <body class="public-layout @yield('body-class')">
+    @include('public.partials.page-loader')
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
     <header class="site-header">
         <div class="container site-header__inner">

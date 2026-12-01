@@ -50,6 +50,42 @@
     --public-focus-edge: white;
 }
 
+.public-page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    place-items: center;
+    background: white;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, visibility 0s linear 180ms;
+}
+
+.public-page-loader:not([hidden]) {
+    display: grid;
+}
+
+.public-page-loader[data-loading] {
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+}
+
+.public-page-loader img {
+    display: block;
+    width: min(64vw, 360px);
+    height: auto;
+    max-height: 50vh;
+    object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public-page-loader {
+        transition: none;
+    }
+}
+
 .public-layout :where(.site-header, .company-footer, .home-hero, .areas-intro, .catalogue-hero, .editorial-about-hero) {
     --public-link-hover: white;
     --public-link-underline: var(--home-gold);
