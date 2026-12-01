@@ -155,11 +155,65 @@
         });
     }
 
+    function initContactDock() {
+        var dock = document.querySelector("[data-contact-dock]");
+        if (!dock) return;
+
+        var protectedElements = document.querySelectorAll(
+            ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form .form-error, #inquiry-form button[type=submit]"
+        );
+        var frame = 0;
+
+        function placeDock() {
+            frame = 0;
+            var gap = 12;
+            var dockRect = dock.getBoundingClientRect();
+            var viewportHeight = window.innerHeight;
+            var bottom = viewportHeight - gap;
+            var obstacles = Array.from(protectedElements, function (element) {
+                return element.getBoundingClientRect();
+            }).filter(function (rect) {
+                return rect.height && rect.top < viewportHeight && rect.bottom > 0
+                    && rect.left < dockRect.right && rect.right > dockRect.left;
+            }).sort(function (first, second) {
+                return second.bottom - first.bottom;
+            });
+
+            obstacles.forEach(function (rect) {
+                if (rect.top < bottom && rect.bottom > bottom - dockRect.height) {
+                    bottom = rect.top - gap;
+                }
+            });
+
+            dock.toggleAttribute("data-obstructed", bottom - dockRect.height < gap);
+            dock.style.setProperty("--contact-dock-offset", Math.max(0, viewportHeight - gap - bottom) + "px");
+        }
+
+        function schedulePlacement() {
+            if (!frame) frame = window.requestAnimationFrame(placeDock);
+        }
+
+        window.addEventListener("scroll", schedulePlacement, { passive: true });
+        window.addEventListener("resize", schedulePlacement);
+        dock.addEventListener("toggle", schedulePlacement, true);
+        dock.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape") return;
+
+            var details = event.target.closest("details[open]");
+            if (details) {
+                details.open = false;
+                details.querySelector("summary").focus();
+            }
+        });
+        schedulePlacement();
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();
         initConfirmForms();
+        initContactDock();
     });
 })();

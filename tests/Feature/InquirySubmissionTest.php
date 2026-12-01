@@ -50,7 +50,7 @@ class InquirySubmissionTest extends TestCase
         $this->assertNull($inquiry->refresh()->product_variant_id);
         $this->assertSame('Quy cách duyệt', $inquiry->variant_label_snapshot);
         $this->get($receipt)->assertOk()->assertViewHas('code', $inquiry->code())->assertDontSee('0901234567')
-            ->assertSee('class="site-footer home-footer"', false)
+            ->assertSee('class="site-footer company-footer"', false)
             ->assertSee('href="'.route('inquiries.contact').'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         $this->flushSession();
         $this->get($receipt)->assertNotFound();
@@ -311,7 +311,9 @@ class InquirySubmissionTest extends TestCase
             'quantity' => '120 m²',
             'message' => 'Ghi chú để gửi lại',
         ])->assertStatus(503)
-            ->assertSee('class="site-footer home-footer"', false)
+            ->assertSee('class="site-footer company-footer"', false)
+            ->assertSee('href="tel:0962633855"', false)
+            ->assertSee('href="tel:0945394388"', false)
             ->assertSee('name="product_id" value="'.$product->id.'"', false)
             ->assertSee('name="product_variant_id" value="'.$variant->id.'"', false)
             ->assertSee('name="submission_token" value="'.$token.'"', false)

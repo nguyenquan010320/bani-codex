@@ -1,6 +1,7 @@
 @php
     $profile ??= app(\App\Support\SiteProfile::class);
     $siteBrand ??= $profile->brand();
+    $contactInfo ??= $profile->contact();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
 @endphp
@@ -50,23 +51,7 @@
         @yield('content')
     </main>
 
-    <footer class="site-footer home-footer">
-        <div class="container site-footer__inner">
-            <a class="home-footer__brand" href="{{ $navUrls['home'] }}">
-                @if($siteBrand['logoUrl'])
-                    <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
-                @endif
-                <span>
-                    <strong><span>{{ $siteBrand['name'] }}</span> · banigroup.vn</strong>
-                    <small>Kiến tạo không gian, nâng tầm giá trị</small>
-                </span>
-            </a>
-            @if(request()->routeIs('home'))
-                <nav class="home-footer__links" aria-label="Điều hướng chân trang">
-                    @include('partials.public-nav', ['mobile' => false, 'navLinkClass' => 'home-footer__link'])
-                </nav>
-            @endif
-        </div>
-    </footer>
+    @include('public.partials.company-footer')
+    @include('public.partials.contact-dock')
 </body>
 </html>

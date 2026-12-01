@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'members' => [
+        ['name' => 'Đơn vị minh họa A'],
+        ['name' => 'Đơn vị minh họa B'],
+        ['name' => 'Đơn vị minh họa C'],
+        ['name' => 'Đơn vị minh họa D'],
+    ],
     'projects' => [
         [
             'area' => 'Bất động sản',

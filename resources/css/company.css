@@ -1,0 +1,260 @@
+.member-strip {
+    padding-block: 32px;
+    border-top: 1px solid var(--home-border);
+    background: var(--home-card-surface);
+}
+
+.member-strip__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.member-strip__heading h2 {
+    margin: 0;
+    color: var(--home-green);
+    font: 600 28px / 1.2 var(--home-heading);
+}
+
+.member-strip__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.member-strip__list li {
+    display: grid;
+    flex: 1 1 140px;
+    max-width: 240px;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--home-border);
+    border-radius: var(--home-radius);
+    background: white;
+    color: var(--home-green);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.member-strip__list a {
+    color: var(--home-green);
+}
+
+.member-strip__logo {
+    display: grid;
+    height: 72px;
+    place-items: center;
+    color: var(--home-ink-muted);
+    font-size: 12px;
+}
+
+.member-strip__logo img {
+    width: 100%;
+    height: 72px;
+    object-fit: contain;
+}
+
+.public-layout .company-footer {
+    margin: 0;
+    padding-block: 0;
+    border-top: 1px solid var(--home-green-light);
+    background: var(--home-green);
+    color: white;
+    font-family: var(--public-font);
+}
+
+.public-layout .company-footer__inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 24px;
+    padding-block: 32px;
+}
+
+.company-footer__identity,
+.company-footer__group {
+    display: grid;
+    min-width: 0;
+    justify-items: start;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.company-footer__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+    text-decoration: none;
+}
+
+.company-footer__brand strong,
+.company-footer__brand small {
+    display: block;
+}
+
+.company-footer__brand small,
+.company-footer__link {
+    color: var(--home-gold);
+}
+
+.company-footer__legal,
+.company-footer__group p {
+    margin: 0;
+}
+
+.company-footer__legal {
+    font-size: 14px;
+}
+
+.company-footer__group h2 {
+    margin: 0;
+    color: white;
+    font: 600 20px / 1.3 var(--home-heading);
+}
+
+.company-footer__link,
+.contact-summary__map {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    text-underline-offset: 3px;
+}
+
+.company-footer__link:hover {
+    color: white;
+}
+
+.company-footer__embed {
+    display: block;
+    width: 100%;
+    height: 160px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--home-green-light);
+}
+
+.company-footer__embed--facebook {
+    height: 132px;
+}
+
+.company-contact {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.company-contact dt {
+    font-size: 12px;
+}
+
+.company-contact dd {
+    margin: 0;
+}
+
+.company-contact a {
+    color: inherit;
+    text-underline-offset: 3px;
+}
+
+.company-footer .company-contact dt {
+    color: #a8cfb4;
+}
+
+.contact-summary__card .contact-summary__company {
+    margin: 0 0 16px;
+    color: var(--home-green);
+}
+
+.contact-summary__map {
+    margin-top: 8px;
+    color: var(--home-green);
+}
+
+.contact-dock {
+    position: fixed;
+    z-index: 12;
+    right: 12px;
+    bottom: calc(12px + var(--contact-dock-offset, 0px));
+    max-width: calc(100% - 24px);
+    font-family: var(--public-font);
+}
+
+.contact-dock[data-obstructed] {
+    visibility: hidden;
+}
+
+.contact-dock__desktop {
+    display: none;
+}
+
+.contact-dock__actions,
+.contact-dock__numbers {
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+    padding-top: 6px;
+}
+
+.contact-dock summary,
+.contact-dock a {
+    width: fit-content;
+    margin-left: auto;
+    padding: 11px 14px;
+    border: 1px solid var(--home-green-light);
+    border-radius: 6px;
+    background: var(--home-green);
+    color: white;
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+}
+
+.contact-dock summary {
+    cursor: pointer;
+}
+
+.contact-dock__numbers a {
+    min-width: 120px;
+    text-align: center;
+}
+
+.contact-dock .contact-dock__mobile > summary,
+.contact-dock .contact-dock__call > summary {
+    background: var(--home-gold);
+    color: var(--home-gold-ink);
+}
+
+.contact-dock a:hover {
+    background: var(--home-green-light);
+    color: white;
+}
+
+@media (min-width: 760px) {
+    .public-layout .company-footer__inner {
+        grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+        gap: 32px;
+        padding-block: 40px;
+    }
+
+    .member-strip__list li {
+        flex-basis: 170px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .contact-dock__desktop {
+        display: grid;
+        justify-items: end;
+        gap: 6px;
+    }
+
+    .contact-dock__mobile {
+        display: none;
+    }
+}

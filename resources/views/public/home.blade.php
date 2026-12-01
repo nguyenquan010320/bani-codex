@@ -208,4 +208,7 @@
         <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
     </div>
 </section>
+@if($members)
+    @include('public.partials.members')
+@endif
 @endsection

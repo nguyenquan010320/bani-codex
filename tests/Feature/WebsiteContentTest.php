@@ -22,16 +22,15 @@ class WebsiteContentTest extends TestCase
     {
         $contact = route('inquiries.contact');
         $aboutFallback = route('home').'#gioi-thieu';
-        foreach (['/', '/?stitch-preview=1'] as $path) {
-            $home = $this->get($path)->assertOk()->assertSee('id="gioi-thieu"', false);
-            $this->assertSame(6, substr_count($home->getContent(), 'class="home-footer__link"'));
-        }
+        $this->get('/')->assertOk()->assertSee('id="gioi-thieu"', false)
+            ->assertSee('class="site-footer company-footer"', false)
+            ->assertSee('class="company-footer__link" href="#gioi-thieu"', false);
 
         foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('class="home-logo"', false)
-                ->assertSee('class="site-footer home-footer"', false)
-                ->assertDontSee('class="home-footer__links"', false)
+                ->assertSee('class="site-footer company-footer"', false)
+                ->assertSee('class="company-footer__link" href="'.$aboutFallback.'"', false)
                 ->assertSee('href="'.$aboutFallback.'" class="site-nav__link"', false)
                 ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         }
@@ -42,8 +41,64 @@ class WebsiteContentTest extends TestCase
             ->assertSee('<form id="inquiry-form"', false);
         $this->get('/bao-gia')->assertOk()
             ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false)
-            ->assertDontSee('class="home-footer__links"', false)
+            ->assertSee('class="site-footer company-footer"', false)
             ->assertDontSee('<form id="inquiry-form"', false);
+    }
+
+    public function test_company_contact_is_shared_between_public_routes_and_error_pages(): void
+    {
+        foreach (['/' => 200, '/lien-he' => 200, '/bao-gia' => 200, '/trang-khong-ton-tai' => 404] as $path => $status) {
+            $this->get($path)->assertStatus($status)
+                ->assertSee('CÔNG TY TNHH TƯ VẤN ĐẦU TƯ VÀ THƯƠNG MẠI BANIGROUP')
+                ->assertSee('85 Âu Cơ, phường Kinh Bắc, thành phố Bắc Ninh')
+                ->assertSee('href="tel:0962633855"', false)
+                ->assertSee('href="tel:0945394388"', false)
+                ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
+                ->assertSee('src="https://www.google.com/maps/embed?', false)
+                ->assertDontSee('Nhắn tin qua Messenger')
+                ->assertDontSee('Liên hệ qua Zalo')
+                ->assertDontSee('Xem trên Facebook');
+        }
+    }
+
+    public function test_contact_channels_use_separate_provider_urls_and_always_offer_direct_links(): void
+    {
+        config([
+            'bani.contact.facebook_name' => 'Fanpage kiểm thử',
+            'bani.contact.facebook_url' => 'https://www.facebook.com/example',
+            'bani.contact.zalo_url' => 'https://zalo.me/example',
+            'bani.contact.messenger_url' => 'https://m.me/example-messenger',
+            'bani.contact.maps_embed_url' => 'https://www.google.com/other',
+        ]);
+        $this->get('/lien-he')->assertOk()
+            ->assertSee('href="https://www.facebook.com/example"', false)
+            ->assertSee('href="https://m.me/example-messenger"', false)
+            ->assertSee('href="https://zalo.me/example"', false)
+            ->assertSee('Fanpage kiểm thử')
+            ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
+            ->assertDontSee('Vị trí Bani Group trên Google Maps');
+
+        config(['bani.contact.messenger_url' => 'https://www.facebook.com/example']);
+        $this->get('/')->assertOk()->assertSee('Xem trên Facebook')->assertDontSee('Nhắn tin qua Messenger');
+    }
+
+    public function test_member_strip_uses_demo_content_only_in_local_preview_and_yields_to_approved_members(): void
+    {
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/?stitch-preview=1')->assertOk()->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A');
+
+        config(['bani.members' => [[
+            'name' => 'Thành viên kiểm thử', 'logo' => 'brand/bani-group.jpg', 'url' => 'https://member.example.test/',
+        ]]]);
+        foreach (['/', '/?stitch-preview=1'] as $path) {
+            $this->get($path)->assertOk()->assertSee('Công ty thành viên')
+                ->assertSee('alt="Logo Thành viên kiểm thử"', false)
+                ->assertSee('href="https://member.example.test/"', false)
+                ->assertDontSee('Đơn vị minh họa A');
+        }
+        $this->get('/lien-he')->assertOk()->assertDontSee('Công ty thành viên');
     }
 
     public function test_areas_list_places_the_published_flagship_first_and_handles_missing_images(): void
@@ -145,7 +200,7 @@ class WebsiteContentTest extends TestCase
         $this->get('/du-an?linh_vuc=my-thuat')->assertOk()->assertSee($project->title);
         $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title);
         $projectPage = $this->get($public)->assertOk()->assertSee($project->bani_scope)
-            ->assertSee('class="site-footer home-footer"', false);
+            ->assertSee('class="site-footer company-footer"', false);
         $this->assertCurrentPublicMenu($projectPage, 'Dự án');
         $this->get($public.'/anh/'.$media->id)->assertOk();
 
@@ -178,7 +233,7 @@ class WebsiteContentTest extends TestCase
         $this->post('/quan-tri/tin-tuc/'.$post->id.'/xuat-ban')->assertStatus(303);
         $this->get('/tin-tuc')->assertSee('Bài viết thử');
         $article = $this->get('/tin-tuc/bai-viet-thu')->assertSee('Nội dung thử')
-            ->assertSee('class="site-footer home-footer"', false);
+            ->assertSee('class="site-footer company-footer"', false);
         $this->assertCurrentPublicMenu($article, 'Tin tức');
     }
 

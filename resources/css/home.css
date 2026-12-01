@@ -64,8 +64,7 @@
     padding-inline: 32px;
 }
 
-.public-layout .site-header,
-.public-layout .home-footer {
+.public-layout .site-header {
     background: var(--home-green);
     border-color: var(--home-green-light);
     font-family: var(--public-font);
@@ -110,9 +109,7 @@
 .public-layout .site-header .site-nav__link[aria-current="page"],
 .homepage .site-header .site-nav__link[href$="/san-pham"],
 .public-layout .mobile-nav__link:hover,
-.public-layout .mobile-nav__link[aria-current="page"],
-.public-layout .home-footer__link:hover,
-.public-layout .home-footer__link[aria-current="page"] {
+.public-layout .mobile-nav__link[aria-current="page"] {
     color: var(--home-gold);
 }
 
@@ -584,63 +581,6 @@
     flex-shrink: 0;
 }
 
-.public-layout .home-footer {
-    margin-top: 0;
-    padding-block: 32px;
-    border-top: 1px solid var(--home-green-light);
-}
-
-.home-footer__brand {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    color: white;
-    text-decoration: none;
-}
-
-.home-footer__brand .home-logo {
-    width: 84px;
-    height: 52px;
-}
-
-.home-footer__brand strong {
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 400;
-    letter-spacing: .1px;
-}
-
-.home-footer__brand strong span {
-    text-transform: uppercase;
-}
-
-.home-footer__brand small {
-    display: block;
-    color: var(--home-gold);
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: .4px;
-}
-
-.home-footer__brand > span {
-    display: grid;
-    gap: 4px;
-}
-
-.home-footer__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 24px;
-}
-
-.home-footer__link {
-    color: var(--home-on-green);
-    text-decoration: none;
-    font-size: 12px;
-    line-height: 16px;
-    letter-spacing: .4px;
-}
-
 .home-mobile-text {
     display: none;
 }
@@ -691,8 +631,7 @@
         letter-spacing: .4px;
     }
 
-    .public-layout .home-logo,
-    .home-footer__brand .home-logo {
+    .public-layout .home-logo {
         width: 74px;
         height: 44px;
         padding: 4px 10px;
@@ -729,8 +668,7 @@
 
     .home-hero__copy::before,
     .home-desktop-text,
-    .home-item__quote,
-    .home-footer__links {
+    .home-item__quote {
         display: none;
     }
 
@@ -894,9 +832,5 @@
         font-size: 14px;
         line-height: 22px;
         min-block-size: 44px;
-    }
-
-    .public-layout .home-footer {
-        padding-block: 24px;
     }
 }
