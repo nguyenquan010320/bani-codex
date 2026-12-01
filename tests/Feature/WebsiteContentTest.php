@@ -89,17 +89,27 @@ class WebsiteContentTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Xem trên Facebook')->assertDontSee('Nhắn tin qua Messenger');
     }
 
-    public function test_contact_dock_previews_missing_channels_without_enabling_them(): void
+    public function test_contact_dock_shows_unconfigured_channels_only_in_the_local_environment(): void
     {
         $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('data-contact-dock aria-label="Liên hệ nhanh"', false);
         $this->app->instance('env', 'local');
-        $preview = $this->get('/?stitch-preview=1')->assertOk()
-            ->assertSeeInOrder(['contact-dock-hint-facebook', 'contact-dock-hint-zalo', 'contact-dock-hint-messenger'], false)
-            ->assertDontSee('class="contact-dock__icon" href=', false);
-        $this->assertSame(3, substr_count($preview->getContent(), 'aria-disabled="true"'));
-        $this->assertSame(3, substr_count($preview->getContent(), 'Chưa cấu hình liên kết'));
+        foreach (['/', '/linh-vuc', '/lien-he', '/bao-gia'] as $path) {
+            $page = $this->get($path)->assertOk()
+                ->assertSeeInOrder(['contact-dock-hint-facebook', 'contact-dock-hint-zalo', 'contact-dock-hint-messenger'], false)
+                ->assertDontSee('class="contact-dock__icon" href=', false);
+            $this->assertSame(3, substr_count($page->getContent(), 'aria-disabled="true"'));
+            $this->assertSame(3, substr_count($page->getContent(), 'Chưa cấu hình liên kết'));
+        }
+        $this->get('/')->assertOk()
+            ->assertDontSee('Đơn vị minh họa A')
+            ->assertDontSee('Hồ sơ công trình Bất động sản');
 
         config(['bani.contact.zalo_url' => 'https://zalo.me/example']);
+        $mixed = $this->get('/')->assertOk()
+            ->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false);
+        $this->assertSame(2, substr_count($mixed->getContent(), 'aria-disabled="true"'));
+
+        $this->app->instance('env', 'production');
         $this->get('/')->assertOk()->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false)
             ->assertDontSee('Chưa cấu hình liên kết')->assertDontSee('Xem fanpage Facebook')->assertDontSee('Nhắn tin qua Messenger');
     }

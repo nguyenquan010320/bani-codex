@@ -1,5 +1,5 @@
 @php
-    $contactPreview = app()->isLocal() && request()->boolean('stitch-preview');
+    $showUnconfiguredChannels = app()->isLocal();
     $contactChannels = [
         'facebook' => ['url' => $contactInfo['facebook_url'], 'label' => 'Xem fanpage Facebook'],
         'zalo' => ['url' => $contactInfo['zalo_url'], 'label' => 'Liên hệ qua Zalo'],
@@ -7,14 +7,14 @@
     ];
 @endphp
 
-@if($contactPreview || array_filter(array_column($contactChannels, 'url')))
+@if($showUnconfiguredChannels || array_filter(array_column($contactChannels, 'url')))
     <nav class="contact-dock" data-contact-dock aria-label="Liên hệ nhanh">
         @foreach($contactChannels as $key => $channel)
             @if($channel['url'])
                 <a class="contact-dock__icon" href="{{ $channel['url'] }}" target="_blank" rel="noopener" aria-label="{{ $channel['label'] }}">
                     <img src="{{ asset('brand/social/'.$key.'.png') }}" alt="" width="24" height="24">
                 </a>
-            @elseif($contactPreview)
+            @elseif($showUnconfiguredChannels)
                 <span class="contact-dock__icon" role="link" tabindex="0" aria-disabled="true" aria-label="{{ $channel['label'] }}"
                     aria-describedby="contact-dock-hint-{{ $key }}">
                     <img src="{{ asset('brand/social/'.$key.'.png') }}" alt="" width="24" height="24">
