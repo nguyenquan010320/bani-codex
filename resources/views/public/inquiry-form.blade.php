@@ -10,6 +10,9 @@
     // Normalize error entries whether string or array (compatible with Laravel MessageBag::toArray())
     $fieldErrors = [];
     foreach ($rawErrors as $key => $val) {
+        if ($key === 'submission') {
+            continue;
+        }
         if (is_array($val)) {
             $first = reset($val);
             if ($first !== false && $first !== '') {
@@ -19,7 +22,7 @@
             $fieldErrors[$key] = (string) $val;
         }
     }
-    if ($isQuote && (isset($fieldErrors['phone']) || isset($fieldErrors['email']))) {
+    if (isset($fieldErrors['phone']) || isset($fieldErrors['email'])) {
         $fieldErrors['contact'] ??= $fieldErrors['phone'] ?? $fieldErrors['email'];
         unset($fieldErrors['phone'], $fieldErrors['email']);
     }
@@ -27,7 +30,7 @@
     $fieldAnchors = [
         'product_variant_id' => 'field-product_variant_id',
         'name' => 'field-name',
-        'contact' => $isQuote ? 'field-contact' : 'field-phone',
+        'contact' => 'field-contact',
         'quantity' => 'field-quantity',
         'phone' => 'field-phone',
         'email' => 'field-email',
@@ -37,42 +40,27 @@
     $hasVariantOptions = !empty($variantOptions) && count($variantOptions) > 0;
     $currentVariantId = $selectedVariantId ?? null;
     $selectedVariant = $isQuote ? collect($variantOptions)->firstWhere('id', $currentVariantId) : null;
-    $canSubmitForm = $contextState !== 'product_unavailable' && empty($form['tokenExpired']);
+    $canSubmitForm = $contextState !== 'product_unavailable';
     $headerQuoteUrl = $canSubmitForm ? '#inquiry-form' : null;
 @endphp
 
 @section('title', $isQuote ? 'Yêu cầu báo giá — Bani Group' : 'Liên hệ tư vấn chung — Bani Group')
-@section('body-class', $isQuote ? 'bani-public quote-page' : '')
+@section('body-class', $isQuote ? 'bani-public quote-page' : 'bani-public contact-page')
 
 @section('content')
-@unless($isQuote)
-<section class="page-hero page-hero--compact">
+<section class="{{ $isQuote ? 'quote-section' : 'editorial-section contact-section' }}" data-quote-form-root>
     <div class="container">
-        <nav class="breadcrumb" aria-label="Đường dẫn điều hướng">
-            <ol class="breadcrumb__list">
-                <li class="breadcrumb__item">
-                    <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="breadcrumb__link">Sản phẩm</a>
-                </li>
-                <li class="breadcrumb__item">
-                    <span class="breadcrumb__current" aria-current="page">Liên hệ tư vấn</span>
-                </li>
-            </ol>
-        </nav>
-
-        <div class="page-hero__eyebrow"><span>Tư vấn chung</span></div>
-        <h1 class="page-hero__title">Liên hệ tư vấn Bani Group</h1>
-        <p class="page-hero__desc">Gửi câu hỏi về nhiều sản phẩm, hạng mục thi công hoặc yêu cầu tư vấn vật liệu bê tông khí chưng áp.</p>
-    </div>
-</section>
-@endunless
-
-<section class="{{ $isQuote ? 'quote-section' : 'page-section' }}" data-quote-form-root>
-    <div class="container">
-        <div class="{{ $isQuote ? 'quote-layout' : 'form-layout' }}">
+        <div class="{{ $isQuote ? 'quote-layout' : 'quote-layout contact-layout' }}">
             @if ($isQuote)
                 @include('public.quote-summary')
+            @else
+                @include('public.contact-summary')
             @endif
-            <div class="{{ $isQuote ? 'quote-panel' : 'card' }}">
+            <div class="{{ $isQuote ? 'quote-panel' : 'quote-panel contact-panel' }}">
+                @unless($isQuote)
+                    <h2 class="editorial-heading">Gửi tin nhắn hợp tác</h2>
+                @endunless
+
                 {{-- Product Unavailable State --}}
                 @if ($isQuote && $contextState === 'product_unavailable')
                     <div class="alert alert--danger" role="alert">
@@ -103,28 +91,11 @@
                     </div>
                 @endif
 
-                {{-- Save Error / Rate Limit / Expired Token Alerts --}}
+                {{-- Submission Error --}}
                 @if (!empty($form['submitError']))
-                    <div class="alert alert--danger" role="alert">
-                        <h2 class="alert__title">Chưa tiếp nhận được yêu cầu. Vui lòng thử lại</h2>
+                    <div class="alert alert--danger" role="alert" tabindex="-1" data-error-summary>
+                        <h2 class="alert__title">Gửi yêu cầu gặp gián đoạn</h2>
                         <p>{{ $form['submitError'] }}</p>
-                    </div>
-                @endif
-
-                @if (!empty($form['rateLimited']))
-                    <div class="alert alert--warning" role="alert">
-                        <h2 class="alert__title">Tạm giới hạn tần suất gửi</h2>
-                        <p>{{ is_string($form['rateLimited']) ? $form['rateLimited'] : 'Bạn vừa gửi nhiều yêu cầu liên tiếp. Vui lòng chờ một lát rồi thử lại.' }}</p>
-                    </div>
-                @endif
-
-                @if (!empty($form['tokenExpired']))
-                    <div class="alert alert--warning" role="alert">
-                        <h2 class="alert__title">Phiên biểu mẫu đã hết hạn</h2>
-                        <p>Khóa gửi biểu mẫu đã hết hiệu lực hoặc đã được dùng với nội dung khác. Vui lòng mở biểu mẫu mới để kiểm tra và gửi lại.</p>
-                        <div class="alert__actions">
-                            <a href="{{ $form['freshFormUrl'] ?? ($form['action'] ?? '/bao-gia') }}" class="btn btn--gold">Mở biểu mẫu mới</a>
-                        </div>
                     </div>
                 @endif
 
@@ -147,11 +118,21 @@
                 @endif
 
                 @if ($canSubmitForm)
-                    <form id="inquiry-form" tabindex="-1" action="{{ $form['action'] }}" method="POST" class="{{ $isQuote ? 'quote-form' : 'stack-md' }}" novalidate data-lock-on-submit>
+                    <form id="inquiry-form" tabindex="-1" action="{{ $form['action'] }}" method="POST" class="quote-form{{ $isQuote ? '' : ' contact-form' }}" novalidate data-lock-on-submit>
                         @csrf
                         <input type="hidden" name="submission_token" value="{{ $form['submissionToken'] }}">
-                        @if ($isQuote && !empty($product['id']))
-                            <input type="hidden" name="product_id" value="{{ $product['id'] }}">
+                        @if ($isQuote && ($product['id'] ?? $retryProductId ?? null))
+                            <input type="hidden" name="product_id" value="{{ $product['id'] ?? $retryProductId }}">
+                        @endif
+
+                        @if ($isQuote && !$product && !empty($retryProductId))
+                            <div class="contact-retry">
+                                <p>Chưa thể tải lại sản phẩm và quy cách. Thông tin bạn nhập vẫn còn bên dưới.</p>
+                                <p>Bạn có thể chờ một lát rồi gửi lại, hoặc <a href="{{ $contactUrl }}">mở trang Liên hệ tư vấn</a>.</p>
+                            </div>
+                            @if($currentVariantId)
+                                <input type="hidden" name="product_variant_id" value="{{ $currentVariantId }}">
+                            @endif
                         @endif
 
                         @if ($isQuote && !empty($product))
@@ -225,65 +206,20 @@
                         @if ($isQuote)
                             @include('public.quote-contact-fields')
                         @else
-                        <fieldset class="form-fieldset {{ isset($fieldErrors['contact']) ? 'form-fieldset--error' : '' }}">
-                            <legend class="form-legend">Thông tin liên hệ</legend>
-                            <p id="hint-contact" class="form-hint" style="margin-bottom:0.85rem;">
-                                Cung cấp số điện thoại hoặc email để Bani Group liên hệ
-                            </p>
-
-                            @if (isset($fieldErrors['contact']))
-                                <p id="error-contact" class="form-error" style="margin-bottom:0.85rem;">{{ $fieldErrors['contact'] }}</p>
-                            @endif
-
-                            <div class="form-grid form-grid--2">
-                                <div class="form-group">
-                                    <label for="field-phone" class="form-label">Số điện thoại</label>
-                                    <input
-                                        id="field-phone"
-                                        name="phone"
-                                        type="tel"
-                                        class="form-input"
-                                        maxlength="32"
-                                        autocomplete="tel"
-                                        value="{{ $old['phone'] ?? '' }}"
-                                        placeholder="09xx xxx xxx"
-                                        @if (isset($fieldErrors['phone']) || isset($fieldErrors['contact']))
-                                            aria-invalid="true"
-                                        @endif
-                                        aria-describedby="hint-contact{{ isset($fieldErrors['phone']) ? ' error-phone' : '' }}{{ isset($fieldErrors['contact']) ? ' error-contact' : '' }}"
-                                    >
-                                    @if (isset($fieldErrors['phone']))
-                                        <p id="error-phone" class="form-error">{{ $fieldErrors['phone'] }}</p>
-                                    @endif
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="field-email" class="form-label">Email</label>
-                                    <input
-                                        id="field-email"
-                                        name="email"
-                                        type="email"
-                                        class="form-input"
-                                        maxlength="254"
-                                        autocomplete="email"
-                                        value="{{ $old['email'] ?? '' }}"
-                                        placeholder="ten@congty.vn"
-                                        @if (isset($fieldErrors['email']) || isset($fieldErrors['contact']))
-                                            aria-invalid="true"
-                                        @endif
-                                        aria-describedby="hint-contact{{ isset($fieldErrors['email']) ? ' error-email' : '' }}{{ isset($fieldErrors['contact']) ? ' error-contact' : '' }}"
-                                    >
-                                    @if (isset($fieldErrors['email']))
-                                        <p id="error-email" class="form-error">{{ $fieldErrors['email'] }}</p>
-                                    @endif
-                                </div>
+                            <div class="form-group">
+                                <label for="field-contact" class="form-label">Số điện thoại hoặc email <span class="form-required" aria-hidden="true">*</span></label>
+                                <input id="field-contact" name="contact" type="text" class="form-input" maxlength="254"
+                                    value="{{ $old['contact'] ?? $old['phone'] ?? $old['email'] ?? '' }}" placeholder="Số điện thoại hoặc email công việc" required
+                                    @isset($fieldErrors['contact']) aria-invalid="true" aria-describedby="error-contact" @endisset>
+                                @isset($fieldErrors['contact'])
+                                    <p id="error-contact" class="form-error">{{ $fieldErrors['contact'] }}</p>
+                                @endisset
                             </div>
-                        </fieldset>
                         @endif
 
                         {{-- Message / Needs --}}
-                        <div class="form-group">
-                            <label for="field-message" class="form-label">{{ $isQuote ? 'Nội dung yêu cầu' : 'Nhu cầu' }}</label>
+                        <div class="form-group form-group--message">
+                            <label for="field-message" class="form-label">{{ $isQuote ? 'Nội dung yêu cầu' : 'Nội dung trao đổi' }}</label>
                             <textarea
                                 id="field-message"
                                 name="message"
@@ -306,60 +242,18 @@
                             @endif
                         </div>
 
-                        <div class="{{ $isQuote ? 'quote-form__actions' : 'row-wrap' }}">
+                        <div class="quote-form__actions">
                             @if ($isQuote)
                                 <p class="quote-form__note">Bani Group dùng thông tin này để phản hồi báo giá.</p>
                             @endif
                             <button type="submit" class="btn btn--gold{{ $isQuote ? '' : ' btn--lg' }}" data-loading-text="Đang gửi…">
-                                {{ $isQuote ? 'Gửi yêu cầu báo giá' : 'Gửi yêu cầu' }}
+                                {{ $isQuote ? 'Gửi yêu cầu báo giá' : 'Gửi liên hệ' }}
                             </button>
-                            @unless($isQuote)
-                                <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="btn btn--outline">Quay lại sản phẩm</a>
-                            @endunless
                         </div>
                     </form>
                 @endif
             </div>
 
-            @unless($isQuote)
-                <aside class="stack-md" aria-label="Thông tin ngữ cảnh yêu cầu">
-                    {{-- Contact / General Mode Info --}}
-                    @if (!empty($contactInfo) && (!empty($contactInfo['address']) || !empty($contactInfo['phone']) || !empty($contactInfo['email'])))
-                        <div class="context-card">
-                            <p class="context-card__eyebrow">Thông tin liên hệ</p>
-                            <h2 class="context-card__name">{{ $siteBrand['name'] ?? 'Bani Group' }}</h2>
-                            <dl class="stack-sm mb-0" style="margin-top:0.85rem; font-size:0.92rem;">
-                                @if (!empty($contactInfo['address']))
-                                    <div>
-                                        <dt style="color:var(--bg-gold-400); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Địa chỉ</dt>
-                                        <dd style="margin:0.15rem 0 0; color:#E8F0F8;">{{ $contactInfo['address'] }}</dd>
-                                    </div>
-                                @endif
-                                @if (!empty($contactInfo['phone']))
-                                    <div>
-                                        <dt style="color:var(--bg-gold-400); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Hotline</dt>
-                                        <dd style="margin:0.15rem 0 0; color:#E8F0F8;">{{ $contactInfo['phone'] }}</dd>
-                                    </div>
-                                @endif
-                                @if (!empty($contactInfo['email']))
-                                    <div>
-                                        <dt style="color:var(--bg-gold-400); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Email</dt>
-                                        <dd style="margin:0.15rem 0 0; color:#E8F0F8;">{{ $contactInfo['email'] }}</dd>
-                                    </div>
-                                @endif
-                            </dl>
-                        </div>
-                    @endif
-
-                    <div class="card card--subtle">
-                        <h3 class="card__title" style="font-size:0.98rem;">Đã xác định sản phẩm cụ thể?</h3>
-                        <p class="text-sm text-muted mt-0">
-                            Chọn sản phẩm bê tông khí chưng áp và quy cách trong catalogue để đính kèm sẵn thông số kỹ thuật vào yêu cầu báo giá.
-                        </p>
-                        <a href="{{ $catalogueUrl ?? '/san-pham' }}" class="btn btn--navy btn--sm">Mở catalogue sản phẩm</a>
-                    </div>
-                </aside>
-            @endunless
         </div>
     </div>
 </section>

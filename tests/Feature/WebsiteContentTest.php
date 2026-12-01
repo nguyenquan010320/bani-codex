@@ -22,12 +22,16 @@ class WebsiteContentTest extends TestCase
     {
         $contact = route('inquiries.contact');
         $aboutFallback = route('home').'#gioi-thieu';
-        $this->get('/')->assertOk()->assertSee('id="gioi-thieu"', false);
+        foreach (['/', '/?stitch-preview=1'] as $path) {
+            $home = $this->get($path)->assertOk()->assertSee('id="gioi-thieu"', false);
+            $this->assertSame(6, substr_count($home->getContent(), 'class="home-footer__link"'));
+        }
 
         foreach (['/san-pham', '/linh-vuc', '/du-an', '/tin-tuc'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSee('class="home-logo"', false)
                 ->assertSee('class="site-footer home-footer"', false)
+                ->assertDontSee('class="home-footer__links"', false)
                 ->assertSee('href="'.$aboutFallback.'" class="site-nav__link"', false)
                 ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         }
@@ -38,7 +42,31 @@ class WebsiteContentTest extends TestCase
             ->assertSee('<form id="inquiry-form"', false);
         $this->get('/bao-gia')->assertOk()
             ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false)
+            ->assertDontSee('class="home-footer__links"', false)
             ->assertDontSee('<form id="inquiry-form"', false);
+    }
+
+    public function test_areas_list_places_the_published_flagship_first_and_handles_missing_images(): void
+    {
+        $this->get('/linh-vuc')->assertOk()->assertSee('Chưa có lĩnh vực được công bố.');
+
+        BusinessArea::create(['name' => 'Mỹ thuật', 'slug' => 'my-thuat', 'status' => 'published', 'sort_order' => 1]);
+        BusinessArea::create(['name' => 'Lĩnh vực thiếu ảnh', 'slug' => 'khong-co-anh', 'status' => 'published', 'sort_order' => 2]);
+        BusinessArea::create(['name' => 'Lĩnh vực nội bộ', 'slug' => 'noi-bo', 'status' => 'draft']);
+        BusinessArea::create([
+            'name' => 'Bê tông khí chưng áp', 'slug' => 'be-tong-khi-chung-ap', 'status' => 'published',
+            'sort_order' => 9, 'summary' => 'Mô tả lĩnh vực đã công bố',
+        ]);
+
+        $page = $this->get('/linh-vuc')->assertOk()
+            ->assertSeeInOrder(['Lĩnh vực chủ đạo', 'Bê tông khí chưng áp', 'Mô tả lĩnh vực đã công bố', 'Mỹ thuật', 'Lĩnh vực thiếu ảnh'])
+            ->assertSee('Ảnh minh họa')
+            ->assertSee('Chưa có ảnh cho lĩnh vực này')
+            ->assertDontSee('Lĩnh vực nội bộ');
+        foreach (['be-tong-khi-chung-ap', 'my-thuat', 'khong-co-anh'] as $slug) {
+            $page->assertSee('href="'.route('website.areas.show', $slug).'"', false);
+        }
+        $this->assertCurrentPublicMenu($page, 'Lĩnh vực');
     }
 
     public function test_home_lists_only_public_products_and_approved_areas(): void
@@ -111,6 +139,9 @@ class WebsiteContentTest extends TestCase
         $this->post($staff.'/xuat-ban')->assertStatus(303);
 
         $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($project->title);
+        $this->get('/linh-vuc')->assertOk()
+            ->assertSee('src="'.route('website.projects.media', ['slug' => $project->slug, 'file' => $media->id]).'"', false)
+            ->assertDontSee('Ảnh minh họa');
         $this->get('/du-an?linh_vuc=my-thuat')->assertOk()->assertSee($project->title);
         $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title);
         $projectPage = $this->get($public)->assertOk()->assertSee($project->bani_scope)

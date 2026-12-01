@@ -1,40 +1,35 @@
 @extends('layouts.public')
 @section('title', $title.' · Bani Group')
+@section('body-class', 'bani-public editorial-page')
 
 @section('content')
-<header class="page-hero page-hero--compact">
-    <div class="container">
-        <h1 class="page-hero__title">{{ $title }}</h1>
-    </div>
-</header>
-<section class="page-section">
-    <div class="container">
-        @if(isset($areas) && $areas->isNotEmpty())
-            <form method="GET" action="{{ route('website.projects') }}" class="filter-form">
-                <label class="form-label">Lĩnh vực
-                    <select name="linh_vuc" class="form-select">
-                        <option value="">Tất cả lĩnh vực</option>
-                        @foreach($areas as $area)
-                            <option value="{{ $area->slug }}" @selected($activeArea === $area->slug)>{{ $area->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <button class="btn btn--navy">Lọc dự án</button>
-                @if($activeArea)<a href="{{ route('website.projects') }}">Xóa lọc</a>@endif
-            </form>
+    @php($isProjects = isset($areas))
+    @include('public.partials.intro', [
+        'label' => $isProjects ? 'Hồ sơ công trình' : 'Bài viết và tài liệu',
+        'heading' => $title,
+    ])
+
+    <section class="container editorial-section" aria-label="{{ $title }}">
+        @if($isProjects)
+            <nav class="editorial-filters" aria-label="Lọc dự án theo lĩnh vực">
+                <a href="{{ route('website.projects') }}" @if(!$activeArea) aria-current="true" @endif>Tất cả lĩnh vực</a>
+                @foreach($areas as $area)
+                    <a href="{{ route('website.projects', ['linh_vuc' => $area->slug]) }}"
+                        @if($activeArea === $area->slug) aria-current="true" @endif>{{ $area->name }}</a>
+                @endforeach
+            </nav>
         @endif
 
         @if(count($items))
-            @include('public.content.cards', ['cards' => $items])
-            @if($items instanceof \Illuminate\Contracts\Pagination\Paginator)
-                @include('partials.pagination', ['paginator' => $items])
-            @endif
+            @include('public.content.editorial-cards', ['cards' => $items, 'isProjects' => $isProjects, 'label' => $isProjects ? 'Xem hồ sơ công trình' : 'Đọc bài viết'])
+            @include('partials.pagination', ['paginator' => $items])
         @else
-            <div class="empty-state">
+            <div class="editorial-card editorial-empty">
                 <p>{{ $empty }}</p>
-                <a href="{{ route('inquiries.contact') }}" class="btn btn--navy">Liên hệ tư vấn</a>
+                <a href="{{ $isProjects && $activeArea ? route('website.projects') : route('inquiries.contact') }}" class="btn btn--gold">
+                    {{ $isProjects && $activeArea ? 'Xóa lọc' : 'Liên hệ tư vấn' }}
+                </a>
             </div>
         @endif
-    </div>
-</section>
+    </section>
 @endsection

@@ -4,6 +4,8 @@
 @import "@fontsource/be-vietnam-pro/700.css";
 @import "@fontsource/be-vietnam-pro/800.css";
 @import "./home.css";
+@import "./areas.css";
+@import "./editorial.css";
 @import "./product-detail.css";
 @import "./quote.css";
 @import "./website.css";
@@ -1186,132 +1188,6 @@ a:hover {
     }
 }
 
-/* ---------- Product Detail Page ---------- */
-.product-layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    align-items: start;
-}
-
-@media (min-width: 960px) {
-    .product-layout--has-media {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-        gap: 2rem;
-    }
-}
-
-.product-media {
-    background: #FFFFFF;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-sm);
-}
-
-.product-media__img {
-    width: 100%;
-    height: auto;
-    display: block;
-    background: var(--bg-navy-50);
-}
-
-.product-media__caption {
-    padding: 0.7rem 1rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    border-top: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-/* Quote Action Panel (Deep Navy Highlight Card on Product Detail) */
-.quote-box {
-    background: var(--bg-navy-900);
-    color: var(--text-on-navy);
-    border-radius: var(--radius-lg);
-    padding: 1.35rem;
-    border: 1px solid var(--bg-navy-700);
-    box-shadow: var(--shadow-md);
-}
-
-@media (min-width: 768px) {
-    .quote-box {
-        padding: 1.65rem;
-    }
-}
-
-.quote-box__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.85rem;
-}
-
-.quote-box__title {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #FFFFFF;
-}
-
-.quote-box__unit {
-    font-size: 0.82rem;
-    color: var(--bg-gold-400);
-    background: rgba(242, 183, 5, 0.12);
-    border: 1px solid rgba(242, 183, 5, 0.35);
-    padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-pill);
-    font-weight: 600;
-}
-
-.quote-box__note {
-    margin: 0 0 1rem;
-    font-size: 0.92rem;
-    color: var(--text-on-navy-muted);
-}
-
-/* Desktop: button beside selector; Mobile: button AFTER selector in reading order */
-.quote-selector-row {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
-    align-items: end;
-}
-
-@media (min-width: 640px) {
-    .quote-selector-row--with-select {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-}
-
-.quote-box .form-label {
-    color: #E2ECF7;
-}
-
-.quote-box .form-select {
-    background-color: #FFFFFF;
-    color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.25);
-}
-
-.quote-box__extras {
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-navy);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    font-size: 0.86rem;
-    color: var(--text-on-navy-muted);
-}
-
 /* ---------- Specs Table (Light Surface for Maximum Technical Readability) ---------- */
 .specs-section {
     margin-top: 1.75rem;
@@ -1345,11 +1221,6 @@ a:hover {
     border-radius: var(--radius-md);
     overflow: hidden;
     margin-bottom: 1rem;
-}
-
-.variant-spec-block--active {
-    border-color: var(--bg-navy-700);
-    box-shadow: 0 0 0 2px rgba(16, 45, 76, 0.12);
 }
 
 .variant-spec-block__head {
@@ -1453,20 +1324,6 @@ a:hover {
 }
 
 /* ---------- Forms (Quote, Contact, Login, Staff Actions) ---------- */
-.form-layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    align-items: start;
-}
-
-@media (min-width: 960px) {
-    .form-layout {
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-        gap: 2rem;
-    }
-}
-
 .form-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -1572,118 +1429,6 @@ a:hover {
     display: flex;
     align-items: flex-start;
     gap: 0.35rem;
-}
-
-.context-card {
-    background: var(--bg-navy-900);
-    color: var(--text-on-navy);
-    border-radius: var(--radius-lg);
-    padding: 1.35rem;
-    border-top: 4px solid var(--bg-gold-500);
-}
-
-.context-card__eyebrow {
-    font-size: 0.76rem;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    font-weight: 700;
-    color: var(--bg-gold-400);
-    margin: 0 0 0.35rem;
-}
-
-.context-card__name {
-    margin: 0 0 0.5rem;
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: #FFFFFF;
-}
-
-.context-card__meta {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--text-on-navy-muted);
-}
-
-/* ---------- Receipt / Confirmation Page ---------- */
-.receipt-wrap {
-    max-width: 640px;
-    margin-inline: auto;
-}
-
-.receipt-card {
-    background: #FFFFFF;
-    border: 1px solid var(--border-subtle);
-    border-top: 5px solid var(--bg-gold-500);
-    border-radius: var(--radius-lg);
-    padding: 2rem 1.5rem;
-    text-align: center;
-    box-shadow: var(--shadow-md);
-}
-
-@media (min-width: 640px) {
-    .receipt-card {
-        padding: 2.75rem 2.5rem;
-    }
-}
-
-.receipt-card__icon {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--bg-navy-900);
-    color: var(--bg-gold-500);
-    margin: 0 auto 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.receipt-card__title {
-    margin: 0 0 0.65rem;
-    font-size: clamp(1.35rem, 3vw, 1.75rem);
-    font-weight: 800;
-    color: var(--bg-navy-900);
-}
-
-.receipt-code-box {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.2rem;
-    background: var(--bg-navy-50);
-    border: 1.5px dashed var(--bg-navy-700);
-    border-radius: var(--radius-md);
-    padding: 0.85rem 1.75rem;
-    margin: 1.25rem 0;
-}
-
-.receipt-code-box__label {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    font-weight: 700;
-}
-
-.receipt-code-box__value {
-    font-family: var(--font-mono);
-    font-size: 1.65rem;
-    font-weight: 800;
-    color: var(--bg-navy-900);
-    letter-spacing: 0.04em;
-}
-
-.receipt-card__desc {
-    margin: 0 auto 1.5rem;
-    max-width: 46ch;
-    color: var(--text-secondary);
-}
-
-.receipt-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
 }
 
 /* ---------- Admin / Internal Staff Layout ---------- */

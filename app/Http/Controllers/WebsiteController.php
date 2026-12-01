@@ -22,18 +22,25 @@ class WebsiteController extends Controller
     {
         $page = Page::published()->where('slug', 'gioi-thieu')->firstOrFail();
 
-        return $this->article('Giới thiệu', $this->presenter->article($page), [
+        return Screen::render('website.about', [
+            'article' => $this->presenter->article($page),
             'activeNav' => 'about',
-            'links' => [['url' => route('website.areas'), 'label' => 'Xem lĩnh vực hoạt động']],
         ]);
     }
 
     public function areas(): View
     {
-        $items = BusinessArea::published()->orderBy('sort_order')->orderBy('id')->get()
-            ->map(fn (BusinessArea $area) => $this->presenter->area($area));
+        $items = BusinessArea::published()->orderBy('sort_order')->orderBy('id')
+            ->with(['projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
+                ->latest('published_at')->latest('projects.id')->limit(1)])
+            ->get()->keyBy('slug')->map(fn (BusinessArea $area) => $this->presenter->areaCard($area));
 
-        return $this->listing('Lĩnh vực hoạt động', $items, 'Chưa có lĩnh vực được công bố.', activeNav: 'areas');
+        return Screen::render('website.areas', [
+            'areaCount' => $items->count(),
+            'primaryArea' => $items->pull('be-tong-khi-chung-ap'),
+            'areas' => $items,
+            'activeNav' => 'areas',
+        ]);
     }
 
     public function area(string $slug): View
@@ -58,12 +65,15 @@ class WebsiteController extends Controller
         $slug = $request->query('linh_vuc');
         $active = is_string($slug) ? $areas->firstWhere('slug', $slug) : null;
         abort_if($slug !== null && $active === null, 404);
-        $items = Project::published()->with('images')
+        $items = Project::published()->with(['images', 'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
             ->when($active, fn ($query) => $query->whereHas('areas', fn ($areas) => $areas->whereKey($active->id)))
             ->latest('published_at')->latest('id')->paginate(12)->withQueryString()
-            ->through(fn (Project $project) => $this->presenter->project($project));
+            ->through(fn (Project $project) => $this->presenter->project($project) + [
+                'label' => $project->areas->pluck('name')->join(' · '),
+                'scope' => $project->bani_scope,
+            ]);
 
-        return $this->listing('Dự án', $items, 'Chưa có dự án được công bố trong danh sách này.', [
+        return $this->listing('Dự án theo từng lĩnh vực', $items, 'Chưa có dự án được công bố trong danh sách này.', [
             'areas' => $areas,
             'activeArea' => $active?->slug,
         ], activeNav: 'projects');
@@ -90,7 +100,7 @@ class WebsiteController extends Controller
         $items = Post::published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
             ->through(fn (Post $post) => $this->presenter->post($post));
 
-        return $this->listing('Tin tức', $items, 'Chưa có bài viết được công bố.', activeNav: 'posts');
+        return $this->listing('Tin tức & Tài liệu kỹ thuật', $items, 'Chưa có bài viết được công bố.', activeNav: 'posts');
     }
 
     public function post(string $slug): View

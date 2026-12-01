@@ -64,7 +64,7 @@ class InquirySubmissionController extends Controller
     {
         $input = $request->only([...$this->formFields($mode), 'product_id', 'product_variant_id', 'submission_token']);
         $contactColumn = null;
-        if ($mode === 'quote' && array_key_exists('contact', $input)) {
+        if (array_key_exists('contact', $input)) {
             $contactColumn = is_string($input['contact']) && str_contains($input['contact'], '@') ? 'email' : 'phone';
         }
         $phoneKey = $contactColumn === 'phone' ? 'contact' : 'phone';
@@ -232,15 +232,21 @@ class InquirySubmissionController extends Controller
         }
         if ($status === 503) {
             $data['retryProductId'] = $productId;
+            if ($mode === 'quote' && ! $product) {
+                return response()->view('public.inquiry-form', $data + [
+                    'profile' => new SiteProfile(loadSettings: false),
+                    'activeNav' => 'catalogue',
+                ], 503, ['Cache-Control' => 'private, no-store']);
+            }
         }
 
-        return response(Screen::render('inquiries.form', $data, fallbackOnly: $status === 503 && $mode === 'quote' && ! $product),
+        return response(Screen::render('inquiries.form', $data),
             $status, ['Cache-Control' => 'private, no-store']);
     }
 
     private function formFields(string $mode): array
     {
-        return $mode === 'quote' ? [...self::CONTACT_FIELDS, ...self::QUOTE_FIELDS] : self::CONTACT_FIELDS;
+        return $mode === 'quote' ? [...self::CONTACT_FIELDS, ...self::QUOTE_FIELDS] : [...self::CONTACT_FIELDS, 'contact'];
     }
 
     private function activeForms(Request $request): array

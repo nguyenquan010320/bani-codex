@@ -7,6 +7,7 @@ use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Project;
+use Illuminate\Support\Facades\Storage;
 
 class WebsitePresenter
 {
@@ -18,6 +19,34 @@ class WebsitePresenter
             'title' => $area->name,
             'summary' => $area->summary,
             'url' => route('website.areas.show', $area->slug),
+        ];
+    }
+
+    public function areaCard(BusinessArea $area): array
+    {
+        $project = $area->projects->first();
+        $cover = $project?->images->first(fn (MediaFile $file) => Storage::disk('local')->exists($file->storage_path));
+
+        if ($cover) {
+            return $this->area($area) + ['cover' => [
+                'url' => route('website.projects.media', ['slug' => $project->slug, 'file' => $cover->id]),
+                'alt' => $cover->alt_text ?? '',
+                'isIllustration' => false,
+            ]];
+        }
+
+        $illustration = match ($area->slug) {
+            'be-tong-khi-chung-ap' => 'illustrations/stitch-aac-installation.jpg',
+            'bat-dong-san' => 'illustrations/stitch-real-estate.jpg',
+            'noi-that' => 'illustrations/stitch-interior.jpg',
+            'my-thuat' => 'illustrations/stitch-fine-art.jpg',
+            default => null,
+        };
+
+        return $this->area($area) + [
+            'cover' => $illustration && is_file(public_path($illustration))
+                ? ['url' => asset($illustration), 'alt' => '', 'isIllustration' => true]
+                : null,
         ];
     }
 

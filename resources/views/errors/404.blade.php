@@ -1,13 +1,7 @@
-@extends('layouts.public')
-@section('title', 'Không tìm thấy trang · Bani Group')
-@section('content')
-<section class="page-section">
-    <div class="container empty-state">
-        <h1>Không tìm thấy trang</h1>
-        <div class="home-actions">
-            <a class="btn btn--navy" href="{{ route('catalogue.index') }}">Quay lại sản phẩm</a>
-            <a class="btn btn--outline" href="{{ route('inquiries.contact') }}">Liên hệ tư vấn</a>
-        </div>
-    </div>
-</section>
-@endsection
+@extends('errors.public', [
+    'status' => 404,
+    'heading' => 'Không tìm thấy trang',
+    'description' => 'Trang này chưa được công bố hoặc đường dẫn đã thay đổi.',
+    'nextUrl' => route('catalogue.index'),
+    'nextLabel' => 'Quay lại sản phẩm',
+])

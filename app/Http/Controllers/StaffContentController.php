@@ -76,7 +76,7 @@ class StaffContentController extends Controller
         $section = ContentSection::from($contentKey);
         $record = $section->model()::findOrFail($id);
 
-        return Screen::render('website.article', [
+        return Screen::render($record instanceof Page ? 'website.about' : 'website.article', [
             'section' => $section->label(),
             'article' => $this->presenter->article($record, preview: true),
             'backUrl' => $section->route('edit', $id),

@@ -9,6 +9,8 @@ class Screen
 {
     private const BLADE_VIEWS = [
         'home' => 'public.home',
+        'website.areas' => 'public.areas',
+        'website.about' => 'public.content.about',
         'website.index' => 'public.content.index',
         'website.article' => 'public.content.article',
         'staff.dashboard' => 'admin.dashboard',
@@ -24,12 +26,12 @@ class Screen
         'staff.login' => 'admin.login',
         'staff.inquiries.index' => 'admin.inquiries.index',
         'staff.inquiries.show' => 'admin.inquiries.show',
-        'staff.products.index' => 'admin.products.index',
-        'staff.products.form' => 'admin.products.form',
-        'staff.categories.index' => 'admin.categories.index',
+        'staff.products.index' => 'backend.staff.products.index',
+        'staff.products.form' => 'backend.staff.products.form',
+        'staff.categories.index' => 'backend.staff.categories.index',
     ];
 
-    public static function render(string $name, array $data = [], bool $fallbackOnly = false): BladeView
+    public static function render(string $name, array $data = []): BladeView
     {
         $user = request()->user();
         $staff = $user?->hasRole('admin', 'editor', 'sales') ? $user : null;
@@ -63,8 +65,6 @@ class Screen
             ] : null,
         ];
 
-        $fallback = 'backend.'.$name;
-
-        return View::first($fallbackOnly ? [$fallback] : [self::BLADE_VIEWS[$name], $fallback], $data);
+        return View::make(self::BLADE_VIEWS[$name], $data);
     }
 }

@@ -1,5 +1,5 @@
 @php
-    $profile = app(\App\Support\SiteProfile::class);
+    $profile ??= app(\App\Support\SiteProfile::class);
     $siteBrand ??= $profile->brand();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
@@ -61,9 +61,11 @@
                     <small>Kiến tạo không gian, nâng tầm giá trị</small>
                 </span>
             </a>
-            <nav class="home-footer__links" aria-label="Điều hướng chân trang">
-                @include('partials.public-nav', ['mobile' => false, 'navLinkClass' => 'home-footer__link'])
-            </nav>
+            @if(request()->routeIs('home'))
+                <nav class="home-footer__links" aria-label="Điều hướng chân trang">
+                    @include('partials.public-nav', ['mobile' => false, 'navLinkClass' => 'home-footer__link'])
+                </nav>
+            @endif
         </div>
     </footer>
 </body>

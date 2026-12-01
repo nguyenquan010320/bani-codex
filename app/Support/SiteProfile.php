@@ -12,8 +12,14 @@ class SiteProfile
 
     public readonly bool $hasAbout;
 
-    public function __construct()
+    public function __construct(bool $loadSettings = true)
     {
+        if (! $loadSettings) {
+            $this->hasAbout = false;
+
+            return;
+        }
+
         try {
             $this->settings = SiteSetting::find(1);
             $this->hasAbout = Page::published()->where('slug', 'gioi-thieu')->exists();

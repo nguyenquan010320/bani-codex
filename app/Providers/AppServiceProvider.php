@@ -18,11 +18,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('inquiries', fn (Request $request) => Limit::perMinute(20)->by($request->ip())
-            ->response(fn (Request $request, array $headers) => response(
-                'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.',
-                429,
-                $headers
-            )));
+            ->response(function (Request $request, array $headers) {
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.'], 429, $headers);
+                }
+
+                $retryUrl = $request->routeIs('inquiries.quote.store')
+                    ? route('catalogue.index')
+                    : route('inquiries.contact');
+
+                return response()->view('errors.429', compact('retryUrl'), 429, $headers);
+            }));
         RateLimiter::for('staff-login', function (Request $request): array {
             $email = $request->input('email');
             $account = is_string($email) ? mb_strtolower($email) : '';

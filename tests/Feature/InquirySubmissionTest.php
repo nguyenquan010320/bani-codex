@@ -6,6 +6,7 @@ use App\Models\Inquiry;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -231,6 +232,32 @@ class InquirySubmissionTest extends TestCase
         $this->post('/bao-gia', array_replace($payload, ['name' => 'Khách khác']))->assertUnprocessable()
             ->assertViewHas('form', fn (array $form) => isset($form['errors']['submission_token']) && $form['submissionToken'] !== $token);
         $this->assertDatabaseCount('inquiries', 1);
+    }
+
+    public function test_unavailable_catalogue_keeps_a_branded_503_and_the_quote_for_retry(): void
+    {
+        $product = $this->product();
+        $variant = $this->variant($product, 'Quy cách B');
+        $token = $this->token($product, $variant);
+        DB::connection()->beforeExecuting(function ($query, $bindings): void {
+            if (str_starts_with($query, 'select') && str_contains($query, '"products"')) {
+                throw new QueryException('sqlite', $query, $bindings, new \PDOException('Catalogue unavailable'));
+            }
+        });
+
+        $this->post('/bao-gia', $this->payload($product, $token, $variant) + [
+            'contact' => 'quote@example.test',
+            'quantity' => '120 m²',
+            'message' => 'Ghi chú để gửi lại',
+        ])->assertStatus(503)
+            ->assertSee('class="site-footer home-footer"', false)
+            ->assertSee('name="product_id" value="'.$product->id.'"', false)
+            ->assertSee('name="product_variant_id" value="'.$variant->id.'"', false)
+            ->assertSee('name="submission_token" value="'.$token.'"', false)
+            ->assertSee('quote@example.test')
+            ->assertSee('120 m²')
+            ->assertSee('Ghi chú để gửi lại');
+        $this->assertDatabaseCount('inquiries', 0);
     }
 
     private function product(string $slug = 'bani-aac'): Product
