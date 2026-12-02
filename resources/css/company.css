@@ -156,6 +156,14 @@
     text-underline-offset: 3px;
 }
 
+.company-footer__map {
+    width: 100%;
+}
+
+.company-footer [data-map-toggle][hidden] {
+    display: none;
+}
+
 .company-footer__embed {
     display: block;
     width: 100%;

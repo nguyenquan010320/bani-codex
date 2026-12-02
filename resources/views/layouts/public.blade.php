@@ -5,7 +5,7 @@
     $footerCopy ??= $profile->footerCopy();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
-    $loadingLogo = $siteBrand['logoUrl'] ?? asset('brand/bani-group.jpg');
+    $loadingLogo = $siteBrand['logoUrl'] ?? asset(\App\Support\SiteProfile::BUNDLED_LOGO);
 @endphp
 <!DOCTYPE html>
 <html lang="vi" class="no-js">
@@ -13,7 +13,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', $siteBrand['name'])</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('brand/bani-group.jpg') }}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('brand/favicon.png') }}">
     <link rel="preload" as="image" href="{{ $loadingLogo }}" fetchpriority="high">
     @include('partials.assets')
 </head>

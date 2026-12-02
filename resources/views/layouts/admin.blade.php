@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Quản trị · Bani Group')</title>
-    <link rel="icon" type="image/jpeg" href="{{ asset('brand/bani-group.jpg') }}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('brand/favicon.png') }}">
     @include('partials.assets')
 </head>
 <body>

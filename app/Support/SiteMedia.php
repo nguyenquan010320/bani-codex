@@ -52,6 +52,7 @@ class SiteMedia
             // Restrictive foreign keys protect references from every section.
             if ($file?->delete()) {
                 Storage::disk('local')->delete($file->storage_path);
+                ResponsiveCover::forget($file);
             }
         } catch (Throwable $exception) {
             if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {

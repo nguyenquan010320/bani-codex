@@ -95,8 +95,8 @@ class StaffSettingsController extends Controller
                     $settings->logo_file_id = MediaFile::create($attributes)->id;
                 } elseif ($request->boolean('remove_logo')) {
                     $settings->logo_file_id = null;
-                } elseif (! $settings->exists && is_file(public_path('brand/bani-group.jpg'))) {
-                    $attributes = SiteMedia::store(new UploadedFile(public_path('brand/bani-group.jpg'), 'bani-group.jpg', test: true));
+                } elseif (! $settings->exists && is_file(public_path(SiteProfile::BUNDLED_LOGO))) {
+                    $attributes = SiteMedia::store(new UploadedFile(public_path(SiteProfile::BUNDLED_LOGO), basename(SiteProfile::BUNDLED_LOGO), test: true));
                     $settings->logo_file_id = MediaFile::create($attributes)->id;
                 }
 

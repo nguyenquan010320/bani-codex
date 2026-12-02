@@ -175,6 +175,10 @@ a {
 }
 
 /* ---------- Layout Containers ---------- */
+.cover-picture {
+    display: contents;
+}
+
 .container {
     width: 100%;
     max-width: var(--container-max);

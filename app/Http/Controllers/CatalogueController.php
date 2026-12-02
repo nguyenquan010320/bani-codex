@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Support\CataloguePresenter;
+use App\Support\ResponsiveCover;
 use App\Support\Screen;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CatalogueController extends Controller
@@ -51,9 +54,30 @@ class CatalogueController extends Controller
         ]);
     }
 
-    public function media(string $slug, string $kind): StreamedResponse
+    public function media(Request $request, string $slug, string $kind): BinaryFileResponse|StreamedResponse
     {
-        return self::mediaResponse(Product::published()->where('slug', $slug)->firstOrFail(), $kind);
+        $product = Product::published()->where('slug', $slug)->firstOrFail();
+        $params = $request->query();
+        $width = $params['w'] ?? null;
+        if ($kind === 'cover' && is_string($width)
+            && in_array($width, array_map('strval', ResponsiveCover::WIDTHS), true)) {
+            $file = $product->coverFile;
+            abort_unless($file && Storage::disk('local')->exists($file->storage_path), 404);
+            abort_if(isset($params['v']) && $params['v'] !== (string) $file->id, 404);
+
+            if ($path = ResponsiveCover::cachedPath($file, (int) $width)) {
+                $response = response()->file($path, [
+                    'Content-Type' => 'image/webp',
+                    'Cache-Control' => 'private, no-cache',
+                    'X-Content-Type-Options' => 'nosniff',
+                ])->setPrivate()->setAutoEtag();
+                $response->isNotModified($request);
+
+                return $response;
+            }
+        }
+
+        return self::mediaResponse($product, $kind);
     }
 
     public static function mediaResponse(Product $product, string $kind): StreamedResponse

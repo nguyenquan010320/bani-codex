@@ -83,7 +83,10 @@
         <div class="product-detail__gallery">
             @if($cover)
                 <figure class="product-detail__cover">
-                    <img src="{{ $cover['url'] }}" alt="{{ $cover['alt'] }}" fetchpriority="high">
+                    @include('public.partials.cover-image', [
+                        'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
+                        'imagePriority' => true,
+                    ])
                     @if($isDemo)<figcaption>Ảnh minh họa</figcaption>@endif
                 </figure>
             @else

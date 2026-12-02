@@ -28,6 +28,12 @@ class CataloguePresenter
             'cover' => $cover && Storage::disk('local')->exists($cover->storage_path) ? [
                 'url' => $this->mediaUrl($product, 'cover', $preview),
                 'alt' => $cover->alt_text ?? $product->name,
+                'srcset' => $preview || ! ResponsiveCover::available() ? [] : array_map(
+                    fn (int $width): string => route('catalogue.media', [
+                        'slug' => $product->slug, 'kind' => 'cover', 'w' => $width, 'v' => $cover->id,
+                    ])." {$width}w",
+                    ResponsiveCover::WIDTHS,
+                ),
             ] : null,
         ];
     }

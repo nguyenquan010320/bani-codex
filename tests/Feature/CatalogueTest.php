@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Support\ResponsiveCover;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -217,6 +218,70 @@ class CatalogueTest extends TestCase
         $this->get($public)->assertOk()->assertDontSee('Chưa có ảnh sản phẩm')->assertDontSee('Tải catalogue PDF');
         $this->get($public.'/tep/cover')->assertOk();
         $this->get($public.'/tep/catalogue')->assertNotFound();
+    }
+
+    public function test_public_cover_variants_follow_replacements_and_keep_originals_available(): void
+    {
+        if (! ResponsiveCover::available()) {
+            $this->markTestSkipped('GD with WebP support is required to exercise image conversion.');
+        }
+
+        $disk = Storage::fake('local');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $category = ProductCategory::create(['name' => 'Nhóm thử', 'slug' => 'nhom-thu']);
+        $fields = ['name' => 'Sản phẩm thử', 'category_id' => $category->id, 'summary' => 'Giới thiệu thử', 'body' => 'Nội dung thử'];
+        $original = file_get_contents(public_path('illustrations/aac-material.jpg'));
+        $disk->put('covers/legacy.jpg', $original);
+        $file = MediaFile::create([
+            'storage_path' => 'covers/legacy.jpg', 'original_name' => 'legacy.jpg',
+            'mime_type' => 'image/jpeg', 'size_bytes' => strlen($original),
+        ]);
+        $product = $category->products()->create($fields + ['slug' => 'san-pham-thu', 'status' => 'published', 'cover_file_id' => $file->id]);
+        $productPage = '/san-pham/'.$product->slug;
+        $cover = $productPage.'/tep/cover';
+        $variant = $cover.'?w=768&v='.$file->id;
+
+        $this->get($productPage)->assertOk()->assertSee('type="image/webp"', false)->assertSee($variant);
+        $this->assertSame($original, $this->get($cover)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->streamedContent());
+        $optimized = $this->get($variant)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $oldVariant = $optimized->baseResponse->getFile()->getPathname();
+        $this->assertSame(768, getimagesize($oldVariant)[0]);
+        $this->assertLessThan(strlen($original), filesize($oldVariant));
+        $this->get($variant, ['If-None-Match' => $optimized->headers->get('ETag')])->assertStatus(304);
+
+        $edit = '/quan-tri/san-pham/'.$product->id;
+        $upload = file_get_contents(public_path('brand/bani-group.jpg'));
+        $this->actingAs($editor)->post($edit, $fields + [
+            'cover' => UploadedFile::fake()->createWithContent('moi.jpg', $upload),
+        ])->assertStatus(303);
+        $replacement = $product->refresh()->coverFile;
+        $newVariant = $cover.'?w=768&v='.$replacement->id;
+        $disk->assertMissing($file->storage_path);
+        $this->assertFileDoesNotExist($oldVariant);
+        $this->get($variant)->assertNotFound();
+        $this->get($newVariant)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertSame($upload, $this->get($cover)->assertOk()->streamedContent());
+
+        $this->post($edit, $fields + ['remove_cover' => 1])->assertStatus(303);
+        $this->get($newVariant)->assertNotFound();
+        $this->get($productPage)->assertOk()->assertSee('Chưa có ảnh sản phẩm')->assertSee('Nhận báo giá');
+    }
+
+    public function test_unconvertible_cover_still_returns_the_original_bytes(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('covers/legacy.jpg', 'legacy bytes');
+        $file = MediaFile::create([
+            'storage_path' => 'covers/legacy.jpg', 'original_name' => 'legacy.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 12,
+        ]);
+        $category = ProductCategory::create(['name' => 'Nhóm thử', 'slug' => 'nhom-thu']);
+        $category->products()->create([
+            'name' => 'Sản phẩm thử', 'slug' => 'san-pham-thu', 'status' => 'published', 'cover_file_id' => $file->id,
+        ]);
+
+        $response = $this->get('/san-pham/san-pham-thu/tep/cover?w=768&v='.$file->id)
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertSame('legacy bytes', $response->streamedContent());
     }
 
     public function test_product_file_removal_and_new_upload_are_rolled_back_on_failed_save(): void

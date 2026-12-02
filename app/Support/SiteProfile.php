@@ -7,6 +7,8 @@ use Illuminate\Database\QueryException;
 
 class SiteProfile
 {
+    public const BUNDLED_LOGO = 'brand/bani-group.webp';
+
     public const MAP_LINK_HOSTS = ['maps.app.goo.gl', 'maps.google.com', 'www.google.com', 'goo.gl'];
 
     private ?SiteSetting $settings = null;
@@ -31,7 +33,7 @@ class SiteProfile
             'slogan' => config('bani.company_slogan'),
             'usesBundledLogo' => $this->settings === null,
             'logoUrl' => match (true) {
-                $this->settings === null => asset('brand/bani-group.jpg'),
+                $this->settings === null => asset(self::BUNDLED_LOGO),
                 $this->settings->logo_file_id !== null => route('website.logo', $this->settings->logo_file_id),
                 default => null,
             },

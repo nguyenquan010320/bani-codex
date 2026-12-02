@@ -29,7 +29,10 @@
         </div>
         @if($materialPhoto)
             <figure class="home-media home-hero__visual">
-                <img src="{{ $materialPhoto['url'] }}" alt="{{ $materialPhoto['alt'] }}" width="512" height="382" fetchpriority="high">
+                @include('public.partials.cover-image', [
+                    'cover' => $materialPhoto, 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
+                    'imageWidth' => 512, 'imageHeight' => 382, 'imagePriority' => true,
+                ])
                 @if(!$bannerImage && !$defaultBannerCover)<figcaption>Ảnh minh họa</figcaption>@endif
             </figure>
         @endif
@@ -77,8 +80,10 @@
                 <article class="home-card home-item">
                     @if($product['cover'])
                         <figure class="home-media home-item__media">
-                            <img src="{{ $product['cover']['url'] }}" alt="{{ $product['cover']['alt'] }}"
-                                width="720" height="315" loading="lazy">
+                            @include('public.partials.cover-image', [
+                                'cover' => $product['cover'], 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
+                                'imageWidth' => 720, 'imageHeight' => 315, 'imageLazy' => true,
+                            ])
                             @if($product['isDemo'])<figcaption>Ảnh minh họa</figcaption>@endif
                         </figure>
                     @else

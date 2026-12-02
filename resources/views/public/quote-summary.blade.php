@@ -8,7 +8,10 @@
         <div class="quote-summary__card">
             <div class="quote-summary__product">
                 @if ($product['cover'])
-                    <img class="quote-summary__image" src="{{ $product['cover']['url'] }}" alt="{{ $product['cover']['alt'] }}" width="80" height="80">
+                    @include('public.partials.cover-image', [
+                        'cover' => $product['cover'], 'imageSizes' => '80px', 'imageClass' => 'quote-summary__image',
+                        'imageWidth' => 80, 'imageHeight' => 80,
+                    ])
                 @else
                     <span class="quote-summary__image quote-summary__placeholder">Chưa có ảnh sản phẩm</span>
                 @endif

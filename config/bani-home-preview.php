@@ -7,10 +7,10 @@ return [
         'minh-hoa-gach-aac' => 'illustrations/stitch-aac-closeup.jpg',
     ],
     'members' => [
-        ['name' => 'Đơn vị minh họa A', 'logo' => 'brand/bani-group.jpg'],
-        ['name' => 'Đơn vị minh họa B', 'logo' => 'brand/bani-group.jpg'],
-        ['name' => 'Đơn vị minh họa C', 'logo' => 'brand/bani-group.jpg'],
-        ['name' => 'Đơn vị minh họa D', 'logo' => 'brand/bani-group.jpg'],
+        ['name' => 'Đơn vị minh họa A', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Đơn vị minh họa B', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Đơn vị minh họa C', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Đơn vị minh họa D', 'logo' => 'brand/bani-group.webp'],
     ],
     'projects' => [
         [

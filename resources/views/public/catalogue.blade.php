@@ -40,7 +40,10 @@
                     <article class="product-card">
                         <div class="product-card__media">
                             @if ($item['cover'])
-                                <img src="{{ $item['cover']['url'] }}" alt="{{ $item['cover']['alt'] }}" loading="lazy">
+                                @include('public.partials.cover-image', [
+                                    'cover' => $item['cover'], 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1280px) 48vw, 590px',
+                                    'imageLazy' => true,
+                                ])
                             @else
                                 <p class="product-card__placeholder">Chưa có ảnh sản phẩm</p>
                             @endif

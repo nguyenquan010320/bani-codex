@@ -255,6 +255,21 @@
         });
     }
 
+    function initMapToggle() {
+        var button = document.querySelector("[data-map-toggle]");
+        if (!button) return;
+        var panel = document.getElementById(button.getAttribute("aria-controls"));
+        var embed = panel.querySelector("template");
+        button.hidden = false;
+        button.addEventListener("click", function () {
+            var isOpen = button.getAttribute("aria-expanded") === "true";
+            if (!isOpen && embed.isConnected) embed.replaceWith(embed.content.cloneNode(true));
+            panel.hidden = isOpen;
+            button.setAttribute("aria-expanded", String(!isOpen));
+            button.textContent = isOpen ? "Xem bản đồ" : "Ẩn bản đồ";
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
         initAdminNav();
@@ -265,5 +280,6 @@
         initSubmitLock();
         initConfirmForms();
         initContactDock();
+        initMapToggle();
     });
 })();

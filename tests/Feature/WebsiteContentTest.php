@@ -157,7 +157,7 @@ class WebsiteContentTest extends TestCase
             ->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A')
             ->assertSee('href="tel:0962633855"', false);
         foreach (['A', 'B', 'C', 'D'] as $label) {
-            $preview->assertSee('src="'.asset('brand/bani-group.jpg').'" alt="Logo Đơn vị minh họa '.$label.'"', false);
+            $preview->assertSee('src="'.asset('brand/bani-group.webp').'" alt="Logo Đơn vị minh họa '.$label.'"', false);
         }
 
         MemberCompany::create([
