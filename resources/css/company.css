@@ -1,0 +1,409 @@
+.member-strip {
+    scroll-margin-top: var(--public-header-height);
+    padding-block: 36px;
+    border-top: 1px solid var(--home-border);
+    background: var(--home-card-surface);
+}
+
+.company-footer {
+    scroll-margin-top: var(--public-header-height, 0px);
+}
+
+.member-strip__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 24px;
+    padding-inline-start: 16px;
+    border-inline-start: 2px solid var(--home-gold-dark);
+}
+
+.member-strip__heading h2 {
+    margin: 0;
+    color: var(--home-green);
+    font: 600 28px / 1.2 var(--home-heading);
+}
+
+.member-strip .home-badge {
+    padding: 4px 10px;
+    background: white;
+    color: var(--home-gold-dark);
+    border: 1px solid var(--home-border);
+}
+
+.member-strip__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--home-border);
+    border-radius: var(--home-radius);
+    background: var(--home-border);
+    list-style: none;
+}
+
+.member-strip__list li {
+    display: grid;
+    gap: 12px;
+    padding: 16px 12px;
+    background: white;
+    color: var(--home-green);
+    font-size: 14px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.member-strip__list a {
+    color: var(--home-green);
+}
+
+.member-strip__logo {
+    display: grid;
+    height: 72px;
+    place-items: center;
+    color: var(--home-ink-muted);
+    font-size: 12px;
+}
+
+.member-strip__logo img {
+    width: 100%;
+    height: 72px;
+    object-fit: contain;
+}
+
+.public-layout .company-footer {
+    margin: 0;
+    padding-block: 0;
+    border-top: 2px solid var(--home-gold);
+    background: var(--home-green);
+    color: white;
+    font-family: var(--public-font);
+}
+
+.public-layout .company-footer__inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 24px;
+    padding-block: 32px;
+}
+
+.company-footer__identity,
+.company-footer__group {
+    display: grid;
+    min-width: 0;
+    justify-items: start;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.company-footer__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    color: white;
+    text-decoration: none;
+}
+
+.company-footer__brand .home-logo {
+    flex-shrink: 0;
+    width: 104px;
+    height: 64px;
+}
+
+.company-footer__brand .brand-slogan {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.company-footer__link {
+    color: var(--home-gold);
+}
+
+.company-footer__legal,
+.company-footer__group p {
+    margin: 0;
+}
+
+.company-footer__legal {
+    max-width: 34ch;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.company-footer__group {
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--home-green-light);
+}
+
+.company-footer__group h2 {
+    margin: 0;
+    color: var(--home-gold);
+    font: 600 20px / 1.3 var(--home-heading);
+}
+
+.company-footer__link,
+.contact-summary__map {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    text-underline-offset: 3px;
+}
+
+.company-footer__map {
+    width: 100%;
+}
+
+.company-footer [data-map-toggle][hidden] {
+    display: none;
+}
+
+.company-footer__embed {
+    display: block;
+    width: 100%;
+    height: 180px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--home-green-light);
+}
+
+.company-footer__embed--empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--home-on-green);
+    font-size: 14px;
+    text-align: center;
+}
+
+.company-contact {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.company-contact dt {
+    font-size: 12px;
+}
+
+.company-contact dd {
+    margin: 0;
+}
+
+.company-contact a {
+    color: inherit;
+    text-underline-offset: 3px;
+}
+
+.company-footer .company-contact {
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
+    gap: 16px;
+}
+
+.company-footer .company-contact__wide {
+    grid-column: 1 / -1;
+}
+
+.company-footer .company-contact dt {
+    margin-block-end: 2px;
+    color: #a8cfb4;
+}
+
+.member-admin-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.member-admin-row {
+    align-items: center;
+    scroll-margin-top: 6rem;
+}
+
+.member-admin-order {
+    display: flex;
+    gap: .4rem;
+}
+
+.member-admin-order .btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.member-admin-identity img,
+.member-admin-logo {
+    flex: none;
+    object-fit: contain;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: white;
+}
+
+.contact-summary__card .contact-summary__company {
+    margin: 0 0 16px;
+    color: var(--home-green);
+}
+
+.contact-summary__map {
+    margin-top: 8px;
+    color: var(--home-green);
+}
+
+.public-layout {
+    --contact-dock-size: 44px;
+    --contact-dock-edge: 12px;
+}
+
+.contact-dock {
+    position: fixed;
+    z-index: 12;
+    right: var(--contact-dock-edge);
+    bottom: calc(var(--contact-dock-edge) + var(--contact-dock-offset, 0px));
+    font-family: var(--public-font);
+}
+
+.contact-dock,
+.contact-dock__channels {
+    display: grid;
+    gap: 8px;
+}
+
+.contact-dock[data-obstructed] {
+    visibility: hidden;
+}
+
+.contact-dock__icon,
+.contact-dock__top {
+    --public-focus-edge: var(--home-gold);
+    position: relative;
+    display: grid;
+    width: var(--contact-dock-size);
+    height: var(--contact-dock-size);
+    place-items: center;
+    border: 1px solid var(--home-border);
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 8px rgb(0 36 19 / 16%);
+    text-decoration: none;
+}
+
+.contact-dock__icon img {
+    display: block;
+}
+
+.contact-dock__top {
+    padding: 0;
+    border-color: var(--action-gold-bg);
+    color: var(--action-gold-ink);
+    background: var(--action-gold-bg);
+    cursor: pointer;
+}
+
+.contact-dock__top[hidden] {
+    display: none;
+}
+
+.contact-dock__top .home-icon {
+    font-size: 22px;
+    transform: rotate(-90deg);
+}
+
+.contact-dock__icon[href]:focus-visible,
+.contact-dock__top:focus-visible {
+    border-color: var(--home-green);
+}
+
+.contact-dock__icon[aria-disabled="true"] {
+    background: var(--home-card-surface);
+    border-color: var(--home-ink-muted);
+    border-style: dashed;
+    cursor: not-allowed;
+}
+
+.contact-dock__hint {
+    position: absolute;
+    right: calc(100% + 8px);
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--home-green);
+    color: white;
+    font-size: 12px;
+    white-space: nowrap;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.contact-dock__icon:focus-visible .contact-dock__hint {
+    visibility: visible;
+}
+
+@media (hover: hover) {
+    .contact-dock__icon[href]:hover {
+        border-color: var(--home-green);
+        background: var(--home-card-surface);
+    }
+
+    .contact-dock__top:hover {
+        border-color: var(--home-green);
+        background: var(--action-gold-hover);
+    }
+
+    .contact-dock__icon:hover .contact-dock__hint {
+        visibility: visible;
+    }
+}
+
+@media (max-width: 1023px) {
+    .public-layout:has(.contact-dock__channels) :is(.quote-section, .contact-section) > .container {
+        padding-inline-end: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 8px);
+    }
+}
+
+@media (min-width: 760px) {
+    .public-layout .company-footer__inner {
+        grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    }
+
+    .member-strip {
+        padding-block: 48px;
+    }
+
+    .member-strip__heading h2 {
+        font-size: 34px;
+    }
+
+    .member-strip__list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .member-strip__list li {
+        padding: 24px 16px;
+        font-size: 16px;
+    }
+}
+
+@media (min-width: 1024px) {
+    .public-layout .company-footer__inner {
+        grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+        gap: 28px;
+        padding-block: 44px;
+    }
+
+    .company-footer__group {
+        padding-block-start: 0;
+        padding-inline-start: 28px;
+        border-block-start: 0;
+        border-inline-start: 1px solid var(--home-green-light);
+    }
+}

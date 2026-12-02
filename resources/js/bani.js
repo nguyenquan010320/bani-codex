@@ -1,0 +1,285 @@
+/**
+ * Bani Group — Progressive Enhancement UI Scripts (banigroup.vn)
+ * Everything works without JavaScript (standard HTML forms, readable spec blocks,
+ * server-rendered errors). JS enhances the quote summary, mobile nav,
+ * submit locking, focus management, and completion confirmation.
+ */
+(function () {
+    "use strict";
+
+    // Mark document as JS-enabled so progressive styles apply cleanly
+    document.documentElement.classList.remove("no-js");
+    document.documentElement.classList.add("js-enabled");
+
+    /* 1. Mobile Navigation Drawer Toggle */
+    function initMobileNav() {
+        var toggle = document.querySelector("[data-nav-toggle]");
+        var drawer = document.getElementById("mobile-nav-drawer");
+        if (!toggle || !drawer) return;
+
+        // Close drawer by default when JS is active
+        drawer.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+
+        toggle.addEventListener("click", function () {
+            var isOpen = toggle.getAttribute("aria-expanded") === "true";
+            toggle.setAttribute("aria-expanded", isOpen ? "false" : "true");
+            drawer.hidden = isOpen;
+        });
+
+        drawer.addEventListener("click", function (event) {
+            if (event.target.closest('a[href^="#"]')) {
+                drawer.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !drawer.hidden) {
+                drawer.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.focus();
+            }
+        });
+    }
+
+    /* 2. Keep the quote summary in sync with the selected variant. */
+    function initQuoteSummary() {
+        var root = document.querySelector("[data-quote-form-root]");
+        if (!root) return;
+        var select = root.querySelector("[data-variant-select]");
+        var label = root.querySelector("[data-quote-variant-summary]");
+        if (!select || !label) return;
+
+        var unit = root.querySelector("[data-quote-unit]");
+        var unitRow = root.querySelector("[data-quote-unit-row]");
+        var specs = root.querySelectorAll("[data-quote-variant-specs]");
+        var emptyLabel = select.options[0].textContent.trim();
+
+        function sync() {
+            var option = select.selectedOptions[0];
+            var nextLabel = option.dataset.variantLabel || emptyLabel;
+            var nextUnit = option.dataset.variantUnit || unit.dataset.defaultUnit;
+            if (label.textContent !== nextLabel) label.textContent = nextLabel;
+            unit.textContent = nextUnit;
+            unitRow.hidden = !nextUnit;
+            specs.forEach(function (block) {
+                block.hidden = block.dataset.quoteVariantSpecs !== select.value;
+            });
+        }
+
+        select.addEventListener("change", sync);
+        sync();
+    }
+
+    /* 3. Focus Validation Error Summary on Page Load */
+    function initErrorSummaryFocus() {
+        var summary = document.querySelector("[data-error-summary]");
+        if (summary && typeof summary.focus === "function") {
+            summary.focus();
+        }
+    }
+
+    /* 4. Submit Button Lock ("Đang gửi…") for POST Forms */
+    function initSubmitLock() {
+        var forms = document.querySelectorAll("form[data-lock-on-submit]");
+        forms.forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+                if (event.defaultPrevented) return;
+                var btn = form.querySelector('button[type="submit"][data-loading-text]');
+                if (!btn) return;
+                if (btn.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+                btn.setAttribute("data-original-text", btn.textContent.trim());
+                btn.textContent = btn.getAttribute("data-loading-text") || "Đang gửi…";
+                btn.disabled = true;
+                btn.setAttribute("aria-disabled", "true");
+            });
+        });
+
+        // Restore button state on bfcache navigation
+        window.addEventListener("pageshow", function () {
+            document.querySelectorAll("button[data-original-text]").forEach(function (btn) {
+                btn.textContent = btn.getAttribute("data-original-text");
+                btn.disabled = false;
+                btn.removeAttribute("aria-disabled");
+            });
+        });
+    }
+
+    /* 5. Accessible Confirmation Dialog for Staff "Đánh dấu hoàn tất" */
+    function initConfirmForms() {
+        var forms = document.querySelectorAll("form[data-confirm-message]");
+        if (!forms.length) return;
+
+        var dialog = document.getElementById("bani-confirm-dialog");
+        var messageEl = dialog ? dialog.querySelector("[data-confirm-text]") : null;
+        var okBtn = dialog ? dialog.querySelector("[data-confirm-ok]") : null;
+        var cancelBtn = dialog ? dialog.querySelector("[data-confirm-cancel]") : null;
+        var pendingForm = null;
+
+        if (dialog && typeof dialog.showModal === "function" && messageEl && okBtn && cancelBtn) {
+            cancelBtn.addEventListener("click", function () {
+                pendingForm = null;
+                dialog.close();
+            });
+            okBtn.addEventListener("click", function () {
+                if (pendingForm) {
+                    var target = pendingForm;
+                    pendingForm = null;
+                    dialog.close();
+                    target.setAttribute("data-confirmed", "1");
+                    target.submit();
+                }
+            });
+        }
+
+        forms.forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+                if (form.getAttribute("data-confirmed") === "1") return;
+                var msg = form.getAttribute("data-confirm-message") || "Xác nhận thực hiện thao tác này?";
+                event.preventDefault();
+
+                if (dialog && typeof dialog.showModal === "function" && messageEl) {
+                    pendingForm = form;
+                    messageEl.textContent = msg;
+                    dialog.showModal();
+                    if (cancelBtn) cancelBtn.focus();
+                } else if (window.confirm(msg)) {
+                    form.setAttribute("data-confirmed", "1");
+                    form.submit();
+                }
+            });
+        });
+    }
+
+    function initContactDock() {
+        var dock = document.querySelector("[data-floating-controls]");
+        if (!dock) return;
+
+        var backToTop = dock.querySelector("[data-back-to-top]");
+        var homeLink = document.querySelector(".site-header .brand-mark");
+        var protectedElements = document.querySelectorAll(
+            ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form"
+        );
+        var frame = 0;
+
+        function placeDock() {
+            frame = 0;
+            backToTop.hidden = window.scrollY <= 240;
+            var gap = 12;
+            var dockRect = dock.getBoundingClientRect();
+            var viewportHeight = window.innerHeight;
+            var bottom = viewportHeight - gap;
+            var obstacles = Array.from(protectedElements, function (element) {
+                return element.getBoundingClientRect();
+            }).filter(function (rect) {
+                return rect.height && rect.top < viewportHeight && rect.bottom > 0
+                    && rect.left < dockRect.right && rect.right > dockRect.left;
+            }).sort(function (first, second) {
+                return second.bottom - first.bottom;
+            });
+
+            obstacles.forEach(function (rect) {
+                if (rect.top < bottom && rect.bottom > bottom - dockRect.height) {
+                    bottom = rect.top - gap;
+                }
+            });
+
+            dock.toggleAttribute("data-obstructed", bottom - dockRect.height < gap);
+            dock.style.setProperty("--contact-dock-offset", Math.max(0, viewportHeight - gap - bottom) + "px");
+        }
+
+        function schedulePlacement() {
+            if (!frame) frame = window.requestAnimationFrame(placeDock);
+        }
+
+        backToTop.addEventListener("click", function () {
+            var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+            homeLink.focus({ preventScroll: true });
+        });
+
+        window.addEventListener("scroll", schedulePlacement, { passive: true });
+        window.addEventListener("resize", schedulePlacement);
+        schedulePlacement();
+    }
+
+    function initAdminNav() {
+        var nav = document.querySelector("[data-admin-nav]");
+        if (!nav) return;
+
+        document.addEventListener("click", function (event) {
+            if (!nav.contains(event.target)) nav.querySelector("details[open]")?.removeAttribute("open");
+        });
+        nav.addEventListener("keydown", function (event) {
+            var group = nav.querySelector("details[open]");
+            if (event.key !== "Escape" || !group) return;
+            group.removeAttribute("open");
+            group.querySelector("summary").focus();
+        });
+    }
+
+    function initAboutMediaForm() {
+        var form = document.querySelector("[data-home-about-form]");
+        if (!form) return;
+
+        var mode = form.querySelector("[data-home-about-mode]");
+        var options = form.querySelectorAll("[data-home-about-option]");
+        function update() {
+            options.forEach(function (option) {
+                option.hidden = option.dataset.homeAboutOption !== mode.value;
+            });
+        }
+        mode.addEventListener("change", update);
+        update();
+    }
+
+    function initHomeFeaturedForms() {
+        document.querySelectorAll("[data-home-featured]").forEach(function (form) {
+            var slots = form.querySelectorAll("[data-home-featured-slot]");
+            form.querySelectorAll("[data-home-featured-up]").forEach(function (button) {
+                var position = Number(button.dataset.homeFeaturedUp);
+                button.hidden = false;
+                button.addEventListener("click", function () {
+                    var current = slots[position];
+                    var previous = slots[position - 1];
+                    var value = current.value;
+                    current.value = previous.value;
+                    previous.value = value;
+                    previous.focus();
+                });
+            });
+        });
+    }
+
+    function initMapToggle() {
+        var button = document.querySelector("[data-map-toggle]");
+        if (!button) return;
+        var panel = document.getElementById(button.getAttribute("aria-controls"));
+        var embed = panel.querySelector("template");
+        button.hidden = false;
+        button.addEventListener("click", function () {
+            var isOpen = button.getAttribute("aria-expanded") === "true";
+            if (!isOpen && embed.isConnected) embed.replaceWith(embed.content.cloneNode(true));
+            panel.hidden = isOpen;
+            button.setAttribute("aria-expanded", String(!isOpen));
+            button.textContent = isOpen ? "Xem bản đồ" : "Ẩn bản đồ";
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        initMobileNav();
+        initAdminNav();
+        initAboutMediaForm();
+        initHomeFeaturedForms();
+        initQuoteSummary();
+        initErrorSummaryFocus();
+        initSubmitLock();
+        initConfirmForms();
+        initContactDock();
+        initMapToggle();
+    });
+})();

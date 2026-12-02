@@ -1,0 +1,295 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BusinessArea;
+use App\Models\MediaFile;
+use App\Models\Page;
+use App\Models\Product;
+use App\Models\Project;
+use App\Support\CataloguePresenter;
+use App\Support\ContentSection;
+use App\Support\Screen;
+use App\Support\SiteMedia;
+use App\Support\WebsitePresenter;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+class StaffContentController extends Controller
+{
+    public function __construct(private WebsitePresenter $presenter, private CataloguePresenter $catalogue) {}
+
+    public function index(Request $request, string $contentKey): View
+    {
+        $section = ContentSection::from($contentKey);
+        $status = $request->query('status');
+        abort_unless($status === null || in_array($status, Product::STATUSES, true), 404);
+        $records = $section->model()::query()->when($status, fn ($query) => $query->where('status', $status))
+            ->latest('id')->paginate(20)->withQueryString();
+
+        return Screen::render('staff.content.index', compact('section', 'status', 'records') + [
+            'canCreate' => $section !== ContentSection::Pages || ! Page::where('slug', Page::ABOUT_SLUG)->exists(),
+        ]);
+    }
+
+    public function create(string $contentKey): View
+    {
+        $section = ContentSection::from($contentKey);
+        abort_if($section === ContentSection::Pages && Page::where('slug', Page::ABOUT_SLUG)->exists(), 404);
+
+        return $this->form($section);
+    }
+
+    public function edit(int $id, string $contentKey): View
+    {
+        $section = ContentSection::from($contentKey);
+
+        return $this->form($section, $section->model()::findOrFail($id));
+    }
+
+    public function store(Request $request, string $contentKey): RedirectResponse
+    {
+        return $this->save($request, ContentSection::from($contentKey));
+    }
+
+    public function update(Request $request, int $id, string $contentKey): RedirectResponse
+    {
+        $section = ContentSection::from($contentKey);
+
+        return $this->save($request, $section, $section->model()::findOrFail($id));
+    }
+
+    public function preview(int $id, string $contentKey): View
+    {
+        $section = ContentSection::from($contentKey);
+        $record = $section->model()::findOrFail($id);
+
+        return Screen::render($record instanceof Page ? 'website.about' : 'website.article', [
+            'section' => $section->label(),
+            'article' => $this->presenter->article($record, preview: true),
+            'backUrl' => $section->route('edit', $id),
+        ]);
+    }
+
+    public function media(int $id, int $file, string $contentKey): StreamedResponse
+    {
+        $section = ContentSection::from($contentKey);
+        $record = $section->model()::findOrFail($id);
+        $media = match (true) {
+            $record instanceof Project => $record->images()->whereKey($file)->first(),
+            $section->hasCoverUpload() && (int) $record->cover_file_id === $file => $record->coverFile,
+            default => null,
+        };
+
+        return SiteMedia::image($media);
+    }
+
+    public function publish(int $id, string $contentKey): RedirectResponse
+    {
+        $section = ContentSection::from($contentKey);
+        DB::transaction(function () use ($section, $id): void {
+            $record = $section->model()::lockForUpdate()->findOrFail($id);
+            $areaIds = $record instanceof Project ? $record->areas()->pluck('business_areas.id')->all() : [];
+            $this->checkPublishable($record, $areaIds);
+            $record->update(['status' => 'published', 'published_at' => $record->published_at ?? now()]);
+        }, 3);
+
+        return redirect($section->route('edit', $id), 303)->with('status', 'Đã xuất bản.');
+    }
+
+    public function hide(int $id, string $contentKey): RedirectResponse
+    {
+        $section = ContentSection::from($contentKey);
+        $section->model()::whereKey($id)->where('status', 'published')->update(['status' => 'hidden']);
+
+        return redirect($section->route('edit', $id), 303)->with('status', 'Đã ẩn nội dung.');
+    }
+
+    private function form(ContentSection $section, ?Model $record = null): View
+    {
+        if ($record instanceof Project) {
+            $record->load(['areas', 'products', 'images']);
+        } elseif ($section->hasCoverUpload()) {
+            $record?->load('coverFile');
+        }
+
+        return Screen::render('staff.content.form', compact('section', 'record') + [
+            'publicUrl' => $record?->status === 'published' ? match ($section) {
+                ContentSection::Pages => $record->slug === Page::ABOUT_SLUG ? route('website.about') : null,
+                default => route('website.'.$section->value.'.show', $record->slug),
+            } : null,
+            'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
+            'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
+            'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],
+            'products' => $section === ContentSection::Projects ? Product::orderBy('name')->get(['id', 'name']) : [],
+        ]);
+    }
+
+    private function save(Request $request, ContentSection $section, ?Model $record = null): RedirectResponse
+    {
+        $titleField = $section->titleField();
+        $model = $section->model();
+        if ($section === ContentSection::Pages) {
+            $request->merge(['slug' => Page::ABOUT_SLUG]);
+        } elseif ($request->input('slug') === null && is_string($request->input($titleField))) {
+            $request->merge(['slug' => $record?->slug ?? rtrim(Str::limit(Str::slug($request->input($titleField)), 155, ''), '-')]);
+        }
+
+        $rules = [
+            $titleField => ['required', 'string', 'max:'.($section === ContentSection::Areas ? 150 : 180)],
+            'slug' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', Rule::unique($model, 'slug')->ignore($record?->id)],
+            'body' => ['nullable', 'string', 'max:100000'],
+        ];
+        if ($section !== ContentSection::Pages) {
+            $rules['summary'] = ['nullable', 'string', 'max:12000'];
+        }
+        if ($section->hasCoverUpload()) {
+            $rules['cover'] = [Rule::prohibitedIf($request->boolean('remove_cover')), ...SiteMedia::imageRules()];
+            $rules['remove_cover'] = ['sometimes', 'boolean'];
+        }
+        $rules += match ($section) {
+            ContentSection::Areas => ['sort_order' => ['required', 'integer', 'between:0,2147483647']],
+            ContentSection::Projects => [
+                'location' => ['nullable', 'string', 'max:160'],
+                'bani_scope' => ['nullable', 'string', 'max:12000'],
+                'area_ids' => ['nullable', 'array', 'max:30'],
+                'area_ids.*' => ['integer', 'distinct', Rule::exists(BusinessArea::class, 'id')],
+                'product_ids' => ['nullable', 'array', 'max:50'],
+                'product_ids.*' => ['integer', 'distinct', Rule::exists(Product::class, 'id')],
+                'images' => ['nullable', 'array', 'max:8'],
+                'images.*' => SiteMedia::imageRules(),
+                'cover_image_id' => ['nullable', 'integer', 'min:1'],
+                'gallery' => ['sometimes', 'array'],
+                'gallery.*' => ['array:sort_order,caption'],
+                'gallery.*.sort_order' => ['required', 'integer', 'between:0,2147483647'],
+                'gallery.*.caption' => ['nullable', 'string', 'max:255'],
+                'remove_images' => ['nullable', 'array', 'max:50'],
+                'remove_images.*' => ['integer', 'min:1', 'distinct'],
+            ],
+            default => [],
+        };
+        $data = $request->validate($rules, [
+            'cover.prohibited' => 'Chọn gỡ ảnh đại diện hoặc tải ảnh thay thế cho lần lưu này.',
+            'gallery.*.sort_order.*' => 'Thứ tự ảnh phải là số nguyên không âm.',
+            'gallery.*.caption.max' => 'Chú thích ảnh chỉ được tối đa 255 ký tự.',
+        ]);
+
+        $uploads = [];
+        try {
+            if ($section === ContentSection::Projects) {
+                foreach ($request->file('images', []) as $image) {
+                    $uploads[] = SiteMedia::store($image);
+                }
+            }
+            $cover = $section->hasCoverUpload() ? $request->file('cover') : null;
+            if ($cover) {
+                $uploads['cover'] = SiteMedia::store($cover);
+            }
+
+            [$saved, $detached] = DB::transaction(function () use ($section, $model, $record, $data, $uploads): array {
+                $current = $record ? $model::lockForUpdate()->findOrFail($record->id) : new $model;
+                if ($current->published_at && $current->slug !== $data['slug']) {
+                    throw ValidationException::withMessages(['slug' => 'Giữ nguyên đường dẫn đã xuất bản.']);
+                }
+                $current->fill(Arr::except($data, ['cover', 'remove_cover', 'images', 'gallery', 'cover_image_id', 'remove_images', 'area_ids', 'product_ids']));
+                $detached = [];
+                if ($section->hasCoverUpload() && (isset($uploads['cover']) || ($data['remove_cover'] ?? false))) {
+                    $detached[] = $current->cover_file_id;
+                    $current->cover_file_id = isset($uploads['cover']) ? MediaFile::create($uploads['cover'])->id : null;
+                }
+                if ($current->status === 'published') {
+                    $this->checkPublishable($current, $data['area_ids'] ?? []);
+                }
+                $current->save();
+
+                if ($current instanceof Project) {
+                    $current->areas()->sync($data['area_ids'] ?? []);
+                    $current->products()->sync($data['product_ids'] ?? []);
+                    $detached = $this->saveProjectImages($current, $data, $uploads);
+                }
+
+                return [$current, $detached];
+            }, 3);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete(array_column($uploads, 'storage_path'));
+            if ($exception instanceof UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['slug' => 'Đường dẫn đã được sử dụng.']);
+            }
+
+            throw $exception;
+        }
+
+        foreach (array_filter($detached) as $fileId) {
+            SiteMedia::deleteIfUnused($fileId);
+        }
+
+        return redirect($section->route('edit', $saved->id), 303)->with('status', 'Đã lưu nội dung.');
+    }
+
+    private function saveProjectImages(Project $project, array $data, array $uploads): array
+    {
+        $existingIds = $project->images()->pluck('media_files.id')->all();
+        $removeIds = array_map('intval', $data['remove_images'] ?? []);
+        $gallery = $data['gallery'] ?? [];
+        $coverId = array_key_exists('cover_image_id', $data) ? $data['cover_image_id'] : $project->cover_file_id;
+        if ($coverId !== null && ! in_array((int) $coverId, $existingIds, true)) {
+            throw ValidationException::withMessages(['cover_image_id' => 'Chọn ảnh bìa từ bộ ảnh của dự án này.']);
+        }
+        if (array_diff([...array_keys($gallery), ...$removeIds], $existingIds)) {
+            throw ValidationException::withMessages(['gallery' => 'Bộ ảnh đã thay đổi hoặc có ảnh không thuộc dự án. Tải lại trang rồi thử lại.']);
+        }
+
+        $project->images()->detach($removeIds);
+        foreach (array_diff_key($gallery, array_flip($removeIds)) as $fileId => $fields) {
+            $project->images()->updateExistingPivot($fileId, $fields);
+        }
+        if ($uploads !== []) {
+            $position = (int) $project->images()->max('project_images.sort_order');
+            foreach ($uploads as $image) {
+                $media = MediaFile::create($image);
+                $project->images()->attach($media, ['sort_order' => ++$position]);
+            }
+        }
+
+        $newCoverId = $coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null;
+        if ($newCoverId !== $project->cover_file_id) {
+            $project->cover_file_id = $newCoverId;
+            $project->save();
+        }
+
+        return $removeIds;
+    }
+
+    private function checkPublishable(Model $record, array $areaIds): void
+    {
+        $errors = [];
+        if (! $record instanceof Page && blank($record->summary)) {
+            $errors['summary'] = 'Nhập mô tả ngắn để xuất bản.';
+        }
+        if (! $record instanceof Project && blank(strip_tags($this->catalogue->cleanBody($record->body ?? '')))) {
+            $errors['body'] = 'Nhập nội dung để xuất bản.';
+        }
+        if ($record instanceof Project) {
+            if (blank($record->bani_scope)) {
+                $errors['bani_scope'] = 'Nhập hạng mục Bani Group đảm nhận.';
+            }
+            if (! BusinessArea::published()->whereKey($areaIds)->exists()) {
+                $errors['area_ids'] = 'Chọn ít nhất một lĩnh vực đã xuất bản.';
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+}

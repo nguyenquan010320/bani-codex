@@ -1,0 +1,20 @@
+{
+    "name": "banigroup",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "laravel-vite-plugin": "^3.2.1",
+        "vite": "^8.0.0"
+    },
+    "dependencies": {
+        "@fontsource-variable/playfair": "^5.3.0",
+        "@fontsource/alata": "^5.3.0",
+        "@fontsource/be-vietnam-pro": "^5.3.0",
+        "@fontsource/red-hat-mono": "^5.3.0"
+    }
+}
