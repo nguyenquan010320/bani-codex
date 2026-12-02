@@ -208,6 +208,17 @@
 
 .member-admin-row {
     align-items: center;
+    scroll-margin-top: 6rem;
+}
+
+.member-admin-order {
+    display: flex;
+    gap: .4rem;
+}
+
+.member-admin-order .btn {
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .member-admin-identity img,

@@ -21,4 +21,10 @@ class MemberCompany extends Model
     {
         return $query->where('is_visible', true);
     }
+
+    public function displayPosition(): int
+    {
+        // Unmoved and newly created companies use their original ID as their position.
+        return (int) ($this->sort_order ?? $this->id);
+    }
 }

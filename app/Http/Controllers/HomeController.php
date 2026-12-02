@@ -22,6 +22,7 @@ class HomeController extends Controller
         $review = PublicReview::enabled();
         $aboutBody = Page::published()->where('slug', Page::ABOUT_SLUG)->value('body');
         $members = MemberCompany::visible()->orderBy('id')->get()
+            ->sortBy(fn (MemberCompany $member) => $member->displayPosition())->values()
             ->map(fn (MemberCompany $member) => [
                 'name' => $member->name,
                 'url' => $member->website_url,

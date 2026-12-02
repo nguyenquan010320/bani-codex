@@ -113,6 +113,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/{member}/sua', 'edit')->whereNumber('member')->name('edit');
                 Route::post('/{member}', 'update')->whereNumber('member')->name('update');
                 Route::post('/{member}/hien-thi', 'visibility')->whereNumber('member')->name('visibility');
+                Route::post('/{member}/thu-tu', 'reorder')->whereNumber('member')->name('reorder');
                 Route::get('/{member}/logo/{file}', 'logo')->whereNumber(['member', 'file'])->name('logo');
             });
             Route::controller(StaffUserController::class)->prefix('nguoi-dung')->name('users.')->group(function (): void {

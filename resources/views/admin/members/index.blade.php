@@ -14,7 +14,8 @@
         @endif
 
         @forelse($members as $member)
-            <article class="admin-row member-admin-row">
+            @php($position = $members->firstItem() + $loop->index)
+            <article class="admin-row member-admin-row" id="member-{{ $member->id }}" tabindex="-1">
                 <div class="member-admin-identity">
                     @if($member->logo_file_id)
                         <img src="{{ route('staff.members.logo', ['member' => $member, 'file' => $member->logo_file_id]) }}"
@@ -29,6 +30,15 @@
                     </div>
                 </div>
                 <div class="row-wrap">
+                    @if($canReorder)
+                        <form class="member-admin-order" method="POST" action="{{ route('staff.members.reorder', $member) }}">
+                            @csrf
+                            <button type="submit" name="direction" value="up" class="btn btn--outline btn--sm"
+                                aria-label="Lên một vị trí cho {{ $member->name }}" @disabled($position === 1)>Lên</button>
+                            <button type="submit" name="direction" value="down" class="btn btn--outline btn--sm"
+                                aria-label="Xuống một vị trí cho {{ $member->name }}" @disabled($position === $members->total())>Xuống</button>
+                        </form>
+                    @endif
                     <a class="btn btn--outline btn--sm" href="{{ route('staff.members.edit', $member) }}" aria-label="Sửa {{ $member->name }}">Sửa</a>
                     <form method="POST" action="{{ route('staff.members.visibility', $member) }}">
                         @csrf

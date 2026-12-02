@@ -10,17 +10,25 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class StaffMemberCompanyController extends Controller
 {
+    private const PER_PAGE = 20;
+
     public function index(): View
     {
+        $canReorder = Schema::hasColumn('member_companies', 'sort_order');
+
         return Screen::render('staff.members.index', [
-            'members' => MemberCompany::query()->orderBy('id')->paginate(20),
+            'members' => MemberCompany::query()->when($canReorder, fn ($query) => $query->orderByRaw('COALESCE(sort_order, id)'))
+                ->orderBy('id')->paginate(self::PER_PAGE),
+            'canReorder' => $canReorder,
             'activeAdminNav' => 'members',
         ]);
     }
@@ -52,6 +60,40 @@ class StaffMemberCompanyController extends Controller
 
         return redirect()->route('staff.members.index', status: 303)
             ->with('status', $member->is_visible ? 'Đã bật hiển thị thành viên.' : 'Đã ẩn thành viên.');
+    }
+
+    public function reorder(Request $request, MemberCompany $member): RedirectResponse
+    {
+        $data = $request->validate(['direction' => ['required', Rule::in(['up', 'down'])]]);
+        abort_unless(Schema::hasColumn('member_companies', 'sort_order'), 503);
+        $step = $data['direction'] === 'up' ? -1 : 1;
+
+        [$position, $moved] = DB::transaction(function () use ($member, $step): array {
+            $members = MemberCompany::query()->orderBy('id')->lockForUpdate()->get(['id', 'sort_order'])
+                ->sortBy(fn (MemberCompany $entry) => $entry->displayPosition())->values();
+            $position = $members->search(fn (MemberCompany $entry) => $entry->is($member));
+            abort_if($position === false, 404);
+            $destination = $position + $step;
+            $neighbor = $members->get($destination);
+            if (! $neighbor) {
+                return [$position, false];
+            }
+
+            $current = $members[$position];
+            $original = $current->displayPosition();
+            $current->sort_order = $neighbor->displayPosition();
+            $neighbor->sort_order = $original;
+            $current->save();
+            $neighbor->save();
+
+            return [$destination, true];
+        }, 3);
+
+        $page = intdiv($position, self::PER_PAGE) + 1;
+
+        return redirect()->route('staff.members.index', $page > 1 ? ['page' => $page] : [], 303)
+            ->withFragment('member-'.$member->id)
+            ->with('status', $moved ? 'Đã cập nhật thứ tự công ty thành viên.' : 'Thành viên đã ở đầu hoặc cuối danh sách.');
     }
 
     public function logo(MemberCompany $member, int $file): StreamedResponse
