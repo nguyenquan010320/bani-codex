@@ -57,7 +57,9 @@ class SiteProfile
         $hotlines = [];
         foreach ([$values['public_phone'], $values['second_phone']] as $position => $number) {
             if ($normalized = self::normalizePhone($number)) {
-                $hotlines[$normalized] ??= ['title' => 'Hotline '.($position + 1), 'label' => $number, 'url' => 'tel:'.$normalized];
+                $hotlines[$normalized] ??= [
+                    'position' => $position + 1, 'title' => 'Hotline '.($position + 1), 'label' => $number, 'url' => 'tel:'.$normalized,
+                ];
             }
         }
 
@@ -89,6 +91,11 @@ class SiteProfile
         return self::contactValuesFor($this->settings);
     }
 
+    public function footerCopy(): array
+    {
+        return WebsiteCopy::footer($this->settings?->contact_overrides ?? []);
+    }
+
     public function clearedContactFields(): array
     {
         return array_keys(array_filter($this->settings?->contact_overrides ?? [], fn ($value) => $value === null));
@@ -113,7 +120,7 @@ class SiteProfile
         ];
 
         // An absent key inherits the installed setting. A saved null disables it.
-        return array_replace($defaults, $settings?->contact_overrides ?? []);
+        return array_replace($defaults, array_intersect_key($settings?->contact_overrides ?? [], $defaults));
     }
 
     public function notificationRecipient(): ?string

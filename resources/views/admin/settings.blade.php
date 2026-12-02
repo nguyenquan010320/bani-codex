@@ -9,6 +9,7 @@
             <a href="#thong-tin-doanh-nghiep">Thông tin doanh nghiệp</a>
             <a href="#lien-he-cong-khai">Liên hệ công khai</a>
             <a href="#ban-do-va-mang-xa-hoi">Bản đồ và mạng xã hội</a>
+            <a href="#chu-chan-trang">Slogan và nhãn chân trang</a>
             <a href="#thong-bao-noi-bo">Thông báo nội bộ</a>
             <a href="{{ route('inquiries.contact') }}" target="_blank" rel="noopener">Xem Liên hệ trên website</a>
         </nav>
@@ -18,7 +19,7 @@
         @endunless
         <form action="{{ route('staff.settings.update', $settingsGroup ? ['nhom' => $settingsGroup] : []) }}" method="POST" enctype="multipart/form-data" class="card editor-form settings-form" novalidate>
             @csrf
-            <p>Xóa nội dung của một trường tùy chọn rồi lưu để gỡ giá trị đang dùng, kể cả giá trị mặc định.</p>
+            <p>Xóa nội dung của một trường liên hệ tùy chọn rồi lưu để gỡ giá trị đang dùng, kể cả giá trị mặc định.</p>
 
             <fieldset id="thong-tin-doanh-nghiep" class="form-fieldset">
                 <legend class="form-legend">Thông tin doanh nghiệp</legend>
@@ -77,6 +78,14 @@
                     @include('admin.settings-field', ['field' => 'second_phone', 'label' => 'Hotline 2', 'type' => 'tel', 'max' => 32])
                 </div>
                 @include('admin.settings-field', ['field' => 'public_email', 'label' => 'Email công khai', 'type' => 'email', 'max' => 254])
+            </fieldset>
+
+            <fieldset id="chu-chan-trang" class="form-fieldset">
+                <legend class="form-legend">Slogan và nhãn chân trang</legend>
+                <p class="form-hint">Để trống ô muốn dùng mặc định rồi lưu. Số điện thoại, địa chỉ email và đích liên kết lấy từ cấu hình dùng chung.</p>
+                <div class="settings-form__grid">
+                    @include('admin.copy-fields', ['fields' => $footerCopy])
+                </div>
             </fieldset>
 
             <fieldset id="thong-bao-noi-bo" class="form-fieldset">

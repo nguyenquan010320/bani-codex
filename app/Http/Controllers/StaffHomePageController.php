@@ -8,6 +8,8 @@ use App\Models\MemberCompany;
 use App\Support\HomeFeaturedSection;
 use App\Support\Screen;
 use App\Support\SiteMedia;
+use App\Support\SiteProfile;
+use App\Support\WebsiteCopy;
 use App\Support\YouTubeVideo;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +25,7 @@ use Throwable;
 
 class StaffHomePageController extends Controller
 {
-    public function edit(Request $request): View
+    public function edit(Request $request, SiteProfile $profile): View
     {
         $homeSettings = HomePageSetting::current()?->load(['bannerImage', 'aboutImage']);
         $featured = [];
@@ -36,6 +38,7 @@ class StaffHomePageController extends Controller
 
         return Screen::render('staff.website.home', [
             'homeSettings' => $homeSettings,
+            'copy' => $homeSettings?->supportsCopy() ? WebsiteCopy::home($profile->brand()['name'], $homeSettings) : [],
             'featured' => $featured,
             'membersPublic' => $request->user()->hasRole('admin') && MemberCompany::visible()->exists(),
         ]);
@@ -69,9 +72,25 @@ class StaffHomePageController extends Controller
             ->with('homepage_featured_saved', $section->value);
     }
 
-    public function banner(Request $request): RedirectResponse
+    public function copy(Request $request, string $block, SiteProfile $profile): RedirectResponse
     {
-        abort_unless(HomePageSetting::current(), 503);
+        $settings = HomePageSetting::current();
+        abort_unless($settings?->supportsCopy(), 503);
+        $fields = WebsiteCopy::home($profile->brand()['name'], $settings)[$block];
+        $data = $request->validate(WebsiteCopy::rules($fields), [], array_map(fn ($field) => $field['label'], $fields));
+
+        return $this->save($request, $block, null, function (HomePageSetting $settings) use ($fields, $data): ?int {
+            $this->updateCopy($settings, $fields, $data);
+
+            return null;
+        });
+    }
+
+    public function banner(Request $request, SiteProfile $profile): RedirectResponse
+    {
+        $settings = HomePageSetting::current();
+        abort_unless($settings, 503);
+        $fields = $settings->supportsCopy() ? WebsiteCopy::home($profile->brand()['name'], $settings)['banner'] : [];
         $remove = $request->boolean('remove_banner_image');
         $data = $request->validate([
             'banner_title' => ['nullable', 'string', 'max:120'],
@@ -79,18 +98,21 @@ class StaffHomePageController extends Controller
             'banner_image' => [Rule::prohibitedIf($remove), ...SiteMedia::imageRules()],
             'banner_image_alt' => ['nullable', 'string', 'max:255'],
             'remove_banner_image' => ['sometimes', 'boolean'],
-        ], [
+        ] + WebsiteCopy::rules($fields), [
             'banner_title.max' => 'Tiêu đề banner dài tối đa 120 ký tự.',
             'banner_description.max' => 'Mô tả banner dài tối đa 500 ký tự.',
             'banner_image.prohibited' => 'Chọn thay ảnh hoặc gỡ ảnh trong mỗi lần lưu.',
             'banner_image_alt.max' => 'Mô tả ảnh dài tối đa 255 ký tự.',
-        ] + $this->imageMessages('banner_image'));
+        ] + $this->imageMessages('banner_image'), array_map(fn ($field) => $field['label'], $fields));
 
         return $this->save($request, 'banner', $request->file('banner_image'),
-            function (HomePageSetting $settings, ?int $imageId) use ($data, $remove): ?int {
+            function (HomePageSetting $settings, ?int $imageId) use ($data, $remove, $fields): ?int {
                 $oldImage = $settings->banner_image_id;
-                $settings->banner_title = $data['banner_title'] ?? null;
-                $settings->banner_description = $data['banner_description'] ?? null;
+                $title = $data['banner_title'] ?? null;
+                $description = $data['banner_description'] ?? null;
+                $settings->banner_title = $title === HomePageSetting::BANNER_TITLE ? null : $title;
+                $settings->banner_description = $description === HomePageSetting::BANNER_DEFAULT_DESCRIPTION ? null : $description;
+                $this->updateCopy($settings, $fields, $data);
                 $settings->banner_image_id = $remove ? null : ($imageId ?? $oldImage);
                 $settings->banner_image_alt = $settings->banner_image_id
                     ? ($data['banner_image_alt'] ?? null) : null;
@@ -99,9 +121,11 @@ class StaffHomePageController extends Controller
             });
     }
 
-    public function about(Request $request): RedirectResponse
+    public function about(Request $request, SiteProfile $profile): RedirectResponse
     {
-        abort_unless(HomePageSetting::current(), 503);
+        $settings = HomePageSetting::current();
+        abort_unless($settings, 503);
+        $fields = $settings->supportsCopy() ? WebsiteCopy::home($profile->brand()['name'], $settings)['gioi-thieu'] : [];
         $data = $request->validate([
             'about_mode' => ['required', Rule::in(['logo', 'image', 'youtube'])],
             'about_image' => ['exclude_unless:about_mode,image', ...SiteMedia::imageRules()],
@@ -111,17 +135,18 @@ class StaffHomePageController extends Controller
                     $fail('Nhập đường dẫn tới một video YouTube hợp lệ qua HTTPS.');
                 }
             }],
-        ], [
+        ] + WebsiteCopy::rules($fields), [
             'about_mode.*' => 'Chọn logo, ảnh tải lên hoặc video YouTube.',
             'about_video_url.required' => 'Nhập đường dẫn video YouTube.',
             'about_video_url.max' => 'Đường dẫn video dài tối đa 2048 ký tự.',
             'about_image_alt.max' => 'Mô tả ảnh dài tối đa 255 ký tự.',
-        ] + $this->imageMessages('about_image'));
+        ] + $this->imageMessages('about_image'), array_map(fn ($field) => $field['label'], $fields));
 
         $upload = $data['about_image'] ?? null;
 
         return $this->save($request, 've-chung-toi', $upload,
-            function (HomePageSetting $settings, ?int $imageId) use ($data): ?int {
+            function (HomePageSetting $settings, ?int $imageId) use ($data, $fields): ?int {
+                $this->updateCopy($settings, $fields, $data);
                 $settings->about_mode = $data['about_mode'];
                 if ($settings->about_mode === 'youtube') {
                     $settings->about_video_id = YouTubeVideo::id($data['about_video_url']);
@@ -139,6 +164,13 @@ class StaffHomePageController extends Controller
 
                 return $imageId !== null ? $oldImage : null;
             });
+    }
+
+    private function updateCopy(HomePageSetting $settings, array $fields, array $data): void
+    {
+        if (array_intersect_key($data, $fields) !== []) {
+            $settings->copy_overrides = WebsiteCopy::merge($fields, $settings->copy_overrides ?? [], $data) ?: null;
+        }
     }
 
     public function image(string $block, int $file): StreamedResponse

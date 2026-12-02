@@ -8,6 +8,7 @@ use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\SiteProfile;
 use App\Support\StaffNavigation;
+use App\Support\WebsiteCopy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -26,6 +27,7 @@ class StaffSettingsController extends Controller
         return Screen::render('staff.settings', [
             'values' => $profile->editableContact(),
             'clearedFields' => $profile->clearedContactFields(),
+            'footerCopy' => $profile->footerCopy(),
             'canSave' => Schema::hasColumn('site_settings', 'contact_overrides'),
             'settingsGroup' => StaffNavigation::settingsGroup($request),
         ]);
@@ -76,11 +78,12 @@ class StaffSettingsController extends Controller
                 }
             }];
         }
-        $data = $request->validate($rules);
+        $footer = WebsiteCopy::footer();
+        $data = $request->validate($rules + WebsiteCopy::rules($footer), [], array_map(fn ($field) => $field['label'], $footer));
 
         $attributes = null;
         try {
-            DB::transaction(function () use ($data, $request, &$attributes): void {
+            DB::transaction(function () use ($data, $footer, $request, &$attributes): void {
                 $settings = SiteSetting::query()->lockForUpdate()->find(1) ?? new SiteSetting(['id' => 1]);
                 $before = SiteProfile::contactValuesFor($settings);
                 $overrides = Arr::only($data, array_keys($before));
@@ -98,7 +101,8 @@ class StaffSettingsController extends Controller
                 }
 
                 $settings->brand_name = $data['brand_name'];
-                $settings->contact_overrides = array_replace($settings->contact_overrides ?? [], $overrides);
+                $existing = array_replace($settings->contact_overrides ?? [], $overrides);
+                $settings->contact_overrides = WebsiteCopy::merge($footer, $existing, $data);
                 $settings->save();
             });
         } catch (Throwable $exception) {

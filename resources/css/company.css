@@ -105,13 +105,21 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    max-width: 100%;
     color: white;
     text-decoration: none;
 }
 
 .company-footer__brand .home-logo {
+    flex-shrink: 0;
     width: 104px;
     height: 64px;
+}
+
+.company-footer__brand .brand-slogan {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .company-footer__link {

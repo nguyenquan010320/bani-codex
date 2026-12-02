@@ -59,6 +59,8 @@ npx playwright show-report storage/framework/testing/browser-report
 
 Để kiểm tra thứ tự Sản phẩm, Dự án và Tin tức nổi bật, dùng `npx playwright test homepage-featured.spec.js`. Fixture tạo bản nháp thử, bài kiểm thử xuất bản các bản ghi đó rồi thử ẩn và bỏ chọn. Dùng schema thử mới khi chạy lại trên MySQL.
 
+Dùng `npx playwright test website-copy.spec.js` để kiểm tra chỉnh chữ trên trang chủ và chân trang, các đích liên kết, chữ dài và khôi phục mặc định.
+
 Mặc định fixture dùng SQLite tạm. Để dùng MySQL, chuẩn bị một schema riêng có tên theo mẫu `banigroup_*browser_test` và tài khoản chỉ có quyền trên schema đó. Fixture chạy migration thông thường rồi nạp dữ liệu kiểm thử.
 
 ```powershell

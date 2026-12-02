@@ -64,14 +64,14 @@ test('Editor chỉnh banner, kiểm tra mặc định, tải lại, thay ảnh v
         await page.goto(adminPath);
         const banner = page.locator('#sua-banner');
         await expect(banner.getByText('Đang dùng tiêu đề mặc định.')).toBeVisible();
-        await banner.getByLabel('Tiêu đề banner').fill(bannerTitle);
+        await banner.getByLabel('Tiêu đề banner', { exact: true }).fill(bannerTitle);
         await banner.getByLabel('Mô tả banner', { exact: true }).fill('Giải pháp vật liệu cho công trình. Nội dung kiểm thử.');
         await banner.getByLabel('Tải ảnh banner', { exact: true }).setInputFiles(imagePath('stitch-aac-closeup.jpg'));
         await banner.getByLabel('Mô tả ảnh banner').fill('Bề mặt gạch bê tông khí chưng áp');
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByRole('status')).toHaveText('Đã lưu banner.');
         await page.reload();
-        await expect(banner.getByLabel('Tiêu đề banner')).toHaveValue(bannerTitle);
+        await expect(banner.getByLabel('Tiêu đề banner', { exact: true })).toHaveValue(bannerTitle);
         await expect(banner.getByText('stitch-aac-closeup.jpg', { exact: true })).toBeVisible();
         await guest.reload();
         await expect(hero.getByRole('heading')).toHaveText(bannerTitle);
@@ -88,18 +88,18 @@ test('Editor chỉnh banner, kiểm tra mặc định, tải lại, thay ảnh v
             expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
         }
 
-        await banner.getByLabel('Tiêu đề banner').fill('Bản thử chưa được lưu');
+        await banner.getByLabel('Tiêu đề banner', { exact: true }).fill('Bản thử chưa được lưu');
         await banner.getByLabel('Tải ảnh banner thay thế').setInputFiles({
             name: 'khong-phai-anh.txt', mimeType: 'text/plain', buffer: Buffer.from('fixture'),
         });
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByText('Chọn ảnh JPG, PNG hoặc WebP.')).toBeVisible();
-        await expect(banner.getByLabel('Tiêu đề banner')).toHaveValue('Bản thử chưa được lưu');
+        await expect(banner.getByLabel('Tiêu đề banner', { exact: true })).toHaveValue('Bản thử chưa được lưu');
         await guest.reload();
         await expect(hero.getByRole('heading')).toHaveText(bannerTitle);
         await expect(image).toHaveAttribute('src', src);
 
-        await banner.getByLabel('Tiêu đề banner').fill(bannerTitle);
+        await banner.getByLabel('Tiêu đề banner', { exact: true }).fill(bannerTitle);
         await banner.getByLabel('Tải ảnh banner thay thế').setInputFiles(imagePath('stitch-aac-installation.jpg'));
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByRole('status')).toBeVisible();
@@ -108,7 +108,7 @@ test('Editor chỉnh banner, kiểm tra mặc định, tải lại, thay ảnh v
         expect((await guest.request.get(src)).status()).toBe(404);
 
         await banner.getByLabel('Gỡ ảnh đã tải và trở về ảnh mặc định').check();
-        await banner.getByLabel('Tiêu đề banner').clear();
+        await banner.getByLabel('Tiêu đề banner', { exact: true }).clear();
         await banner.getByLabel('Mô tả banner', { exact: true }).clear();
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByRole('status')).toBeVisible();

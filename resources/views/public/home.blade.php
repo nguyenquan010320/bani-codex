@@ -15,7 +15,7 @@
 <section class="home-hero" aria-labelledby="home-title">
     <div class="container home-hero__grid">
         <div class="home-hero__copy">
-            <p class="home-badge home-hero__badge"><span class="home-desktop-text">Lĩnh vực chủ đạo</span><span class="home-mobile-text">Chủ đạo</span> · {{ $siteBrand['name'] }}</p>
+            <p class="home-badge home-hero__badge">@include('public.partials.responsive-copy', ['text' => $copy['banner_badge']]) · {{ $siteBrand['name'] }}</p>
             <h1 id="home-title">{{ $homeSettings?->banner_title ?? \App\Models\HomePageSetting::BANNER_TITLE }}</h1>
             @if($homeSettings?->banner_description !== null)
                 <p class="home-hero__lead">{{ $homeSettings->banner_description }}</p>
@@ -23,8 +23,8 @@
                 <p class="home-hero__lead">{{ \App\Models\HomePageSetting::BANNER_DESCRIPTION }}<span class="home-desktop-text">{{ \App\Models\HomePageSetting::BANNER_DESKTOP_SUFFIX }}</span>.</p>
             @endif
             <div class="home-actions">
-                <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
-                <a class="home-arrow" href="#san-pham">Xem sản phẩm <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
+                <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">{{ $copy['banner_quote_label']['value'] }}</a>
+                <a class="home-arrow" href="#san-pham"><span>{{ $copy['banner_products_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
             </div>
         </div>
         @if($materialPhoto)
@@ -41,18 +41,18 @@
     <div class="container home-about__grid">
         <div class="home-about__copy">
             <header class="home-heading">
-                <p class="home-kicker">Về chúng tôi</p>
-                <h2 id="home-about-title">Bani Group</h2>
+                <p class="home-kicker">{{ $copy['about_kicker']['value'] }}</p>
+                <h2 id="home-about-title">{{ $copy['about_heading']['value'] }}</h2>
             </header>
             <p class="home-about__summary">{{ $aboutSummary }}</p>
-            <a class="btn btn--gold" href="{{ $navUrls['about'] }}">Xem thêm</a>
+            <a class="btn btn--gold" href="{{ $navUrls['about'] }}">{{ $copy['about_more_label']['value'] }}</a>
         </div>
         @if($aboutVideoId)
             <div class="home-card home-about__brand home-about__brand--video">
                 <iframe src="{{ \App\Support\YouTubeVideo::embed($aboutVideoId) }}" title="Video giới thiệu {{ $siteBrand['name'] }}"
                     width="640" height="360" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
                     allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-                <a href="{{ \App\Support\YouTubeVideo::watch($aboutVideoId) }}" target="_blank" rel="noopener">Mở trên YouTube</a>
+                <a href="{{ \App\Support\YouTubeVideo::watch($aboutVideoId) }}" target="_blank" rel="noopener">{{ $copy['about_youtube_label']['value'] }}</a>
             </div>
         @elseif($aboutImageUrl)
             <div class="home-card home-about__brand home-about__brand--photo">
@@ -69,10 +69,8 @@
 <section class="home-section" id="san-pham" aria-labelledby="home-products-title">
     <div class="container">
         <header class="home-heading">
-            <p class="home-kicker">Danh mục vật liệu<span class="home-desktop-text"> chủ đạo</span></p>
-            <h2 id="home-products-title">
-                Sản phẩm bê tông khí<span class="home-desktop-text"> chưng áp</span>
-            </h2>
+            <p class="home-kicker">@include('public.partials.responsive-copy', ['text' => $copy['products_kicker']])</p>
+            <h2 id="home-products-title">@include('public.partials.responsive-copy', ['text' => $copy['products_heading']])</h2>
         </header>
         <div class="home-grid home-grid--products">
             @forelse($products as $product)
@@ -92,8 +90,8 @@
                         @if($product['summary'])<p>{{ $product['summary'] }}</p>@endif
                     </div>
                     <div class="home-item__links">
-                        <a class="home-arrow" href="{{ $product['url'] }}">Xem chi tiết <span class="home-icon" aria-hidden="true">arrow_forward</span><span class="sr-only"> {{ $product['name'] }}</span></a>
-                        <a class="home-item__quote" href="{{ $product['quoteUrl'] }}">Nhận báo giá<span class="sr-only"> {{ $product['name'] }}</span></a>
+                        <a class="home-arrow" href="{{ $product['url'] }}"><span>{{ $copy['products_detail_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span><span class="sr-only"> {{ $product['name'] }}</span></a>
+                        <a class="home-item__quote" href="{{ $product['quoteUrl'] }}">{{ $copy['products_quote_label']['value'] }}<span class="sr-only"> {{ $product['name'] }}</span></a>
                     </div>
                 </article>
             @empty
@@ -106,8 +104,8 @@
 <section class="home-section home-section--tint" id="linh-vuc" aria-labelledby="home-areas-title">
     <div class="container">
         <header class="home-heading">
-            <p class="home-kicker">Lĩnh vực hoạt động</p>
-            <h2 id="home-areas-title">Hệ sinh thái {{ $siteBrand['name'] }}</h2>
+            <p class="home-kicker">{{ $copy['areas_kicker']['value'] }}</p>
+            <h2 id="home-areas-title">{{ $copy['areas_heading']['value'] }}</h2>
         </header>
         @if($primaryArea)
             <article class="home-card home-primary-area">
@@ -120,10 +118,10 @@
                     <div class="home-media home-item__placeholder">Chưa có ảnh lĩnh vực</div>
                 @endif
                 <div class="home-primary-area__body">
-                    <p class="home-badge"><span class="home-desktop-text">Lĩnh vực kinh doanh chủ đạo</span><span class="home-mobile-text">Chủ đạo</span></p>
-                    <h3><a href="{{ $primaryArea['url'] }}">Cung cấp Bê tông khí<span class="home-desktop-text"> chưng áp</span> ALC &amp; AA</a></h3>
+                    <p class="home-badge">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_badge']])</p>
+                    <h3><a href="{{ $primaryArea['url'] }}">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_heading']])</a></h3>
                     @if($primaryArea['summary'])<p>{{ $primaryArea['summary'] }}</p>@endif
-                    <a class="home-arrow home-desktop-text" href="{{ $navUrls['catalogue'] }}">Khám phá danh mục vật liệu <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
+                    <a class="home-arrow home-desktop-text" href="{{ $navUrls['catalogue'] }}"><span>{{ $copy['areas_catalogue_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
                 </div>
             </article>
         @endif
@@ -149,8 +147,8 @@
 <section class="home-section" id="du-an" aria-labelledby="home-projects-title">
     <div class="container">
         <header class="home-heading">
-            <p class="home-kicker">Hồ sơ công trình</p>
-            <h2 id="home-projects-title">Dự án <span class="home-desktop-text">tiêu biểu </span>theo lĩnh vực</h2>
+            <p class="home-kicker">{{ $copy['projects_kicker']['value'] }}</p>
+            <h2 id="home-projects-title">@include('public.partials.responsive-copy', ['text' => $copy['projects_heading']])</h2>
         </header>
         @if($projects->isNotEmpty())
             <div class="home-grid">
@@ -180,7 +178,7 @@
         @else
             <div class="home-card home-empty">
                 <p>Chưa có dự án được công bố.</p>
-                <a class="home-arrow" href="{{ $navUrls['projects'] }}">Xem trang dự án <span aria-hidden="true">→</span></a>
+                <a class="home-arrow" href="{{ $navUrls['projects'] }}"><span>{{ $copy['projects_empty_label']['value'] }}</span> <span aria-hidden="true">→</span></a>
             </div>
         @endif
     </div>
@@ -189,8 +187,8 @@
 <section class="home-section home-section--tint home-desktop-text" id="tin-tuc" aria-labelledby="home-news-title">
     <div class="container">
         <header class="home-heading">
-            <p class="home-kicker">Cập nhật chuyên ngành</p>
-            <h2 id="home-news-title">Tin tức &amp; Tài liệu kỹ thuật</h2>
+            <p class="home-kicker">{{ $copy['news_kicker']['value'] }}</p>
+            <h2 id="home-news-title">{{ $copy['news_heading']['value'] }}</h2>
         </header>
         @if($posts->isNotEmpty())
             <div class="home-grid">
@@ -203,7 +201,7 @@
                         @if(!empty($post['isIllustration']))<span class="home-news-card__note">Bài viết minh họa</span>@endif
                         @if(!empty($post['summary']))<p>{{ $post['summary'] }}</p>@endif
                         @empty($post['isIllustration'])
-                            <a class="home-arrow" href="{{ $post['url'] }}">Đọc bài viết<span class="sr-only"> {{ $post['title'] }}</span></a>
+                            <a class="home-arrow" href="{{ $post['url'] }}">{{ $copy['news_article_label']['value'] }}<span class="sr-only"> {{ $post['title'] }}</span></a>
                         @endempty
                     </article>
                 @endforeach
@@ -211,7 +209,7 @@
         @else
             <div class="home-card home-empty">
                 <p>Chưa có bài viết được công bố.</p>
-                <a class="home-arrow" href="{{ $navUrls['posts'] }}">Xem trang tin tức <span aria-hidden="true">→</span></a>
+                <a class="home-arrow" href="{{ $navUrls['posts'] }}"><span>{{ $copy['news_empty_label']['value'] }}</span> <span aria-hidden="true">→</span></a>
             </div>
         @endif
     </div>
@@ -220,14 +218,14 @@
 <section class="home-section" id="lien-he" aria-labelledby="home-contact-title">
     <div class="container home-contact">
         <div>
-            <p class="home-kicker home-desktop-text">Liên hệ {{ $siteBrand['name'] }}</p>
-            <h2 id="home-contact-title"><span class="home-desktop-text">Cần tư vấn quy cách ALC/AA cho công trình?</span><span class="home-mobile-text">Liên hệ tư vấn báo giá</span></h2>
-            <p><span class="home-desktop-text">Gửi yêu cầu trực tuyến để bộ phận kinh doanh và kỹ thuật của {{ $siteBrand['name'] }} phản hồi thông tin sản phẩm phù hợp.</span><span class="home-mobile-text">Gửi yêu cầu trực tuyến để nhận thông tin sản phẩm ALC &amp; AA.</span></p>
+            <p class="home-kicker home-desktop-text">{{ $copy['contact_kicker']['value'] }}</p>
+            <h2 id="home-contact-title">@include('public.partials.responsive-copy', ['text' => $copy['contact_heading']])</h2>
+            <p>@include('public.partials.responsive-copy', ['text' => $copy['contact_lead']])</p>
             @if($contactInfo['email'])
                 <p>Email <a href="mailto:{{ $contactInfo['email'] }}">{{ $contactInfo['email'] }}</a></p>
             @endif
         </div>
-        <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
+        <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">{{ $copy['contact_quote_label']['value'] }}</a>
     </div>
 </section>
 @if($members)

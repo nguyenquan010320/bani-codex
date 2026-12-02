@@ -6,6 +6,10 @@
         <p class="alert alert--success admin-home-editor__save" role="status">Đã lưu khối Về chúng tôi.</p>
     @endif
     <div class="admin-home-editor__fields">
+        @isset($copy['gioi-thieu'])
+            <p class="form-hint">Để trống ô muốn dùng mặc định rồi lưu. Đoạn tóm tắt lấy từ bài Giới thiệu.</p>
+            @include('admin.copy-fields', ['fields' => $copy['gioi-thieu']])
+        @endisset
         <label class="form-label" for="home-about-mode">Hiển thị bên phải</label>
         <select id="home-about-mode" class="form-select" name="about_mode" data-home-about-mode
             @error('about_mode') aria-invalid="true" aria-describedby="home-about-mode-error" @enderror>

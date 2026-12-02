@@ -1,7 +1,7 @@
 <section id="cong-ty-thanh-vien" class="member-strip" aria-labelledby="members-heading">
     <div class="container">
         <div class="member-strip__heading">
-            <h2 id="members-heading">Công ty thành viên</h2>
+            <h2 id="members-heading">{{ $copy['members_heading']['value'] }}</h2>
             @if($membersAreIllustrative)<p class="home-badge">Bố cục minh họa</p>@endif
         </div>
         <ul class="member-strip__list">

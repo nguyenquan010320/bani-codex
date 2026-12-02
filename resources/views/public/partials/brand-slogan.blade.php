@@ -1,5 +1,5 @@
 <span class="brand-slogan" id="{{ $sloganId }}">
-    @foreach($siteBrand['slogan'] as $line)
+    @foreach($sloganLines ?? $siteBrand['slogan'] as $line)
         <span>{{ $line }}</span>
     @endforeach
 </span>

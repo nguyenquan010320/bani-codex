@@ -446,6 +446,13 @@
     text-wrap: balance;
 }
 
+.homepage :is(h2, h3, .home-kicker, .home-badge, .home-arrow, .home-item__quote, .home-cta, .home-about .btn, .home-about__brand--video a) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.homepage .home-arrow > span:not(.home-icon) { min-width: 0; }
+
 .home-about__grid {
     display: grid;
     align-items: center;
@@ -736,7 +743,9 @@
 .home-contact > div {
     display: grid;
     gap: 8px;
+    min-width: 0;
     max-width: 672px;
+    overflow-wrap: anywhere;
 }
 
 .home-contact p {

@@ -14,9 +14,16 @@ class HomePageSetting extends Model
 
     public const BANNER_DESKTOP_SUFFIX = ' trên toàn quốc';
 
+    public const BANNER_DEFAULT_DESCRIPTION = self::BANNER_DESCRIPTION.self::BANNER_DESKTOP_SUFFIX.'.';
+
     public $incrementing = false;
 
-    protected $casts = ['featured_items' => 'array'];
+    protected $casts = ['featured_items' => 'array', 'copy_overrides' => 'array'];
+
+    public function supportsCopy(): bool
+    {
+        return array_key_exists('copy_overrides', $this->attributes);
+    }
 
     public function supportsFeaturedItems(): bool
     {

@@ -2,6 +2,7 @@
     $profile ??= app(\App\Support\SiteProfile::class);
     $siteBrand ??= $profile->brand();
     $contactInfo ??= $profile->contact();
+    $footerCopy ??= $profile->footerCopy();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
     $loadingLogo = $siteBrand['logoUrl'] ?? asset('brand/bani-group.jpg');

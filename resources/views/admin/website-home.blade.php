@@ -11,7 +11,7 @@
             'publicUrl' => route('home'),
             'source' => 'Cập nhật tiêu đề, mô tả và ảnh hiển thị ở đầu trang.',
             'form' => 'banner',
-            'pending' => 'Nhãn hai nút và bố cục của banner chưa có trường chỉnh sửa.',
+            'pending' => 'Bố cục của banner được quản lý trong mã nguồn.',
             'links' => ['Ảnh bìa sản phẩm' => $website['products']['url']],
         ],
         [
@@ -27,13 +27,15 @@
             'anchor' => 'san-pham',
             'source' => 'Chọn tối đa ba sản phẩm đã công bố thuộc nhóm đang hiển thị.',
             'featuredKey' => 'san-pham',
+            'copyKey' => 'san-pham',
             'links' => ['Sản phẩm' => $website['products']['url']],
         ],
         [
             'title' => 'Hệ sinh thái Bani Group',
             'anchor' => 'linh-vuc',
             'source' => 'Tự lấy các lĩnh vực đã công bố. Bê tông khí chưng áp được đặt ở vị trí chủ đạo.',
-            'pending' => 'Tiêu đề khối, tên hiển thị của thẻ chủ đạo và biểu tượng chưa có trường chỉnh sửa.',
+            'pending' => 'Biểu tượng các lĩnh vực được quản lý trong mã nguồn.',
+            'copyKey' => 'linh-vuc',
             'links' => ['Lĩnh vực' => $website['areas']['url']],
         ],
         [
@@ -41,6 +43,7 @@
             'anchor' => 'du-an',
             'source' => 'Chọn tối đa ba dự án đã công bố có lĩnh vực đang hiển thị.',
             'featuredKey' => 'du-an',
+            'copyKey' => 'du-an',
             'links' => ['Dự án' => $website['projects']['url']],
         ],
         [
@@ -48,6 +51,7 @@
             'publicUrl' => $website['posts']['public'],
             'source' => 'Chọn tối đa ba bài đã công bố cho khối Tin tức trên trang chủ desktop.',
             'featuredKey' => 'tin-tuc',
+            'copyKey' => 'tin-tuc',
             'desktopAnchor' => 'tin-tuc',
             'links' => ['Tin tức' => $website['posts']['url']],
         ],
@@ -55,7 +59,7 @@
             'title' => 'Liên hệ tư vấn báo giá',
             'anchor' => 'lien-he',
             'source' => 'Email lấy từ Liên hệ công khai. Nút Nhận báo giá mở trang Liên hệ.',
-            'pending' => 'Tiêu đề, lời mời tư vấn và nhãn nút chưa có trường chỉnh sửa.',
+            'copyKey' => 'lien-he',
             'links' => $settings ? ['Email công khai' => $website['contact']['url']] : [],
         ],
         [
@@ -63,13 +67,15 @@
             'source' => 'Chỉ lấy đơn vị đang bật hiển thị theo thứ tự đã lưu.',
             'links' => $settings ? ['Công ty thành viên' => $website['members']['url']] : [],
             'members' => true,
+            'copyKey' => 'cong-ty-thanh-vien',
         ],
         [
             'title' => 'Chân trang',
             'anchor' => 'chan-trang',
             'source' => 'Tên công ty, logo, địa chỉ, hotline, email, Maps và fanpage dùng chung Cấu hình website.',
-            'pending' => 'Slogan, nhãn liên kết và bố cục chân trang chưa có trường chỉnh sửa.',
+            'pending' => 'Bố cục và tiêu đề các nhóm ở chân trang được quản lý trong mã nguồn.',
             'links' => $settings ? [
+                'slogan và nhãn liên kết' => \App\Support\StaffNavigation::settingsUrl('chan-trang'),
                 'Thông tin doanh nghiệp' => \App\Support\StaffNavigation::settingsUrl('doanh-nghiep'),
                 'Hotline và email công khai' => $website['contact']['url'],
                 'Maps và mạng xã hội' => \App\Support\StaffNavigation::settingsUrl('ban-do'),
@@ -90,6 +96,9 @@
         @unless($homeSettings)
             <p class="alert" role="status">Đang dùng nội dung mặc định. Cần cập nhật cơ sở dữ liệu để mở chức năng lưu hai khối đầu trang.</p>
         @endunless
+        @if($homeSettings && $copy === [])
+            <p class="alert" role="status">Cần cập nhật cơ sở dữ liệu để chỉnh tiêu đề khối và nhãn nút trên trang chủ.</p>
+        @endif
         <ul class="card admin-home-blocks" aria-label="Các khối trên trang chủ">
             @foreach($blocks as $block)
                 <li class="admin-home-block" aria-labelledby="home-block-{{ $loop->index }}">
@@ -129,6 +138,9 @@
                             <p>Cần cập nhật cơ sở dữ liệu để lưu thứ tự. Trang chủ đang chọn mục tự động.</p>
                         @endif
                     @endisset
+                    @if(isset($block['copyKey'], $copy[$block['copyKey']]))
+                        @include('admin.homepage.copy', ['blockKey' => $block['copyKey'], 'blockTitle' => $block['title'], 'fields' => $copy[$block['copyKey']]])
+                    @endif
                 </li>
             @endforeach
         </ul>

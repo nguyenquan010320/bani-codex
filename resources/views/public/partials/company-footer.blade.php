@@ -5,16 +5,18 @@
                 @if($siteBrand['logoUrl'])
                     <img class="home-logo" src="{{ $siteBrand['logoUrl'] }}" width="90" height="56" alt="">
                 @endif
-                @include('public.partials.brand-slogan', ['sloganId' => 'footer-slogan'])
+                @include('public.partials.brand-slogan', [
+                    'sloganId' => 'footer-slogan', 'sloganLines' => [$footerCopy['footer_slogan_first']['value'], $footerCopy['footer_slogan_second']['value']],
+                ])
             </a>
             @if($contactInfo['company_name']) <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p> @endif
-            <a class="company-footer__link" href="{{ $navUrls['about'] }}">Giới thiệu Bani Group</a>
+            <a class="company-footer__link" href="{{ $navUrls['about'] }}">{{ $footerCopy['footer_about_label']['value'] }}</a>
         </div>
 
         @if($contactInfo['address'] || $contactInfo['hotlines'] || $contactInfo['email'])
             <div class="company-footer__group">
                 <h2>Thông tin liên hệ</h2>
-                @include('public.partials.company-contact')
+                @include('public.partials.company-contact', ['contactLabels' => $footerCopy])
             </div>
         @endif
 
@@ -27,7 +29,7 @@
                 @elseif($contactInfo['address'])
                     <p>{{ $contactInfo['address'] }}</p>
                 @endif
-                <a class="company-footer__link" href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">Mở trong Google Maps</a>
+                <a class="company-footer__link" href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">{{ $footerCopy['footer_maps_label']['value'] }}</a>
             </div>
         @endif
 
@@ -37,7 +39,7 @@
                 @if($contactInfo['facebook_url'])
                     <iframe class="company-footer__embed" title="Fanpage {{ $contactInfo['facebook_name'] }}"
                         src="{{ $contactInfo['facebook_embed_url'] }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                    <a class="company-footer__link" href="{{ $contactInfo['facebook_url'] }}" target="_blank" rel="noopener">Xem trên Facebook</a>
+                    <a class="company-footer__link" href="{{ $contactInfo['facebook_url'] }}" target="_blank" rel="noopener">{{ $footerCopy['footer_facebook_label']['value'] }}</a>
                 @else
                     <div class="company-footer__embed company-footer__embed--empty">
                         <img src="{{ asset('brand/social/facebook.png') }}" width="32" height="32" alt="" loading="lazy">

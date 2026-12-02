@@ -83,7 +83,7 @@ class StaffNavigation
                 'label' => 'Liên hệ và chân trang',
                 'url' => self::settingsUrl('lien-he'),
                 'routes' => 'staff.settings.*',
-                'description' => 'Thông tin doanh nghiệp, hotline, Maps và mạng xã hội trong Cấu hình website.',
+                'description' => 'Thông tin liên hệ, Maps, mạng xã hội và chữ ở chân trang trong Cấu hình website.',
                 'public' => route('inquiries.contact'),
             ];
             $operations['users'] = [
@@ -126,7 +126,7 @@ class StaffNavigation
     {
         $group = $request->query('nhom');
 
-        return in_array($group, ['doanh-nghiep', 'lien-he', 'ban-do', 'email'], true) ? $group : null;
+        return in_array($group, ['doanh-nghiep', 'lien-he', 'ban-do', 'chan-trang', 'email'], true) ? $group : null;
     }
 
     public static function settingsUrl(?string $group): string
@@ -135,6 +135,7 @@ class StaffNavigation
             'doanh-nghiep' => '#thong-tin-doanh-nghiep',
             'lien-he' => '#lien-he-cong-khai',
             'ban-do' => '#ban-do-va-mang-xa-hoi',
+            'chan-trang' => '#chu-chan-trang',
             'email' => '#thong-bao-noi-bo',
             default => '',
         };

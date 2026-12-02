@@ -68,6 +68,8 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::post('/banner', 'banner')->name('.banner');
                 Route::post('/ve-chung-toi', 'about')->name('.about');
                 Route::post('/noi-bat/{section}', 'featured')->name('.featured');
+                Route::post('/noi-dung/{block}', 'copy')
+                    ->whereIn('block', ['san-pham', 'linh-vuc', 'du-an', 'tin-tuc', 'lien-he', 'cong-ty-thanh-vien'])->name('.copy');
                 Route::get('/anh/{block}/{file}', 'image')->whereIn('block', ['banner', 'about'])
                     ->whereNumber('file')->name('.image');
             });

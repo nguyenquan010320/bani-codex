@@ -88,7 +88,7 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
         await adminNav.getByText('Nội dung website', { exact: true }).click();
         await adminNav.getByRole('link', { name: 'Liên hệ và chân trang', exact: true }).click();
         await expect(page).toHaveURL(/\/quan-tri\/cau-hinh\?nhom=lien-he#lien-he-cong-khai$/);
-        await page.getByLabel('Hotline 1').fill('0987 654 321');
+        await page.getByLabel('Hotline 1', { exact: true }).fill('0987 654 321');
         await page.getByRole('button', { name: 'Lưu cấu hình' }).click();
         await expect(page.getByRole('status')).toHaveText('Đã lưu cấu hình website.');
         await expect(page).toHaveURL(/#lien-he-cong-khai$/);

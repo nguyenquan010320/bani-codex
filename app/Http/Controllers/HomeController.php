@@ -15,6 +15,7 @@ use App\Support\PublicReview;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\SiteProfile;
+use App\Support\WebsiteCopy;
 use App\Support\WebsitePresenter;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -72,6 +73,7 @@ class HomeController extends Controller
 
         return Screen::render('home', [
             'homeSettings' => $homeSettings,
+            'copy' => array_merge(...array_values(WebsiteCopy::home($profile->brand()['name'], $homeSettings))),
             'bannerImage' => $homeSettings?->banner_image_id ? [
                 'url' => route('home.image', ['block' => 'banner', 'file' => $homeSettings->banner_image_id]),
                 'alt' => $homeSettings->banner_image_alt ?? $homeSettings->banner_title ?? HomePageSetting::BANNER_TITLE,

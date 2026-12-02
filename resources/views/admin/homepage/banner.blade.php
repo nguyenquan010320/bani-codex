@@ -6,16 +6,19 @@
     @endif
     <div class="admin-home-editor__fields">
         @include('admin.settings-field', [
-            'field' => 'banner_title', 'label' => 'Tiêu đề banner', 'max' => 120, 'value' => $homeSettings->banner_title,
-            'placeholder' => \App\Models\HomePageSetting::BANNER_TITLE,
+            'field' => 'banner_title', 'label' => 'Tiêu đề banner', 'max' => 120,
+            'value' => $homeSettings->banner_title ?? \App\Models\HomePageSetting::BANNER_TITLE,
             'hint' => $homeSettings->banner_title === null ? 'Đang dùng tiêu đề mặc định.' : 'Để trống để dùng tiêu đề mặc định.',
         ])
         @include('admin.settings-field', [
             'field' => 'banner_description', 'label' => 'Mô tả banner', 'type' => 'textarea', 'max' => 500, 'rows' => 4,
-            'value' => $homeSettings->banner_description,
-            'placeholder' => \App\Models\HomePageSetting::BANNER_DESCRIPTION.\App\Models\HomePageSetting::BANNER_DESKTOP_SUFFIX.'.',
+            'value' => $homeSettings->banner_description ?? \App\Models\HomePageSetting::BANNER_DEFAULT_DESCRIPTION,
             'hint' => $homeSettings->banner_description === null ? 'Đang dùng mô tả mặc định.' : 'Để trống để dùng mô tả mặc định.',
         ])
+        @isset($copy['banner'])
+            <p class="form-hint">Để trống nhãn muốn dùng mặc định rồi lưu.</p>
+            @include('admin.copy-fields', ['fields' => $copy['banner']])
+        @endisset
     </div>
     <fieldset class="form-fieldset admin-home-editor__fields">
         <legend class="form-legend">Ảnh banner</legend>
