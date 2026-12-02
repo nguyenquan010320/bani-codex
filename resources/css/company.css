@@ -158,9 +158,12 @@
 
 .company-footer__map {
     width: 100%;
+    min-height: 144px;
+    border-radius: 6px;
+    background: var(--home-green-light);
 }
 
-.company-footer [data-map-toggle][hidden] {
+.no-js .company-footer__map {
     display: none;
 }
 
@@ -171,6 +174,10 @@
     border: 0;
     border-radius: 6px;
     background: var(--home-green-light);
+}
+
+.company-footer__map .company-footer__embed {
+    height: 144px;
 }
 
 .company-footer__embed--empty {

@@ -255,19 +255,26 @@
         });
     }
 
-    function initMapToggle() {
-        var button = document.querySelector("[data-map-toggle]");
-        if (!button) return;
-        var panel = document.getElementById(button.getAttribute("aria-controls"));
+    function initFooterMap() {
+        var panel = document.getElementById("footer-map");
+        if (!panel) return;
         var embed = panel.querySelector("template");
-        button.hidden = false;
-        button.addEventListener("click", function () {
-            var isOpen = button.getAttribute("aria-expanded") === "true";
-            if (!isOpen && embed.isConnected) embed.replaceWith(embed.content.cloneNode(true));
-            panel.hidden = isOpen;
-            button.setAttribute("aria-expanded", String(!isOpen));
-            button.textContent = isOpen ? "Xem bản đồ" : "Ẩn bản đồ";
+
+        function mount() {
+            embed.replaceWith(embed.content.cloneNode(true));
+        }
+
+        if (!("IntersectionObserver" in window)) {
+            mount();
+            return;
+        }
+
+        var observer = new IntersectionObserver(function (entries) {
+            if (!entries[0].isIntersecting) return;
+            observer.disconnect();
+            mount();
         });
+        observer.observe(panel);
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -280,6 +287,6 @@
         initSubmitLock();
         initConfirmForms();
         initContactDock();
-        initMapToggle();
+        initFooterMap();
     });
 })();

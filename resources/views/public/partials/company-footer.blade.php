@@ -26,17 +26,15 @@
                 @if($contactInfo['address'])
                     <p>{{ $contactInfo['address'] }}</p>
                 @endif
-                <a class="company-footer__link" href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">{{ $footerCopy['footer_maps_label']['value'] }}</a>
                 @if($contactInfo['maps_embed_url'])
-                    <button type="button" class="btn btn--gold btn--sm" data-map-toggle
-                        aria-expanded="false" aria-controls="footer-map" hidden>Xem bản đồ</button>
-                    <div id="footer-map" class="company-footer__map" hidden>
+                    <div id="footer-map" class="company-footer__map">
                         <template>
                             <iframe class="company-footer__embed" title="Vị trí Bani Group trên Google Maps"
                                 src="{{ $contactInfo['maps_embed_url'] }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
                         </template>
                     </div>
                 @endif
+                <a class="company-footer__link" href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">{{ $footerCopy['footer_maps_label']['value'] }}</a>
             </div>
         @endif
 

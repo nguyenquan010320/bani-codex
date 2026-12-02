@@ -115,6 +115,8 @@ class WebsiteContentTest extends TestCase
         foreach (['/', '/lien-he'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+                ->assertSee('id="footer-map"', false)
+                ->assertDontSee('Xem bản đồ')
                 ->assertSee('Chưa cấu hình fanpage Facebook')
                 ->assertDontSee('facebook.com/plugins/page.php', false)
                 ->assertDontSee('Xem trên Facebook');
