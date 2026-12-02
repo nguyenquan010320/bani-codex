@@ -3,11 +3,13 @@
 namespace App\Support;
 
 use App\Models\MediaFile;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class SiteMedia
 {
@@ -41,5 +43,20 @@ class SiteMedia
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ], 'inline');
+    }
+
+    public static function deleteIfUnused(int $fileId): void
+    {
+        try {
+            $file = MediaFile::find($fileId);
+            // Restrictive foreign keys protect references from every section.
+            if ($file?->delete()) {
+                Storage::disk('local')->delete($file->storage_path);
+            }
+        } catch (Throwable $exception) {
+            if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {
+                report($exception);
+            }
+        }
     }
 }

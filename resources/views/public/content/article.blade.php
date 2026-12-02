@@ -49,7 +49,7 @@
                     @foreach($article['images'] as $image)
                         <figure class="editorial-card editorial-gallery">
                             <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" loading="lazy">
-                            @if($image['caption'])<figcaption>{{ $image['caption'] }}</figcaption>@endif
+                            @if(filled($image['caption']))<figcaption>{{ $image['caption'] }}</figcaption>@endif
                         </figure>
                     @endforeach
                 </div>

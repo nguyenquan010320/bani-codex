@@ -7,7 +7,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Support\CataloguePresenter;
 use App\Support\Screen;
-use Illuminate\Database\QueryException;
+use App\Support\SiteMedia;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -229,7 +229,7 @@ class StaffProductController extends Controller
         }
 
         foreach ($detached as $fileId) {
-            $this->removeUnusedMedia($fileId);
+            SiteMedia::deleteIfUnused($fileId);
         }
 
         return redirect()->route('staff.products.edit', $saved, 303)->with('status', 'Đã lưu sản phẩm.');
@@ -294,21 +294,6 @@ class StaffProductController extends Controller
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
-        }
-    }
-
-    private function removeUnusedMedia(int $fileId): void
-    {
-        try {
-            $file = MediaFile::find($fileId);
-            // Restrictive foreign keys cover every use of a media record, including other sections.
-            if ($file?->delete()) {
-                Storage::disk('local')->delete($file->storage_path);
-            }
-        } catch (Throwable $exception) {
-            if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {
-                report($exception);
-            }
         }
     }
 }

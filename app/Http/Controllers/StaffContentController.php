@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\BusinessArea;
 use App\Models\MediaFile;
 use App\Models\Page;
-use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
 use App\Support\CataloguePresenter;
@@ -89,7 +88,7 @@ class StaffContentController extends Controller
         $record = $section->model()::findOrFail($id);
         $media = match (true) {
             $record instanceof Project => $record->images()->whereKey($file)->first(),
-            $record instanceof Post && $record->cover_file_id === $file => $record->coverFile,
+            $section->hasCoverUpload() && (int) $record->cover_file_id === $file => $record->coverFile,
             default => null,
         };
 
@@ -121,6 +120,8 @@ class StaffContentController extends Controller
     {
         if ($record instanceof Project) {
             $record->load(['areas', 'products', 'images']);
+        } elseif ($section->hasCoverUpload()) {
+            $record?->load('coverFile');
         }
 
         return Screen::render('staff.content.form', compact('section', 'record') + [
@@ -149,9 +150,12 @@ class StaffContentController extends Controller
         if ($section !== ContentSection::Pages) {
             $rules['summary'] = ['nullable', 'string', 'max:12000'];
         }
+        if ($section->hasCoverUpload()) {
+            $rules['cover'] = [Rule::prohibitedIf($request->boolean('remove_cover')), ...SiteMedia::imageRules()];
+            $rules['remove_cover'] = ['sometimes', 'boolean'];
+        }
         $rules += match ($section) {
             ContentSection::Areas => ['sort_order' => ['required', 'integer', 'between:0,2147483647']],
-            ContentSection::Posts => ['cover' => SiteMedia::imageRules()],
             ContentSection::Projects => [
                 'location' => ['nullable', 'string', 'max:160'],
                 'bani_scope' => ['nullable', 'string', 'max:12000'],
@@ -161,12 +165,21 @@ class StaffContentController extends Controller
                 'product_ids.*' => ['integer', 'distinct', Rule::exists(Product::class, 'id')],
                 'images' => ['nullable', 'array', 'max:8'],
                 'images.*' => SiteMedia::imageRules(),
+                'cover_image_id' => ['nullable', 'integer', 'min:1'],
+                'gallery' => ['sometimes', 'array'],
+                'gallery.*' => ['array:sort_order,caption'],
+                'gallery.*.sort_order' => ['required', 'integer', 'between:0,2147483647'],
+                'gallery.*.caption' => ['nullable', 'string', 'max:255'],
                 'remove_images' => ['nullable', 'array', 'max:50'],
-                'remove_images.*' => ['integer', 'distinct'],
+                'remove_images.*' => ['integer', 'min:1', 'distinct'],
             ],
             default => [],
         };
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, [
+            'cover.prohibited' => 'Chọn gỡ ảnh đại diện hoặc tải ảnh thay thế cho lần lưu này.',
+            'gallery.*.sort_order.*' => 'Thứ tự ảnh phải là số nguyên không âm.',
+            'gallery.*.caption.max' => 'Chú thích ảnh chỉ được tối đa 255 ký tự.',
+        ]);
 
         $uploads = [];
         try {
@@ -175,19 +188,21 @@ class StaffContentController extends Controller
                     $uploads[] = SiteMedia::store($image);
                 }
             }
-            $cover = $section === ContentSection::Posts ? $request->file('cover') : null;
+            $cover = $section->hasCoverUpload() ? $request->file('cover') : null;
             if ($cover) {
                 $uploads['cover'] = SiteMedia::store($cover);
             }
 
-            $saved = DB::transaction(function () use ($model, $record, $data, $uploads): Model {
+            [$saved, $detached] = DB::transaction(function () use ($section, $model, $record, $data, $uploads): array {
                 $current = $record ? $model::lockForUpdate()->findOrFail($record->id) : new $model;
                 if ($current->published_at && $current->slug !== $data['slug']) {
                     throw ValidationException::withMessages(['slug' => 'Giữ nguyên đường dẫn đã xuất bản.']);
                 }
-                $current->fill(Arr::except($data, ['cover', 'images', 'remove_images', 'area_ids', 'product_ids']));
-                if ($current instanceof Post && isset($uploads['cover'])) {
-                    $current->cover_file_id = MediaFile::create($uploads['cover'])->id;
+                $current->fill(Arr::except($data, ['cover', 'remove_cover', 'images', 'gallery', 'cover_image_id', 'remove_images', 'area_ids', 'product_ids']));
+                $detached = [];
+                if ($section->hasCoverUpload() && (isset($uploads['cover']) || ($data['remove_cover'] ?? false))) {
+                    $detached[] = $current->cover_file_id;
+                    $current->cover_file_id = isset($uploads['cover']) ? MediaFile::create($uploads['cover'])->id : null;
                 }
                 if ($current->status === 'published') {
                     $this->checkPublishable($current, $data['area_ids'] ?? []);
@@ -197,15 +212,10 @@ class StaffContentController extends Controller
                 if ($current instanceof Project) {
                     $current->areas()->sync($data['area_ids'] ?? []);
                     $current->products()->sync($data['product_ids'] ?? []);
-                    $current->images()->detach($data['remove_images'] ?? []);
-                    $position = (int) $current->images()->max('project_images.sort_order');
-                    foreach ($uploads as $image) {
-                        $media = MediaFile::create($image);
-                        $current->images()->attach($media, ['sort_order' => ++$position]);
-                    }
+                    $detached = $this->saveProjectImages($current, $data, $uploads);
                 }
 
-                return $current;
+                return [$current, $detached];
             }, 3);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete(array_column($uploads, 'storage_path'));
@@ -216,7 +226,45 @@ class StaffContentController extends Controller
             throw $exception;
         }
 
+        foreach (array_filter($detached) as $fileId) {
+            SiteMedia::deleteIfUnused($fileId);
+        }
+
         return redirect($section->route('edit', $saved->id), 303)->with('status', 'Đã lưu nội dung.');
+    }
+
+    private function saveProjectImages(Project $project, array $data, array $uploads): array
+    {
+        $existingIds = $project->images()->pluck('media_files.id')->all();
+        $removeIds = array_map('intval', $data['remove_images'] ?? []);
+        $gallery = $data['gallery'] ?? [];
+        $coverId = array_key_exists('cover_image_id', $data) ? $data['cover_image_id'] : $project->cover_file_id;
+        if ($coverId !== null && ! in_array((int) $coverId, $existingIds, true)) {
+            throw ValidationException::withMessages(['cover_image_id' => 'Chọn ảnh bìa từ bộ ảnh của dự án này.']);
+        }
+        if (array_diff([...array_keys($gallery), ...$removeIds], $existingIds)) {
+            throw ValidationException::withMessages(['gallery' => 'Bộ ảnh đã thay đổi hoặc có ảnh không thuộc dự án. Tải lại trang rồi thử lại.']);
+        }
+
+        $project->images()->detach($removeIds);
+        foreach (array_diff_key($gallery, array_flip($removeIds)) as $fileId => $fields) {
+            $project->images()->updateExistingPivot($fileId, $fields);
+        }
+        if ($uploads !== []) {
+            $position = (int) $project->images()->max('project_images.sort_order');
+            foreach ($uploads as $image) {
+                $media = MediaFile::create($image);
+                $project->images()->attach($media, ['sort_order' => ++$position]);
+            }
+        }
+
+        $newCoverId = $coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null;
+        if ($newCoverId !== $project->cover_file_id) {
+            $project->cover_file_id = $newCoverId;
+            $project->save();
+        }
+
+        return $removeIds;
     }
 
     private function checkPublishable(Model $record, array $areaIds): void

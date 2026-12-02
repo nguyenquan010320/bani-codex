@@ -50,7 +50,7 @@ class WebsiteController extends Controller
 
     public function area(string $slug): View
     {
-        $area = BusinessArea::published()->where('slug', $slug)->firstOrFail();
+        $area = BusinessArea::published()->with('coverFile')->where('slug', $slug)->firstOrFail();
         $projects = $area->projects()->published()->with('images')->latest('published_at')->latest('projects.id')->limit(3)->get();
 
         return $this->article('Lĩnh vực hoạt động', $this->presenter->article($area), [
@@ -119,6 +119,11 @@ class WebsiteController extends Controller
         return $this->article('Tin tức', $article, [
             'activeNav' => 'posts', 'backUrl' => route('website.posts'),
         ]);
+    }
+
+    public function areaImage(string $slug): StreamedResponse
+    {
+        return SiteMedia::image(BusinessArea::published()->where('slug', $slug)->firstOrFail()->coverFile);
     }
 
     public function projectImage(string $slug, int $file): StreamedResponse

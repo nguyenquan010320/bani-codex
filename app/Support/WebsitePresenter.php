@@ -34,6 +34,10 @@ class WebsitePresenter
 
     public function areaCard(BusinessArea $area): array
     {
+        if ($cover = $this->areaCover($area)) {
+            return $this->area($area) + ['cover' => $cover];
+        }
+
         $project = $area->projects->first();
         $cover = $project?->images->first(fn (MediaFile $file) => Storage::disk('local')->exists($file->storage_path));
 
@@ -60,9 +64,28 @@ class WebsitePresenter
         ];
     }
 
+    private function areaCover(BusinessArea $area, bool $preview = false): ?array
+    {
+        $file = $area->coverFile;
+        if (! $file || ! Storage::disk('local')->exists($file->storage_path)) {
+            return null;
+        }
+
+        return [
+            'url' => $preview
+                ? route('staff.content.areas.media', ['id' => $area->id, 'file' => $file->id])
+                : route('website.areas.media', $area->slug),
+            'alt' => $file->alt_text ?: $area->name,
+            'isIllustration' => false,
+        ];
+    }
+
     public function project(Project $project, bool $preview = false): array
     {
-        $images = $project->images->map(fn (MediaFile $image) => [
+        $disk = Storage::disk('local');
+        $images = $project->images->filter(fn (MediaFile $image) => $disk->exists($image->storage_path));
+        $coverId = $images->firstWhere('id', $project->cover_file_id)?->id ?? $images->first()?->id;
+        $images = $images->keyBy('id')->map(fn (MediaFile $image) => [
             'url' => $preview
                 ? route('staff.content.projects.media', ['id' => $project->id, 'file' => $image->id])
                 : route('website.projects.media', ['slug' => $project->slug, 'file' => $image->id]),
@@ -74,9 +97,8 @@ class WebsitePresenter
             'title' => $project->title,
             'summary' => $project->summary,
             'url' => route('website.projects.show', $project->slug),
-            'cover' => $images->first(),
-            'images' => $images,
-
+            'cover' => $coverId !== null ? $images->get($coverId) : null,
+            'images' => $images->values(),
         ];
     }
 
@@ -87,7 +109,7 @@ class WebsitePresenter
             'summary' => $post->summary,
             'url' => route('website.posts.show', $post->slug),
             'date' => $post->published_at?->copy()->tz(config('bani.display_timezone'))->format('d/m/Y'),
-            'cover' => $post->coverFile ? [
+            'cover' => $post->coverFile && Storage::disk('local')->exists($post->coverFile->storage_path) ? [
                 'url' => $preview
                     ? route('staff.content.posts.media', ['id' => $post->id, 'file' => $post->coverFile->id])
                     : route('website.posts.media', $post->slug),
@@ -99,7 +121,7 @@ class WebsitePresenter
     public function article(BusinessArea|Project|Post|Page $record, bool $preview = false): array
     {
         $data = match (true) {
-            $record instanceof BusinessArea => $this->area($record),
+            $record instanceof BusinessArea => $this->area($record) + array_filter(['cover' => $this->areaCover($record, $preview)]),
             $record instanceof Project => $this->project($record, $preview),
             $record instanceof Post => $this->post($record, $preview),
             default => ['title' => $record->title],

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\PublishesContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class BusinessArea extends Model
@@ -15,6 +16,11 @@ class BusinessArea extends Model
 
     protected $casts = ['published_at' => 'datetime'];
 
+    public function coverFile(): BelongsTo
+    {
+        return $this->belongsTo(MediaFile::class, 'cover_file_id');
+    }
+
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_business_areas');
@@ -22,7 +28,7 @@ class BusinessArea extends Model
 
     public function scopeWithCoverProject(Builder $query): Builder
     {
-        return $query->with(['projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
+        return $query->with(['coverFile', 'projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
             ->latest('published_at')->latest('projects.id')->limit(1)]);
     }
 }

@@ -10,7 +10,7 @@ class Project extends Model
 {
     protected $fillable = ['title', 'slug', 'summary', 'bani_scope', 'body', 'location', 'status', 'published_at'];
 
-    protected $casts = ['published_at' => 'datetime'];
+    protected $casts = ['published_at' => 'datetime', 'cover_file_id' => 'integer'];
 
     public function areas(): BelongsToMany
     {

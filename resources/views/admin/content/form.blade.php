@@ -58,22 +58,25 @@
                         <label class="editor-check"><input type="checkbox" name="product_ids[]" value="{{ $product->id }}" @checked(in_array($product->id, (array) $chosenProducts))> {{ $product->name }}</label>
                     @empty<p>Chưa có sản phẩm.</p>@endforelse
                 </fieldset>
-                @foreach($record?->images ?? [] as $image)
-                    <label class="editor-check">
-                        <input type="checkbox" name="remove_images[]" value="{{ $image->id }}"> Gỡ ảnh
-                        <a href="{{ $section->route('media', ['id' => $record->id, 'file' => $image->id]) }}">{{ $image->original_name }}</a>
+                @include('admin.content.project-images')
+            @elseif($section->hasCoverUpload())
+                <fieldset class="form-fieldset editor-media">
+                    <legend class="form-legend">Ảnh đại diện</legend>
+                    @if($record?->coverFile)
+                        @php($imageUrl = $section->route('media', ['id' => $record->id, 'file' => $record->coverFile->id]))
+                        <a class="editor-image-link" href="{{ $imageUrl }}">
+                            <img src="{{ $imageUrl }}" alt="Ảnh đại diện hiện tại" width="160" height="96">
+                            <span>{{ $record->coverFile->original_name }}</span>
+                        </a>
+                        <label class="editor-check"><input type="checkbox" name="remove_cover" value="1" @checked(old('remove_cover'))> Gỡ ảnh đại diện</label>
+                    @else
+                        <p class="form-hint">Chưa có ảnh đại diện riêng.</p>
+                    @endif
+                    <label class="form-label">{{ $record?->coverFile ? 'Tải ảnh thay thế' : 'Tải ảnh đại diện' }}
+                        <input class="form-input" type="file" name="cover" accept="image/jpeg,image/png,image/webp">
                     </label>
-                @endforeach
-                <label class="form-label">Ảnh dự án
-                    <input class="form-input" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp">
-                </label>
-            @elseif($section->value === 'posts')
-                <label class="form-label">Ảnh đại diện
-                    <input class="form-input" type="file" name="cover" accept="image/jpeg,image/png,image/webp">
-                </label>
-                @if($record?->coverFile)
-                    <a href="{{ $section->route('media', ['id' => $record->id, 'file' => $record->coverFile->id]) }}">{{ $record->coverFile->original_name }}</a>
-                @endif
+                    <p class="form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Thay hoặc gỡ ảnh có hiệu lực khi lưu.</p>
+                </fieldset>
             @endif
             <label class="form-label">Nội dung
                 <textarea class="form-textarea" name="body" rows="8">{{ old('body', $record?->body) }}</textarea>

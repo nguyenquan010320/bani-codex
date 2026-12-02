@@ -23,6 +23,7 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/gioi-thieu', 'about')->name('about');
     Route::get('/linh-vuc', 'areas')->name('areas');
     Route::get('/linh-vuc/{slug}', 'area')->name('areas.show');
+    Route::get('/linh-vuc/{slug}/anh', 'areaImage')->name('areas.media');
     Route::get('/du-an', 'projects')->name('projects');
     Route::get('/du-an/{slug}', 'project')->name('projects.show');
     Route::get('/du-an/{slug}/anh/{file}', 'projectImage')->whereNumber('file')->name('projects.media');

@@ -26,7 +26,7 @@
             <fieldset class="form-fieldset product-edit-file">
                 <legend class="form-legend">Ảnh bìa</legend>
                 @if($media['cover'])
-                    <a class="product-edit-file__preview" href="{{ $media['cover']['url'] }}">
+                    <a class="editor-image-link" href="{{ $media['cover']['url'] }}">
                         <img src="{{ $media['cover']['url'] }}" alt="Ảnh bìa hiện tại" width="160" height="96">
                         <span>{{ $media['cover']['name'] }}</span>
                     </a>

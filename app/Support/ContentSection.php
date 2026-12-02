@@ -39,6 +39,11 @@ enum ContentSection: string
         return $this === self::Areas ? 'name' : 'title';
     }
 
+    public function hasCoverUpload(): bool
+    {
+        return $this === self::Areas || $this === self::Posts;
+    }
+
     public function route(string $action, mixed $parameters = []): string
     {
         return route('staff.content.'.$this->value.'.'.$action, $parameters);
