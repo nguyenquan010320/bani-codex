@@ -1,4 +1,4 @@
-<footer class="site-footer company-footer">
+<footer id="chan-trang" class="site-footer company-footer">
     <div class="container site-footer__inner company-footer__inner">
         <div class="company-footer__identity">
             <a href="{{ $navUrls['home'] }}" class="company-footer__brand" aria-label="{{ $siteBrand['name'] }} · Trang chủ" aria-describedby="footer-slogan">

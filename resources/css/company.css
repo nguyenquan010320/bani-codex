@@ -5,6 +5,10 @@
     background: var(--home-card-surface);
 }
 
+.company-footer {
+    scroll-margin-top: var(--public-header-height, 0px);
+}
+
 .member-strip__heading {
     display: flex;
     flex-wrap: wrap;

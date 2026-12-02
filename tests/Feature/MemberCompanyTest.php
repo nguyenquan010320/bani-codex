@@ -102,7 +102,8 @@ class MemberCompanyTest extends TestCase
             $this->post(route('staff.members.visibility', $member), ['is_visible' => '0'])->assertStatus(303);
         }
         $this->app->instance('env', 'production');
-        $this->get('/')->assertOk()->assertDontSee('id="cong-ty-thanh-vien"', false);
+        $this->get('/')->assertOk()->assertDontSee('<section id="cong-ty-thanh-vien"', false)
+            ->assertSee('<div id="cong-ty-thanh-vien"></div>', false);
         $this->app->instance('env', 'local');
         $this->get('/')->assertOk()->assertSee('id="cong-ty-thanh-vien"', false)->assertSee('Bố cục minh họa')->assertDontSee($third->name);
     }

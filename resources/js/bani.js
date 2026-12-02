@@ -207,8 +207,24 @@
         schedulePlacement();
     }
 
+    function initAdminNav() {
+        var nav = document.querySelector("[data-admin-nav]");
+        if (!nav) return;
+
+        document.addEventListener("click", function (event) {
+            if (!nav.contains(event.target)) nav.querySelector("details[open]")?.removeAttribute("open");
+        });
+        nav.addEventListener("keydown", function (event) {
+            var group = nav.querySelector("details[open]");
+            if (event.key !== "Escape" || !group) return;
+            group.removeAttribute("open");
+            group.querySelector("summary").focus();
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
+        initAdminNav();
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();

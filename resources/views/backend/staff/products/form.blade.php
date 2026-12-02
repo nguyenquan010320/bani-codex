@@ -3,7 +3,12 @@
 @section('content')
 <section class="page-section">
     <div class="container">
-    <div class="admin-page-head"><h1 class="admin-page-head__title">{{ $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm' }}</h1></div>
+    <div class="admin-page-head">
+        <h1 class="admin-page-head__title">{{ $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm' }}</h1>
+        @if($actionUrls['public'])
+            <a class="btn btn--outline" href="{{ $actionUrls['public'] }}" target="_blank" rel="noopener">Xem trên website</a>
+        @endif
+    </div>
     @include('partials.staff-feedback')
     <form class="card editor-form" method="POST" action="{{ $actionUrls['save'] }}" enctype="multipart/form-data">
         @csrf

@@ -14,6 +14,7 @@ class Screen
         'website.index' => 'public.content.index',
         'website.article' => 'public.content.article',
         'staff.dashboard' => 'admin.dashboard',
+        'staff.website.home' => 'admin.website-home',
         'staff.content.index' => 'admin.content.index',
         'staff.content.form' => 'admin.content.form',
         'staff.settings' => 'admin.settings',
@@ -37,7 +38,6 @@ class Screen
     {
         $user = request()->user();
         $staff = $user?->hasRole('admin', 'editor', 'sales') ? $user : null;
-        $isInquiryPage = str_starts_with($name, 'staff.inquiries.');
         $profile = app(SiteProfile::class);
         $roles = ['admin' => 'Quản trị viên', 'editor' => 'Biên tập viên', 'sales' => 'Kinh doanh'];
 
@@ -49,19 +49,15 @@ class Screen
             'adminNavUrls' => [
                 'inbox' => route('staff.inquiries.index'),
                 'home' => route('staff.home'),
-                'products' => route('staff.products.index'),
-                'categories' => route('staff.categories.index'),
-                'members' => route('staff.members.index'),
-                'login' => $staff ? null : route('staff.login'),
                 'logout' => route('staff.logout'),
             ],
+            'staffNavigation' => $staff && str_starts_with($name, 'staff.') ? StaffNavigation::groups($staff, request()) : [],
             'activeNav' => match ($name) {
                 'home' => 'home',
                 'catalogue.index', 'catalogue.show' => 'catalogue',
                 'inquiries.form' => ($data['form']['mode'] ?? null) === 'general' ? 'contact' : 'catalogue',
                 default => '',
             },
-            'activeAdminNav' => $isInquiryPage ? 'inquiries' : '',
             'currentUser' => $staff ? [
                 ...$staff->only(['id', 'name', 'role']),
                 'roleLabel' => $roles[$staff->role],

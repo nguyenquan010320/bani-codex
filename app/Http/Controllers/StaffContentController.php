@@ -39,14 +39,14 @@ class StaffContentController extends Controller
             ->latest('id')->paginate(20)->withQueryString();
 
         return Screen::render('staff.content.index', compact('section', 'status', 'records') + [
-            'canCreate' => $section !== ContentSection::Pages || ! Page::query()->exists(),
+            'canCreate' => $section !== ContentSection::Pages || ! Page::where('slug', Page::ABOUT_SLUG)->exists(),
         ]);
     }
 
     public function create(string $contentKey): View
     {
         $section = ContentSection::from($contentKey);
-        abort_if($section === ContentSection::Pages && Page::query()->exists(), 404);
+        abort_if($section === ContentSection::Pages && Page::where('slug', Page::ABOUT_SLUG)->exists(), 404);
 
         return $this->form($section);
     }
@@ -125,6 +125,10 @@ class StaffContentController extends Controller
         }
 
         return Screen::render('staff.content.form', compact('section', 'record') + [
+            'publicUrl' => $record?->status === 'published' ? match ($section) {
+                ContentSection::Pages => $record->slug === Page::ABOUT_SLUG ? route('website.about') : null,
+                default => route('website.'.$section->value.'.show', $record->slug),
+            } : null,
             'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
             'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
             'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],

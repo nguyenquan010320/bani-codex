@@ -1,0 +1,118 @@
+@extends('layouts.admin')
+@section('title', 'Trang chủ · Quản trị Bani Group')
+
+@section('content')
+@php
+    $website = $staffNavigation['Nội dung website'];
+    $settings = isset($website['contact']);
+    $blocks = [
+        [
+            'title' => 'Banner đầu trang',
+            'publicUrl' => route('home'),
+            'source' => 'Ảnh được chọn tự động từ sản phẩm công bố có ảnh bìa phù hợp. Bản local có thể hiện ảnh minh họa khi chưa có ảnh.',
+            'pending' => 'Tiêu đề, mô tả, chữ trên nút và ảnh banner riêng chưa có trường chỉnh sửa.',
+            'links' => ['Ảnh bìa sản phẩm' => $website['products']['url']],
+        ],
+        [
+            'title' => 'Về chúng tôi',
+            'anchor' => 'gioi-thieu',
+            'source' => 'Tóm tắt tự động từ bài Giới thiệu đã xuất bản. Ảnh lấy từ logo trong Cấu hình website.',
+            'pending' => 'Nhãn, tiêu đề, tóm tắt dự phòng và ảnh hoặc video giới thiệu riêng chưa có trường chỉnh sửa.',
+            'links' => ['Giới thiệu' => $website['about']['url']] + ($settings
+                ? ['Logo' => \App\Support\StaffNavigation::settingsUrl('doanh-nghiep')] : []),
+        ],
+        [
+            'title' => 'Sản phẩm bê tông khí chưng áp',
+            'anchor' => 'san-pham',
+            'source' => 'Tự lấy tối đa ba sản phẩm đã công bố thuộc nhóm đang hiển thị, ưu tiên sản phẩm có ảnh bìa trên bản công khai.',
+            'pending' => 'Tiêu đề khối và danh sách sản phẩm ghim trên trang chủ chưa có trường chỉnh sửa.',
+            'links' => ['Sản phẩm' => $website['products']['url']],
+        ],
+        [
+            'title' => 'Hệ sinh thái Bani Group',
+            'anchor' => 'linh-vuc',
+            'source' => 'Tự lấy các lĩnh vực đã công bố. Bê tông khí chưng áp được đặt ở vị trí chủ đạo.',
+            'pending' => 'Tiêu đề khối, tên hiển thị của thẻ chủ đạo và biểu tượng chưa có trường chỉnh sửa.',
+            'links' => ['Lĩnh vực' => $website['areas']['url']],
+        ],
+        [
+            'title' => 'Dự án tiêu biểu',
+            'anchor' => 'du-an',
+            'source' => 'Tự lấy tối đa ba dự án công bố gần nhất. Bản local có thể hiện dự án minh họa khi danh sách trống.',
+            'pending' => 'Tiêu đề khối và danh sách dự án ghim chưa có trường chỉnh sửa.',
+            'links' => ['Dự án' => $website['projects']['url']],
+        ],
+        [
+            'title' => 'Tin tức & Tài liệu kỹ thuật',
+            'publicUrl' => $website['posts']['public'],
+            'source' => 'Tự lấy tối đa ba bài công bố gần nhất và hiện trên trang chủ desktop. Bản local có thể hiện bài minh họa khi danh sách trống.',
+            'pending' => 'Tiêu đề khối, danh sách bài ghim và hiển thị khối trên điện thoại chưa có trường chỉnh sửa.',
+            'links' => ['Tin tức' => $website['posts']['url']],
+        ],
+        [
+            'title' => 'Liên hệ tư vấn báo giá',
+            'anchor' => 'lien-he',
+            'source' => 'Email lấy từ Liên hệ công khai. Nút Nhận báo giá mở trang Liên hệ.',
+            'pending' => 'Tiêu đề, lời mời tư vấn và nhãn nút chưa có trường chỉnh sửa.',
+            'links' => $settings ? ['Email công khai' => $website['contact']['url']] : [],
+        ],
+        [
+            'title' => 'Công ty thành viên',
+            'source' => 'Chỉ lấy đơn vị đang bật hiển thị theo thứ tự đã lưu.',
+            'links' => $settings ? ['Công ty thành viên' => $website['members']['url']] : [],
+            'members' => true,
+        ],
+        [
+            'title' => 'Chân trang',
+            'anchor' => 'chan-trang',
+            'source' => 'Tên công ty, logo, địa chỉ, hotline, email, Maps và fanpage dùng chung Cấu hình website.',
+            'pending' => 'Slogan, nhãn liên kết và bố cục chân trang chưa có trường chỉnh sửa.',
+            'links' => $settings ? [
+                'Thông tin doanh nghiệp' => \App\Support\StaffNavigation::settingsUrl('doanh-nghiep'),
+                'Hotline và email công khai' => $website['contact']['url'],
+                'Maps và mạng xã hội' => \App\Support\StaffNavigation::settingsUrl('ban-do'),
+            ] : [],
+        ],
+    ];
+@endphp
+<section class="page-section">
+    <div class="container">
+        <div class="admin-page-head">
+            <div>
+                <h1 class="admin-page-head__title">Trang chủ</h1>
+                <p class="admin-page-head__sub">Tìm khối bạn muốn cập nhật theo thứ tự trên website.</p>
+            </div>
+            <a class="btn btn--outline" href="{{ route('home') }}" target="_blank" rel="noopener">Xem trên website</a>
+        </div>
+        <ul class="card admin-home-blocks" aria-label="Các khối trên trang chủ">
+            @foreach($blocks as $block)
+                <li class="admin-home-block" aria-labelledby="home-block-{{ $loop->index }}">
+                    <div>
+                        <h2 id="home-block-{{ $loop->index }}">{{ $block['title'] }}</h2>
+                        <p>{{ $block['source'] }}</p>
+                        @isset($block['pending'])<p>{{ $block['pending'] }}</p>@endisset
+                    </div>
+                    <div class="admin-home-block__actions">
+                        @foreach($block['links'] as $label => $url)
+                            <a href="{{ $url }}">Chỉnh sửa {{ $label }}</a>
+                        @endforeach
+                        @if($block['links'] === [])
+                            <span>Quản trị viên cập nhật mục này.</span>
+                        @endif
+                        @if($block['members'] ?? false)
+                            @if($settings)
+                                @include('admin.members.website-link')
+                            @else
+                                <a href="{{ rtrim(route('home'), '/') }}/#cong-ty-thanh-vien" target="_blank" rel="noopener">Xem trên website</a>
+                            @endif
+                        @else
+                            <a href="{{ $block['publicUrl'] ?? rtrim(route('home'), '/').'/#'.$block['anchor'] }}" target="_blank" rel="noopener"
+                                aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
+                        @endif
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+</section>
+@endsection

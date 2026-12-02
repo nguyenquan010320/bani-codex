@@ -59,6 +59,8 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
 
     Route::middleware(['auth', EnsureActiveStaff::class])->group(function (): void {
         Route::get('/', StaffDashboardController::class)->name('home');
+        Route::get('/trang-chu', [StaffDashboardController::class, 'websiteHome'])
+            ->middleware(RequireStaffRole::class.':admin,editor')->name('website.home');
         Route::post('/dang-xuat', [StaffSessionController::class, 'destroy'])->name('logout');
 
         Route::controller(StaffInquiryController::class)->prefix('yeu-cau')->name('inquiries.')

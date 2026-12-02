@@ -9,9 +9,7 @@
             <a class="btn btn--gold" href="{{ route('staff.members.create') }}">Thêm thành viên</a>
         </div>
         @include('partials.staff-feedback')
-        @if(\App\Support\PublicReview::enabled())
-            <p><a href="{{ route('home') }}#cong-ty-thanh-vien">Xem mục Công ty thành viên trên trang chủ</a></p>
-        @endif
+        @include('admin.members.website-link')
 
         @forelse($members as $member)
             @php($position = $members->firstItem() + $loop->index)

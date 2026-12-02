@@ -5,15 +5,22 @@
 <section class="page-section">
     <div class="container">
         <div class="admin-page-head"><h1 class="admin-page-head__title">Cấu hình website</h1></div>
+        <nav class="admin-settings-links" aria-label="Các nhóm cấu hình">
+            <a href="#thong-tin-doanh-nghiep">Thông tin doanh nghiệp</a>
+            <a href="#lien-he-cong-khai">Liên hệ công khai</a>
+            <a href="#ban-do-va-mang-xa-hoi">Bản đồ và mạng xã hội</a>
+            <a href="#thong-bao-noi-bo">Thông báo nội bộ</a>
+            <a href="{{ route('inquiries.contact') }}" target="_blank" rel="noopener">Xem Liên hệ trên website</a>
+        </nav>
         @include('partials.staff-feedback')
         @unless($canSave)
             <p class="alert" role="status">Cần cập nhật cơ sở dữ liệu để lưu cấu hình trên bản cài này.</p>
         @endunless
-        <form action="{{ route('staff.settings.update') }}" method="POST" enctype="multipart/form-data" class="card editor-form settings-form" novalidate>
+        <form action="{{ route('staff.settings.update', $settingsGroup ? ['nhom' => $settingsGroup] : []) }}" method="POST" enctype="multipart/form-data" class="card editor-form settings-form" novalidate>
             @csrf
             <p>Xóa nội dung của một trường tùy chọn rồi lưu để gỡ giá trị đang dùng, kể cả giá trị mặc định.</p>
 
-            <fieldset class="form-fieldset">
+            <fieldset id="thong-tin-doanh-nghiep" class="form-fieldset">
                 <legend class="form-legend">Thông tin doanh nghiệp</legend>
                 <div class="settings-form__grid">
                     @include('admin.settings-field', ['field' => 'brand_name', 'label' => 'Tên thương hiệu', 'value' => $siteBrand['name'], 'max' => 150, 'required' => true])
@@ -36,7 +43,7 @@
                 @include('admin.settings-field', ['field' => 'address', 'label' => 'Địa chỉ', 'type' => 'textarea', 'max' => 2000])
             </fieldset>
 
-            <fieldset class="form-fieldset">
+            <fieldset id="ban-do-va-mang-xa-hoi" class="form-fieldset">
                 <legend class="form-legend">Bản đồ và mạng xã hội</legend>
                 @include('admin.settings-field', ['field' => 'maps_url', 'label' => 'Link mở Google Maps', 'type' => 'url', 'max' => 4096])
                 @php($mapLink = \App\Support\SiteProfile::contactUrl('maps_url', old('maps_url', $values['maps_url'])))
@@ -63,7 +70,7 @@
                 </div>
             </fieldset>
 
-            <fieldset class="form-fieldset">
+            <fieldset id="lien-he-cong-khai" class="form-fieldset">
                 <legend class="form-legend">Liên hệ công khai</legend>
                 <div class="settings-form__grid">
                     @include('admin.settings-field', ['field' => 'public_phone', 'label' => 'Hotline 1', 'type' => 'tel', 'max' => 32])
@@ -72,7 +79,7 @@
                 @include('admin.settings-field', ['field' => 'public_email', 'label' => 'Email công khai', 'type' => 'email', 'max' => 254])
             </fieldset>
 
-            <fieldset class="form-fieldset">
+            <fieldset id="thong-bao-noi-bo" class="form-fieldset">
                 <legend class="form-legend">Thông báo nội bộ</legend>
                 @include('admin.settings-field', ['field' => 'inquiry_mail_to', 'label' => 'Email nhận yêu cầu tư vấn và báo giá', 'type' => 'email', 'max' => 254,
                     'hint' => 'Chỉ hiển thị trong quản trị. Dùng cho thông báo yêu cầu mới và các lần nhân viên bấm gửi lại.'])

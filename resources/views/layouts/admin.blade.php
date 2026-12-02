@@ -11,28 +11,15 @@
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
     <header class="admin-header">
         <div class="container admin-header__inner">
-            <div class="admin-header__left">
-                <a href="{{ $adminNavUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Cổng nhân viên">
-                    @include('partials.brand')
-                </a>
-                @if($currentUser)
-                    <nav class="admin-nav" aria-label="Điều hướng quản trị">
-                        <a href="{{ $adminNavUrls['home'] }}" class="admin-nav__link">Tổng quan</a>
-                        @if(in_array($currentUser['role'], ['admin', 'sales'], true))
-                            <a href="{{ $adminNavUrls['inbox'] }}" class="admin-nav__link" @if($activeAdminNav === 'inquiries') aria-current="page" @endif>Hộp yêu cầu</a>
-                        @endif
-                        @if(in_array($currentUser['role'], ['admin', 'editor'], true))
-                            <a href="{{ $adminNavUrls['products'] }}" class="admin-nav__link">Sản phẩm</a>
-                        @endif
-                        @if($currentUser['role'] === 'admin')
-                            <a href="{{ $adminNavUrls['members'] }}" class="admin-nav__link" @if($activeAdminNav === 'members') aria-current="page" @endif>Công ty thành viên</a>
-                        @endif
-                    </nav>
-                @endif
-            </div>
+            <a href="{{ $adminNavUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Cổng nhân viên">
+                @include('partials.brand')
+            </a>
+            @if($currentUser)
+                @include('admin.navigation')
+            @endif
             @if($currentUser)
                 <div class="admin-user">
-                    <span>{{ $currentUser['name'] }}</span>
+                    <span class="admin-user__name">{{ $currentUser['name'] }}</span>
                     <span class="admin-user__role">{{ $currentUser['roleLabel'] }}</span>
                     <form method="POST" action="{{ $adminNavUrls['logout'] }}">
                         @csrf

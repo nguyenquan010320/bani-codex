@@ -43,15 +43,17 @@ $env:DB_URL = ''
 
 Các ca PHPUnit kiểm tra thư trong bộ nhớ thông qua mailer `array`.
 
-## Hai ca Playwright báo giá
+## Playwright trong repo Laravel
 
-Playwright tự khởi động Laravel thử tại `http://127.0.0.1:8091` và mở SMTP loopback riêng. Nếu cổng đang phục vụ bản duyệt, giải phóng cổng trước khi chạy hoặc đặt `BASE_URL` thành một cổng loopback còn trống. Fixture tự cấp tài khoản sales và nạp hai sản phẩm thử.
+Playwright tự khởi động Laravel thử tại `http://127.0.0.1:8091` và mở SMTP loopback riêng. Nếu cổng đang phục vụ bản duyệt, đặt `BASE_URL` thành một cổng loopback còn trống. Fixture tự cấp tài khoản admin, editor và sales cùng hai sản phẩm thử.
 
 ```powershell
 $env:PHP_BIN = $phpBani
 npx playwright test
 npx playwright show-report storage/framework/testing/browser-report
 ```
+
+Để kiểm tra riêng điều hướng quản trị, dùng `npx playwright test admin-navigation.spec.js`. Dùng schema thử mới khi chạy nhóm này trên MySQL vì các ca tạo bài Giới thiệu và công ty thành viên.
 
 Mặc định fixture dùng SQLite tạm. Để dùng MySQL, chuẩn bị một schema riêng có tên theo mẫu `banigroup_*browser_test` và tài khoản chỉ có quyền trên schema đó. Fixture chạy migration thông thường rồi nạp dữ liệu kiểm thử.
 

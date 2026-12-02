@@ -20,7 +20,7 @@ enum ContentSection: string
             self::Areas => 'Lĩnh vực',
             self::Projects => 'Dự án',
             self::Posts => 'Tin tức',
-            self::Pages => 'Trang nội dung',
+            self::Pages => 'Giới thiệu',
         };
     }
 

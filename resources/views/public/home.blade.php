@@ -217,5 +217,7 @@
 </section>
 @if($members)
     @include('public.partials.members')
+@else
+    <div id="cong-ty-thanh-vien"></div>
 @endif
 @endsection

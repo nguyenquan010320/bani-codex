@@ -7,6 +7,7 @@ use App\Models\SiteSetting;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\SiteProfile;
+use App\Support\StaffNavigation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,12 +21,13 @@ use Throwable;
 
 class StaffSettingsController extends Controller
 {
-    public function edit(SiteProfile $profile): View
+    public function edit(Request $request, SiteProfile $profile): View
     {
         return Screen::render('staff.settings', [
             'values' => $profile->editableContact(),
             'clearedFields' => $profile->clearedContactFields(),
             'canSave' => Schema::hasColumn('site_settings', 'contact_overrides'),
+            'settingsGroup' => StaffNavigation::settingsGroup($request),
         ]);
     }
 
@@ -107,7 +109,8 @@ class StaffSettingsController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('staff.settings.edit', status: 303)->with('status', 'Đã lưu cấu hình website.');
+        return redirect(StaffNavigation::settingsUrl(StaffNavigation::settingsGroup($request)), 303)
+            ->with('status', 'Đã lưu cấu hình website.');
     }
 
     private function checkMaps(array $before, array $after, bool $confirmed): void

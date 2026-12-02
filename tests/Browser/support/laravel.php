@@ -78,14 +78,19 @@ if ($cli && ($argv[1] ?? '') === 'init') {
         $category = ProductCategory::firstOrCreate(['slug' => 'be-tong-khi-chung-ap'], ['name' => 'Bê tông khí chưng áp', 'is_active' => true]);
         $brick = $category->products()->firstOrCreate(['slug' => 'minh-hoa-gach-aac'], [
             'name' => 'Gạch bê tông khí chưng áp AAC', 'status' => 'published', 'published_at' => now(),
+            'summary' => 'Mô tả sản phẩm dành cho kiểm thử.',
+            'body' => 'Nội dung sản phẩm dành cho kiểm thử.',
         ]);
         $brick->variants()->firstOrCreate(['label' => 'Quy cách minh họa A'], ['unit' => 'viên', 'is_active' => true]);
+        $brick->variants()->firstOrCreate(['label' => 'Quy cách minh họa B'], ['unit' => 'viên', 'is_active' => true]);
         $category->products()->firstOrCreate(['slug' => 'minh-hoa-tam-be-tong-khi'], [
             'name' => 'Tấm bê tông khí chưng áp', 'status' => 'published', 'published_at' => now(),
         ]);
-        User::updateOrCreate(['email' => 'sales@bani.test'], [
-            'name' => 'Nhân viên kiểm thử', 'role' => 'sales', 'is_active' => true, 'password' => $token,
-        ]);
+        foreach (['sales' => 'Nhân viên kiểm thử', 'admin' => 'Quản trị viên kiểm thử', 'editor' => 'Biên tập viên kiểm thử'] as $role => $name) {
+            User::updateOrCreate(['email' => $role.'@bani.test'], [
+                'name' => $name, 'role' => $role, 'is_active' => true, 'password' => $token,
+            ]);
+        }
     });
     exit;
 }

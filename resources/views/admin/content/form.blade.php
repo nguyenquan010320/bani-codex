@@ -6,10 +6,13 @@
     <div class="container">
         <a href="{{ $section->route('index') }}">{{ $section->label() }}</a>
         <div class="admin-page-head">
-            <h1 class="admin-page-head__title">{{ $record ? 'Sửa nội dung' : 'Tạo nội dung' }}</h1>
+            <h1 class="admin-page-head__title">{{ $record ? 'Sửa' : 'Tạo' }} {{ $section->value === 'pages' ? 'Giới thiệu' : 'nội dung' }}</h1>
             @if($record)
                 <div class="home-actions">
                     <a class="btn btn--outline" href="{{ $section->route('preview', $record->id) }}">Xem trước</a>
+                    @if($publicUrl)
+                        <a class="btn btn--outline" href="{{ $publicUrl }}" target="_blank" rel="noopener">Xem trên website</a>
+                    @endif
                     @php($action = $record->status === 'published' ? 'hide' : 'publish')
                     <form method="POST" action="{{ $section->route($action, $record->id) }}">
                         @csrf

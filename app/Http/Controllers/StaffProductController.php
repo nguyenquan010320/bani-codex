@@ -126,6 +126,8 @@ class StaffProductController extends Controller
             'actionUrls' => [
                 'save' => $product ? route('staff.products.update', $product) : route('staff.products.store'),
                 'preview' => $product ? route('staff.products.preview', $product) : null,
+                'public' => $product?->status === 'published' && $product->category?->is_active
+                    ? route('catalogue.show', $product->slug) : null,
                 'publish' => $product && $product->status !== 'published' ? route('staff.products.publish', $product) : null,
                 'hide' => $product?->status === 'published' ? route('staff.products.hide', $product) : null,
             ],

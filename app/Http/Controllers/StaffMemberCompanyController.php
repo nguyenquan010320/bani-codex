@@ -29,7 +29,7 @@ class StaffMemberCompanyController extends Controller
             'members' => MemberCompany::query()->when($canReorder, fn ($query) => $query->orderByRaw('COALESCE(sort_order, id)'))
                 ->orderBy('id')->paginate(self::PER_PAGE),
             'canReorder' => $canReorder,
-            'activeAdminNav' => 'members',
+            'membersPublic' => MemberCompany::visible()->exists(),
         ]);
     }
 
@@ -107,7 +107,6 @@ class StaffMemberCompanyController extends Controller
     {
         return Screen::render('staff.members.form', [
             'member' => $member,
-            'activeAdminNav' => 'members',
         ]);
     }
 
