@@ -349,6 +349,7 @@
     font: 700 52px / 60px var(--home-heading);
     letter-spacing: -.75px;
     text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .home-hero__lead {
@@ -357,6 +358,7 @@
     font-size: 16px;
     line-height: 26px;
     text-wrap: pretty;
+    overflow-wrap: anywhere;
 }
 
 .home-actions {
@@ -482,6 +484,47 @@
     display: block;
     width: min(100%, 320px);
     height: auto;
+}
+
+.home-about__brand.home-about__brand--photo {
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+}
+
+.home-about__brand.home-about__brand--photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.home-about__brand.home-about__brand--video {
+    aspect-ratio: auto;
+    overflow: hidden;
+    padding: 0;
+    justify-items: stretch;
+}
+
+.home-about__brand--video iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: var(--home-green);
+}
+
+.home-about__brand--video a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 4px 12px;
+    color: var(--home-green);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 .home-grid {

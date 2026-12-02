@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BusinessArea;
+use App\Models\HomePageSetting;
 use App\Models\MemberCompany;
 use App\Models\Page;
 use App\Models\Post;
@@ -11,15 +12,18 @@ use App\Models\Project;
 use App\Support\CataloguePresenter;
 use App\Support\PublicReview;
 use App\Support\Screen;
+use App\Support\SiteMedia;
 use App\Support\SiteProfile;
 use App\Support\WebsitePresenter;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HomeController extends Controller
 {
     public function __invoke(CataloguePresenter $catalogue, WebsitePresenter $website, SiteProfile $profile): View
     {
         $review = PublicReview::enabled();
+        $homeSettings = HomePageSetting::current();
         $aboutBody = Page::published()->where('slug', Page::ABOUT_SLUG)->value('body');
         $members = MemberCompany::visible()->orderBy('id')->get()
             ->sortBy(fn (MemberCompany $member) => $member->displayPosition())->values()
@@ -60,6 +64,14 @@ class HomeController extends Controller
             ->map(fn (Post $post) => $website->post($post));
 
         return Screen::render('home', [
+            'homeSettings' => $homeSettings,
+            'bannerImage' => $homeSettings?->banner_image_id ? [
+                'url' => route('home.image', ['block' => 'banner', 'file' => $homeSettings->banner_image_id]),
+                'alt' => $homeSettings->banner_image_alt ?? $homeSettings->banner_title ?? HomePageSetting::BANNER_TITLE,
+            ] : null,
+            'aboutImageUrl' => $homeSettings?->about_mode === 'image' && $homeSettings->about_image_id
+                ? route('home.image', ['block' => 'about', 'file' => $homeSettings->about_image_id]) : null,
+            'aboutVideoId' => $homeSettings?->about_mode === 'youtube' ? $homeSettings->about_video_id : null,
             'aboutSummary' => $website->aboutSummary($aboutBody ?? ''),
             'contactInfo' => $profile->contact(),
             'sampleHeroImage' => $review ? asset(config('bani-home-preview.hero_image')) : null,
@@ -71,5 +83,18 @@ class HomeController extends Controller
             'projects' => $projects->isNotEmpty() ? $projects : PublicReview::cards('projects'),
             'posts' => $posts->isNotEmpty() ? $posts : PublicReview::cards('posts'),
         ]);
+    }
+
+    public function image(string $block, int $file): StreamedResponse
+    {
+        $settings = HomePageSetting::current();
+        $image = match (true) {
+            $block === 'banner' => $settings?->bannerImage,
+            $settings?->about_mode === 'image' => $settings->aboutImage,
+            default => null,
+        };
+        abort_unless($image?->id === $file, 404);
+
+        return SiteMedia::image($image);
     }
 }

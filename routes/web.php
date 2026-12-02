@@ -6,6 +6,7 @@ use App\Http\Controllers\InquirySubmissionController;
 use App\Http\Controllers\StaffCategoryController;
 use App\Http\Controllers\StaffContentController;
 use App\Http\Controllers\StaffDashboardController;
+use App\Http\Controllers\StaffHomePageController;
 use App\Http\Controllers\StaffInquiryController;
 use App\Http\Controllers\StaffMemberCompanyController;
 use App\Http\Controllers\StaffProductController;
@@ -18,6 +19,8 @@ use App\Http\Middleware\RequireStaffRole;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/trang-chu/anh/{block}/{file}', [HomeController::class, 'image'])
+    ->whereIn('block', ['banner', 'about'])->whereNumber('file')->name('home.image');
 
 Route::controller(WebsiteController::class)->name('website.')->group(function (): void {
     Route::get('/gioi-thieu', 'about')->name('about');
@@ -59,8 +62,14 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
 
     Route::middleware(['auth', EnsureActiveStaff::class])->group(function (): void {
         Route::get('/', StaffDashboardController::class)->name('home');
-        Route::get('/trang-chu', [StaffDashboardController::class, 'websiteHome'])
-            ->middleware(RequireStaffRole::class.':admin,editor')->name('website.home');
+        Route::controller(StaffHomePageController::class)->prefix('trang-chu')->name('website.home')
+            ->middleware(RequireStaffRole::class.':admin,editor')->group(function (): void {
+                Route::get('/', 'edit');
+                Route::post('/banner', 'banner')->name('.banner');
+                Route::post('/ve-chung-toi', 'about')->name('.about');
+                Route::get('/anh/{block}/{file}', 'image')->whereIn('block', ['banner', 'about'])
+                    ->whereNumber('file')->name('.image');
+            });
         Route::post('/dang-xuat', [StaffSessionController::class, 'destroy'])->name('logout');
 
         Route::controller(StaffInquiryController::class)->prefix('yeu-cau')->name('inquiries.')

@@ -28,11 +28,4 @@ class StaffDashboardController extends Controller
             'membersPublic' => $user->hasRole('admin') && MemberCompany::visible()->exists(),
         ]);
     }
-
-    public function websiteHome(Request $request): View
-    {
-        return Screen::render('staff.website.home', [
-            'membersPublic' => $request->user()->hasRole('admin') && MemberCompany::visible()->exists(),
-        ]);
-    }
 }

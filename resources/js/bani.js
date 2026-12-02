@@ -222,9 +222,25 @@
         });
     }
 
+    function initAboutMediaForm() {
+        var form = document.querySelector("[data-home-about-form]");
+        if (!form) return;
+
+        var mode = form.querySelector("[data-home-about-mode]");
+        var options = form.querySelectorAll("[data-home-about-option]");
+        function update() {
+            options.forEach(function (option) {
+                option.hidden = option.dataset.homeAboutOption !== mode.value;
+            });
+        }
+        mode.addEventListener("change", update);
+        update();
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
         initAdminNav();
+        initAboutMediaForm();
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();

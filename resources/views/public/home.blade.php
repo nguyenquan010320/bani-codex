@@ -3,7 +3,7 @@
 @php
     $areaIcons = ['bat-dong-san' => 'apartment', 'noi-that' => 'chair', 'my-thuat' => 'palette'];
     $productWithPhoto = $products->first(fn ($product) => $product['cover'] && !$product['isDemo']);
-    $materialPhoto = $productWithPhoto['cover'] ?? ($sampleHeroImage ? [
+    $materialPhoto = $bannerImage ?? $productWithPhoto['cover'] ?? ($sampleHeroImage ? [
         'url' => $sampleHeroImage,
         'alt' => 'Cận cảnh bề mặt bê tông khí chưng áp',
     ] : null);
@@ -17,8 +17,12 @@
     <div class="container home-hero__grid">
         <div class="home-hero__copy">
             <p class="home-badge home-hero__badge"><span class="home-desktop-text">Lĩnh vực chủ đạo</span><span class="home-mobile-text">Chủ đạo</span> · {{ $siteBrand['name'] }}</p>
-            <h1 id="home-title">Bê tông khí chưng áp cho công trình</h1>
-            <p class="home-hero__lead">Cung ứng tấm panel ALC và gạch bê tông khí chưng áp AA cho nhà thầu, kiến trúc sư và chủ đầu tư<span class="home-desktop-text"> trên toàn quốc</span>.</p>
+            <h1 id="home-title">{{ $homeSettings?->banner_title ?? \App\Models\HomePageSetting::BANNER_TITLE }}</h1>
+            @if($homeSettings?->banner_description !== null)
+                <p class="home-hero__lead">{{ $homeSettings->banner_description }}</p>
+            @else
+                <p class="home-hero__lead">{{ \App\Models\HomePageSetting::BANNER_DESCRIPTION }}<span class="home-desktop-text">{{ \App\Models\HomePageSetting::BANNER_DESKTOP_SUFFIX }}</span>.</p>
+            @endif
             <div class="home-actions">
                 <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">Nhận báo giá</a>
                 <a class="home-arrow" href="#san-pham">Xem sản phẩm <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
@@ -27,13 +31,14 @@
         @if($materialPhoto)
             <figure class="home-media home-hero__visual">
                 <img src="{{ $materialPhoto['url'] }}" alt="{{ $materialPhoto['alt'] }}" width="512" height="382" fetchpriority="high">
-                @unless($productWithPhoto)<figcaption>Ảnh minh họa</figcaption>@endunless
+                @if(!$bannerImage && !$productWithPhoto)<figcaption>Ảnh minh họa</figcaption>@endif
             </figure>
         @endif
     </div>
 </section>
 
-<section class="home-section home-section--tint home-about" id="gioi-thieu" aria-labelledby="home-about-title">
+<section class="home-section home-section--tint home-about" id="gioi-thieu" aria-labelledby="home-about-title"
+    @if($aboutVideoId) data-contact-dock-avoid @endif>
     <div class="container home-about__grid">
         <div class="home-about__copy">
             <header class="home-heading">
@@ -43,7 +48,18 @@
             <p class="home-about__summary">{{ $aboutSummary }}</p>
             <a class="btn btn--gold" href="{{ $navUrls['about'] }}">Xem thêm</a>
         </div>
-        @if($siteBrand['logoUrl'])
+        @if($aboutVideoId)
+            <div class="home-card home-about__brand home-about__brand--video">
+                <iframe src="{{ \App\Support\YouTubeVideo::embed($aboutVideoId) }}" title="Video giới thiệu {{ $siteBrand['name'] }}"
+                    width="640" height="360" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+                    allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                <a href="{{ \App\Support\YouTubeVideo::watch($aboutVideoId) }}" target="_blank" rel="noopener">Mở trên YouTube</a>
+            </div>
+        @elseif($aboutImageUrl)
+            <div class="home-card home-about__brand home-about__brand--photo">
+                <img src="{{ $aboutImageUrl }}" alt="{{ $homeSettings->about_image_alt ?? 'Ảnh giới thiệu '.$siteBrand['name'] }}" loading="lazy">
+            </div>
+        @elseif($siteBrand['logoUrl'])
             <div class="home-card home-about__brand">
                 <img src="{{ $siteBrand['logoUrl'] }}" alt="Logo {{ $siteBrand['name'] }}" loading="lazy">
             </div>

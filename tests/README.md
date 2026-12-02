@@ -55,6 +55,8 @@ npx playwright show-report storage/framework/testing/browser-report
 
 Để kiểm tra riêng điều hướng quản trị, dùng `npx playwright test admin-navigation.spec.js`. Dùng schema thử mới khi chạy nhóm này trên MySQL vì các ca tạo bài Giới thiệu và công ty thành viên.
 
+Để kiểm tra riêng hai form chỉnh Trang chủ, dùng `npx playwright test homepage-settings.spec.js`. Hai ca dùng ảnh có sẵn trong repo để thử tải ảnh, mở trang chủ bằng phiên khách và mô phỏng nội dung trong iframe YouTube. Chạy trên schema thử mới để kiểm tra được cả trạng thái mặc định.
+
 Mặc định fixture dùng SQLite tạm. Để dùng MySQL, chuẩn bị một schema riêng có tên theo mẫu `banigroup_*browser_test` và tài khoản chỉ có quyền trên schema đó. Fixture chạy migration thông thường rồi nạp dữ liệu kiểm thử.
 
 ```powershell

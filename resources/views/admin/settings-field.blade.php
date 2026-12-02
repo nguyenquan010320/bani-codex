@@ -8,11 +8,13 @@
 <div class="settings-form__field">
     <label class="form-label" for="{{ $id }}">{{ $label }}</label>
     @if($inputType === 'textarea')
-        <textarea id="{{ $id }}" class="form-textarea" name="{{ $field }}" rows="2" maxlength="{{ $max }}"
+        <textarea id="{{ $id }}" class="form-textarea" name="{{ $field }}" rows="{{ $rows ?? 2 }}" maxlength="{{ $max }}"
+            @isset($placeholder) placeholder="{{ $placeholder }}" @endisset
             @if($description) aria-describedby="{{ $description }}" @endif @error($field) aria-invalid="true" @enderror>{{ $inputValue }}</textarea>
     @else
         <input id="{{ $id }}" class="form-input" type="{{ $inputType }}" name="{{ $field }}" value="{{ $inputValue }}"
             maxlength="{{ $max }}" @required($required ?? false)
+            @isset($placeholder) placeholder="{{ $placeholder }}" @endisset
             @if($description) aria-describedby="{{ $description }}" @endif @error($field) aria-invalid="true" @enderror>
     @endif
     @error($field) <p class="form-error" id="{{ $id }}-error">{{ $message }}</p> @enderror

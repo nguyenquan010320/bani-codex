@@ -9,15 +9,16 @@
         [
             'title' => 'Banner đầu trang',
             'publicUrl' => route('home'),
-            'source' => 'Ảnh được chọn tự động từ sản phẩm công bố có ảnh bìa phù hợp. Bản local có thể hiện ảnh minh họa khi chưa có ảnh.',
-            'pending' => 'Tiêu đề, mô tả, chữ trên nút và ảnh banner riêng chưa có trường chỉnh sửa.',
+            'source' => 'Cập nhật tiêu đề, mô tả và ảnh hiển thị ở đầu trang.',
+            'form' => 'banner',
+            'pending' => 'Nhãn hai nút và bố cục của banner chưa có trường chỉnh sửa.',
             'links' => ['Ảnh bìa sản phẩm' => $website['products']['url']],
         ],
         [
             'title' => 'Về chúng tôi',
             'anchor' => 'gioi-thieu',
-            'source' => 'Tóm tắt tự động từ bài Giới thiệu đã xuất bản. Ảnh lấy từ logo trong Cấu hình website.',
-            'pending' => 'Nhãn, tiêu đề, tóm tắt dự phòng và ảnh hoặc video giới thiệu riêng chưa có trường chỉnh sửa.',
+            'source' => 'Đoạn tóm tắt lấy từ bài Giới thiệu đã xuất bản. Chọn logo, ảnh hoặc video cho cột bên phải.',
+            'form' => 'about',
             'links' => ['Giới thiệu' => $website['about']['url']] + ($settings
                 ? ['Logo' => \App\Support\StaffNavigation::settingsUrl('doanh-nghiep')] : []),
         ],
@@ -84,6 +85,10 @@
             </div>
             <a class="btn btn--outline" href="{{ route('home') }}" target="_blank" rel="noopener">Xem trên website</a>
         </div>
+        @include('partials.staff-feedback')
+        @unless($homeSettings)
+            <p class="alert" role="status">Đang dùng nội dung mặc định. Cần cập nhật cơ sở dữ liệu để mở chức năng lưu hai khối đầu trang.</p>
+        @endunless
         <ul class="card admin-home-blocks" aria-label="Các khối trên trang chủ">
             @foreach($blocks as $block)
                 <li class="admin-home-block" aria-labelledby="home-block-{{ $loop->index }}">
@@ -110,6 +115,9 @@
                                 aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
                         @endif
                     </div>
+                    @if($homeSettings && isset($block['form']))
+                        @include('admin.homepage.'.$block['form'], ['clearedFields' => [], 'headingId' => 'home-block-'.$loop->index])
+                    @endif
                 </li>
             @endforeach
         </ul>
