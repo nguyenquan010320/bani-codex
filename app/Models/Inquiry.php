@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Inquiry extends Model
 {
+    private const CODE_PREFIX = 'BG-';
+
     public const STATUSES = [
         'new' => 'Mới',
         'in_progress' => 'Đang xử lý',
@@ -70,9 +72,29 @@ class Inquiry extends Model
         });
     }
 
+    public function scopeMatchingKeyword(Builder $query, string $keyword): Builder
+    {
+        if (preg_match('/^'.self::CODE_PREFIX.'([1-9][0-9]*)$/iD', $keyword, $code)) {
+            return $query->whereKey(filter_var($code[1], FILTER_VALIDATE_INT) ?: 0);
+        }
+
+        $literal = '%'.strtr($keyword, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $phone = preg_match('/^[0-9+().\s-]+$/Du', $keyword) ? preg_replace('/[^0-9]/', '', $keyword) : '';
+
+        return $query->where(function (Builder $matches) use ($literal, $phone): void {
+            $matches->whereRaw("name LIKE ? ESCAPE '!'", [$literal])
+                ->orWhereRaw("email LIKE ? ESCAPE '!'", [$literal]);
+            if ($phone !== '') {
+                $separators = [' ', '-', '.', '(', ')', '+', "\t", "\u{00A0}"];
+                $number = array_reduce($separators, fn (string $column) => "REPLACE($column, ?, '')", 'phone');
+                $matches->orWhereRaw("$number LIKE ?", [...$separators, '%'.$phone.'%']);
+            }
+        });
+    }
+
     public function code(): string
     {
-        return 'BG-'.$this->getKey();
+        return self::CODE_PREFIX.$this->getKey();
     }
 
     public function canRetryNotification(): bool

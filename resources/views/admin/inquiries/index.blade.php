@@ -10,11 +10,6 @@
         ['value' => 'mine', 'label' => 'Của tôi'],
         ['value' => 'all', 'label' => 'Tất cả'],
     ];
-    $statusOptions = [
-        ['value' => 'new', 'label' => 'Mới'],
-        ['value' => 'in_progress', 'label' => 'Đang xử lý'],
-        ['value' => 'completed', 'label' => 'Hoàn tất'],
-    ];
     $inboxUrl = $adminNavUrls['inbox'] ?? '/quan-tri/yeu-cau';
 @endphp
 
@@ -45,35 +40,45 @@
             </div>
         @endif
 
-        {{-- Filters: status & scope (GET) --}}
         <div class="filter-panel">
             <div class="filter-pills" role="navigation" aria-label="Lọc nhanh theo trạng thái">
-                @foreach ($statusOptions as $opt)
-                    @php
-                        $quickUrl = $inboxUrl . '?status=' . urlencode($opt['value']) . '&scope=' . urlencode($currentScope);
-                    @endphp
+                @foreach ($statuses as $value => $label)
                     <a
-                        href="{{ $quickUrl }}"
-                        class="filter-pill {{ $currentStatus === $opt['value'] ? 'filter-pill--active' : '' }}"
-                        @if ($currentStatus === $opt['value']) aria-current="page" @endif
+                        href="{{ route('staff.inquiries.index', array_replace($filterQuery, ['status' => $value])) }}"
+                        class="filter-pill {{ $currentStatus === $value ? 'filter-pill--active' : '' }}"
+                        @if ($currentStatus === $value) aria-current="page" @endif
                     >
-                        {{ $opt['label'] }}
-                        @if (isset($statusCounts[$opt['value']]))
-                            <span>({{ $statusCounts[$opt['value']] }})</span>
+                        {{ $label }}
+                        @if (isset($statusCounts[$value]))
+                            <span>({{ $statusCounts[$value] }})</span>
                         @endif
                     </a>
                 @endforeach
             </div>
 
-            <form action="{{ $inboxUrl }}" method="GET" class="filter-form">
+            <form action="{{ $inboxUrl }}" method="GET" class="filter-form filter-form--inquiries" role="search" aria-label="Tìm và lọc yêu cầu">
+                <div class="form-group">
+                    <label for="filter-keyword" class="form-label">Tìm yêu cầu</label>
+                    <input id="filter-keyword" class="form-input" type="search" name="q" value="{{ $filterQuery['q'] ?? '' }}"
+                        maxlength="254" autocomplete="off" placeholder="Mã BG-19, tên, số điện thoại hoặc email">
+                </div>
+
                 <div class="form-group">
                     <label for="filter-status" class="form-label">Trạng thái xử lý</label>
                     <select id="filter-status" name="status" class="form-select">
-                        @foreach ($statusOptions as $opt)
-                            <option value="{{ $opt['value'] }}" @if ($currentStatus === $opt['value']) selected @endif>
-                                {{ $opt['label'] }}
+                        @foreach ($statuses as $value => $label)
+                            <option value="{{ $value }}" @selected($currentStatus === $value)>
+                                {{ $label }}
                             </option>
                         @endforeach
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filter-notification" class="form-label">Thông báo email</label>
+                    <select id="filter-notification" name="notification" class="form-select">
+                        <option value="">Tất cả thông báo</option>
+                        <option value="failed" @selected(($filterQuery['notification'] ?? '') === 'failed')>Gửi email lỗi</option>
                     </select>
                 </div>
 
@@ -223,12 +228,11 @@
             @endif
         @else
             <div class="empty-state" role="status">
-                @if (!empty($hasAnyInquiries))
+                @if ($hasActiveFilters || $hasAnyInquiries)
                     <h2 class="empty-state__title">Không có kết quả</h2>
                     <p class="empty-state__desc">
-                        Không có yêu cầu nào khớp với trạng thái và phạm vi đang chọn.
+                        Không có yêu cầu nào khớp với từ khóa và bộ lọc đã chọn.
                     </p>
-                    <a href="{{ $resetFilterUrl ?? $inboxUrl }}" class="btn btn--navy">Xóa lọc</a>
                 @else
                     <h2 class="empty-state__title">Chưa có yêu cầu</h2>
                     <p class="empty-state__desc">

@@ -25,19 +25,30 @@ class StaffInquiryController extends Controller
         $actor = $request->user();
         $scopes = $actor->hasRole('admin') ? ['all' => 'Tất cả', 'unassigned' => 'Chưa giao']
             : ['unassigned' => 'Chưa giao', 'mine' => 'Của tôi'];
+        $statuses = ['all' => 'Tất cả trạng thái'] + Inquiry::STATUSES;
         $status = $request->query('status', 'new');
         $scope = $request->query('scope', array_key_first($scopes));
-        abort_unless(is_string($status) && isset(Inquiry::STATUSES[$status]) && is_string($scope) && isset($scopes[$scope]), 404);
+        $keyword = $request->query('q', '');
+        $notification = $request->query('notification', '');
+        abort_unless(is_string($status) && isset($statuses[$status]) && is_string($scope) && isset($scopes[$scope])
+            && (is_string($keyword) || $keyword === null) && mb_strlen($keyword ?? '') <= 254
+            && in_array($notification, ['', null, 'failed'], true), 404);
+        $keyword = trim($keyword ?? '');
+        $notification ??= '';
+        $filterQuery = array_filter(['status' => $status, 'scope' => $scope, 'q' => $keyword, 'notification' => $notification], fn (string $value) => $value !== '');
 
         $visible = Inquiry::visibleTo($actor);
         $hasInquiries = (clone $visible)->exists();
         $visible->when($scope === 'unassigned', fn ($query) => $query->whereNull('assignee_id'))
-            ->when($scope === 'mine', fn ($query) => $query->where('assignee_id', $actor->id));
+            ->when($scope === 'mine', fn ($query) => $query->where('assignee_id', $actor->id))
+            ->when($keyword !== '', fn ($query) => $query->matchingKeyword($keyword))
+            ->when($notification === 'failed', fn ($query) => $query->where('notification_status', 'failed'));
         $statusCounts = (clone $visible)->select('status')->selectRaw('count(*) as total')
             ->groupBy('status')->pluck('total', 'status');
-        $inquiries = $visible->with('assignee:id,name')->where('status', $status)
+        $statusCounts['all'] = $statusCounts->sum();
+        $inquiries = $visible->with('assignee:id,name')->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(20)->appends(['status' => $status, 'scope' => $scope])
+            ->paginate(20)->appends($filterQuery)
             ->through(fn (Inquiry $inquiry): array => [
                 'detailUrl' => route('staff.inquiries.show', $inquiry),
                 'code' => $inquiry->code(),
@@ -56,7 +67,8 @@ class StaffInquiryController extends Controller
             'inquiries' => $inquiries,
             'hasInquiries' => $hasInquiries,
             'hasAnyInquiries' => $hasInquiries,
-            'hasActiveFilters' => $status !== 'new' || $scope !== array_key_first($scopes),
+            'hasActiveFilters' => $keyword !== '' || $notification !== '' || $status !== 'new' || $scope !== array_key_first($scopes),
+            'filterQuery' => $filterQuery,
             'resetFilterUrl' => route('staff.inquiries.index'),
             'statusCounts' => $statusCounts,
             'filters' => [
@@ -66,7 +78,7 @@ class StaffInquiryController extends Controller
             ],
             'flashSuccess' => session('status'),
             'flashNotice' => session('notice'),
-            'statuses' => Inquiry::STATUSES,
+            'statuses' => $statuses,
             'scopes' => $scopes,
         ]);
     }
