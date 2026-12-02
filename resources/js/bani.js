@@ -237,10 +237,29 @@
         update();
     }
 
+    function initHomeFeaturedForms() {
+        document.querySelectorAll("[data-home-featured]").forEach(function (form) {
+            var slots = form.querySelectorAll("[data-home-featured-slot]");
+            form.querySelectorAll("[data-home-featured-up]").forEach(function (button) {
+                var position = Number(button.dataset.homeFeaturedUp);
+                button.hidden = false;
+                button.addEventListener("click", function () {
+                    var current = slots[position];
+                    var previous = slots[position - 1];
+                    var value = current.value;
+                    current.value = previous.value;
+                    previous.value = value;
+                    previous.focus();
+                });
+            });
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
         initAdminNav();
         initAboutMediaForm();
+        initHomeFeaturedForms();
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();

@@ -67,6 +67,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/', 'edit');
                 Route::post('/banner', 'banner')->name('.banner');
                 Route::post('/ve-chung-toi', 'about')->name('.about');
+                Route::post('/noi-bat/{section}', 'featured')->name('.featured');
                 Route::get('/anh/{block}/{file}', 'image')->whereIn('block', ['banner', 'about'])
                     ->whereNumber('file')->name('.image');
             });

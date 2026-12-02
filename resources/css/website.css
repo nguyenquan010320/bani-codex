@@ -89,6 +89,25 @@
     object-fit: cover;
     border-radius: var(--radius-sm);
 }
+.editor-form.admin-home-featured {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin-top: 0.25rem;
+    scroll-margin-top: 1rem;
+}
+.admin-home-featured__slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.85rem;
+}
+.admin-home-featured__slot {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.35rem;
+    min-width: 0;
+}
+.admin-home-featured__slot button[hidden] { display: none; }
 .settings-form__field { display: grid; gap: .3rem; min-width: 0; }
 .settings-form__logo { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; }
 .settings-form__logo > div { flex: 1 1 16rem; min-width: 0; }

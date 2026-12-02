@@ -16,6 +16,13 @@ class HomePageSetting extends Model
 
     public $incrementing = false;
 
+    protected $casts = ['featured_items' => 'array'];
+
+    public function supportsFeaturedItems(): bool
+    {
+        return array_key_exists('featured_items', $this->attributes);
+    }
+
     public static function current(): ?self
     {
         // Keep the old homepage available until an installation runs the migration.

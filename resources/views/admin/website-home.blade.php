@@ -25,8 +25,8 @@
         [
             'title' => 'Sản phẩm bê tông khí chưng áp',
             'anchor' => 'san-pham',
-            'source' => 'Tự lấy tối đa ba sản phẩm đã công bố thuộc nhóm đang hiển thị, ưu tiên sản phẩm có ảnh bìa trên bản công khai.',
-            'pending' => 'Tiêu đề khối và danh sách sản phẩm ghim trên trang chủ chưa có trường chỉnh sửa.',
+            'source' => 'Chọn tối đa ba sản phẩm đã công bố thuộc nhóm đang hiển thị.',
+            'featuredKey' => 'san-pham',
             'links' => ['Sản phẩm' => $website['products']['url']],
         ],
         [
@@ -39,15 +39,16 @@
         [
             'title' => 'Dự án tiêu biểu',
             'anchor' => 'du-an',
-            'source' => 'Tự lấy tối đa ba dự án công bố gần nhất. Bản local có thể hiện dự án minh họa khi danh sách trống.',
-            'pending' => 'Tiêu đề khối và danh sách dự án ghim chưa có trường chỉnh sửa.',
+            'source' => 'Chọn tối đa ba dự án đã công bố có lĩnh vực đang hiển thị.',
+            'featuredKey' => 'du-an',
             'links' => ['Dự án' => $website['projects']['url']],
         ],
         [
             'title' => 'Tin tức & Tài liệu kỹ thuật',
             'publicUrl' => $website['posts']['public'],
-            'source' => 'Tự lấy tối đa ba bài công bố gần nhất và hiện trên trang chủ desktop. Bản local có thể hiện bài minh họa khi danh sách trống.',
-            'pending' => 'Tiêu đề khối, danh sách bài ghim và hiển thị khối trên điện thoại chưa có trường chỉnh sửa.',
+            'source' => 'Chọn tối đa ba bài đã công bố cho khối Tin tức trên trang chủ desktop.',
+            'featuredKey' => 'tin-tuc',
+            'desktopAnchor' => 'tin-tuc',
             'links' => ['Tin tức' => $website['posts']['url']],
         ],
         [
@@ -114,10 +115,20 @@
                             <a href="{{ $block['publicUrl'] ?? rtrim(route('home'), '/').'/#'.$block['anchor'] }}" target="_blank" rel="noopener"
                                 aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
                         @endif
+                        @isset($block['desktopAnchor'])
+                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['desktopAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ desktop</a>
+                        @endisset
                     </div>
                     @if($homeSettings && isset($block['form']))
                         @include('admin.homepage.'.$block['form'], ['clearedFields' => [], 'headingId' => 'home-block-'.$loop->index])
                     @endif
+                    @isset($block['featuredKey'])
+                        @if(isset($featured[$block['featuredKey']]))
+                            @include('admin.homepage.featured', $featured[$block['featuredKey']] + ['headingId' => 'home-block-'.$loop->index])
+                        @else
+                            <p>Cần cập nhật cơ sở dữ liệu để lưu thứ tự. Trang chủ đang chọn mục tự động.</p>
+                        @endif
+                    @endisset
                 </li>
             @endforeach
         </ul>

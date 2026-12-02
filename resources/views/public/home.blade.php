@@ -2,8 +2,7 @@
 
 @php
     $areaIcons = ['bat-dong-san' => 'apartment', 'noi-that' => 'chair', 'my-thuat' => 'palette'];
-    $productWithPhoto = $products->first(fn ($product) => $product['cover'] && !$product['isDemo']);
-    $materialPhoto = $bannerImage ?? $productWithPhoto['cover'] ?? ($sampleHeroImage ? [
+    $materialPhoto = $bannerImage ?? $defaultBannerCover ?? ($sampleHeroImage ? [
         'url' => $sampleHeroImage,
         'alt' => 'Cận cảnh bề mặt bê tông khí chưng áp',
     ] : null);
@@ -31,7 +30,7 @@
         @if($materialPhoto)
             <figure class="home-media home-hero__visual">
                 <img src="{{ $materialPhoto['url'] }}" alt="{{ $materialPhoto['alt'] }}" width="512" height="382" fetchpriority="high">
-                @if(!$bannerImage && !$productWithPhoto)<figcaption>Ảnh minh họa</figcaption>@endif
+                @if(!$bannerImage && !$defaultBannerCover)<figcaption>Ảnh minh họa</figcaption>@endif
             </figure>
         @endif
     </div>

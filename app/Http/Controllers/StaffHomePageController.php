@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\HomePageSetting;
 use App\Models\MediaFile;
 use App\Models\MemberCompany;
+use App\Support\HomeFeaturedSection;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\YouTubeVideo;
@@ -24,10 +25,48 @@ class StaffHomePageController extends Controller
 {
     public function edit(Request $request): View
     {
+        $homeSettings = HomePageSetting::current()?->load(['bannerImage', 'aboutImage']);
+        $featured = [];
+        if ($homeSettings?->supportsFeaturedItems()) {
+            foreach (HomeFeaturedSection::cases() as $section) {
+                $saved = $section->saved($homeSettings);
+                $featured[$section->value] = $section->formOptions($saved) + ['section' => $section, 'saved' => $saved];
+            }
+        }
+
         return Screen::render('staff.website.home', [
-            'homeSettings' => HomePageSetting::current()?->load(['bannerImage', 'aboutImage']),
+            'homeSettings' => $homeSettings,
+            'featured' => $featured,
             'membersPublic' => $request->user()->hasRole('admin') && MemberCompany::visible()->exists(),
         ]);
+    }
+
+    public function featured(Request $request, HomeFeaturedSection $section): RedirectResponse
+    {
+        abort_unless(HomePageSetting::current()?->supportsFeaturedItems(), 503);
+        $field = $section->field();
+        $data = $request->validate([
+            $field => ['present', 'array', 'list', 'max:'.HomeFeaturedSection::LIMIT],
+            $field.'.*' => ['nullable', 'integer', 'min:1', 'distinct'],
+        ], [
+            $field.'.max' => 'Chọn tối đa ba mục cho mỗi khối.',
+            $field.'.*.distinct' => 'Mỗi mục chỉ được chọn một lần trong cùng khối.',
+        ]);
+        $ids = array_values(array_map('intval', array_filter($data[$field], fn ($id) => $id !== null)));
+
+        DB::transaction(function () use ($section, $ids, $field): void {
+            $settings = HomePageSetting::lockForUpdate()->findOrFail(1);
+            // An old selection can be kept or removed after it becomes hidden. A new selection must be public.
+            $new = array_values(array_diff($ids, $section->saved($settings)));
+            if ($new !== [] && $section->published()->whereKey($new)->count() !== count($new)) {
+                throw ValidationException::withMessages([$field => 'Chỉ có thể chọn thêm mục đang công khai.']);
+            }
+            $settings->featured_items = array_replace($settings->featured_items ?? [], [$section->value => $ids]);
+            $settings->save();
+        }, 3);
+
+        return redirect(route('staff.website.home').'#noi-bat-'.$section->value, 303)
+            ->with('homepage_featured_saved', $section->value);
     }
 
     public function banner(Request $request): RedirectResponse

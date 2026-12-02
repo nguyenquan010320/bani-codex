@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
 use App\Support\CataloguePresenter;
+use App\Support\HomeFeaturedSection;
 use App\Support\PublicReview;
 use App\Support\Screen;
 use App\Support\SiteMedia;
@@ -35,14 +36,18 @@ class HomeController extends Controller
                     : null,
             ])->all();
         $membersAreIllustrative = $review && $members === [];
-        $products = Product::published()->with('coverFile')
+        $productsQuery = HomeFeaturedSection::Products->published()->with('coverFile')
             ->when($review, fn ($query) => $query->orderByRaw('CASE slug WHEN ? THEN 1 WHEN ? THEN 2 ELSE 0 END', [
                 'minh-hoa-tam-be-tong-khi', 'minh-hoa-gach-aac',
             ]))
             ->orderByRaw('cover_file_id IS NULL')
-            ->latest('published_at')->latest('id')->limit(3)->get()
-            ->map(function (Product $product) use ($catalogue, $review): array {
-                $card = $catalogue->card($product);
+            ->latest('published_at')->latest('id');
+        $automaticProducts = (clone $productsQuery)->limit(HomeFeaturedSection::LIMIT)->get();
+        $automaticCards = $automaticProducts->mapWithKeys(fn (Product $product) => [$product->id => $catalogue->card($product)]);
+        $bannerProduct = $automaticCards->first(fn (array $card) => $card['cover'] && ! $card['isDemo']);
+        $products = HomeFeaturedSection::ordered($productsQuery, HomeFeaturedSection::Products->saved($homeSettings), $automaticProducts)
+            ->map(function (Product $product) use ($catalogue, $automaticCards, $review): array {
+                $card = $automaticCards->get($product->id) ?? $catalogue->card($product);
                 $sampleImage = $review && ! $card['cover'] ? config('bani-home-preview.product_images.'.$product->slug) : null;
                 if ($sampleImage) {
                     $card['cover'] = ['url' => asset($sampleImage), 'alt' => 'Ảnh minh họa '.$product->name];
@@ -54,13 +59,15 @@ class HomeController extends Controller
             });
         $areas = BusinessArea::published()->withCoverProject()->orderBy('sort_order')->orderBy('id')->get()
             ->keyBy('slug')->map(fn (BusinessArea $area) => $website->areaCard($area));
-        $projects = Project::published()->with(['images', 'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
-            ->latest('published_at')->latest('id')->limit(3)->get()
+        $projectsQuery = HomeFeaturedSection::Projects->published()->with(['images', 'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
+            ->latest('published_at')->latest('id');
+        $projects = HomeFeaturedSection::ordered($projectsQuery, HomeFeaturedSection::Projects->saved($homeSettings))
             ->map(fn (Project $project) => $website->project($project) + [
                 'area' => $project->areas->first()?->name,
                 'scope' => $project->bani_scope,
             ]);
-        $posts = Post::published()->with('coverFile')->latest('published_at')->latest('id')->limit(3)->get()
+        $postsQuery = HomeFeaturedSection::Posts->published()->with('coverFile')->latest('published_at')->latest('id');
+        $posts = HomeFeaturedSection::ordered($postsQuery, HomeFeaturedSection::Posts->saved($homeSettings))
             ->map(fn (Post $post) => $website->post($post));
 
         return Screen::render('home', [
@@ -72,6 +79,7 @@ class HomeController extends Controller
             'aboutImageUrl' => $homeSettings?->about_mode === 'image' && $homeSettings->about_image_id
                 ? route('home.image', ['block' => 'about', 'file' => $homeSettings->about_image_id]) : null,
             'aboutVideoId' => $homeSettings?->about_mode === 'youtube' ? $homeSettings->about_video_id : null,
+            'defaultBannerCover' => $bannerProduct['cover'] ?? null,
             'aboutSummary' => $website->aboutSummary($aboutBody ?? ''),
             'contactInfo' => $profile->contact(),
             'sampleHeroImage' => $review ? asset(config('bani-home-preview.hero_image')) : null,

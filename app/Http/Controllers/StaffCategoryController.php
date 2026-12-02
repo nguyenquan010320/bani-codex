@@ -13,15 +13,10 @@ use Illuminate\View\View;
 
 class StaffCategoryController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $categories = ProductCategory::query()->withCount(['products as published_product_count' =>
-            fn ($products) => $products->where('status', 'published'),
+        $categories = ProductCategory::query()->withCount(['products as published_product_count' => fn ($products) => $products->where('status', 'published'),
         ])->orderBy('sort_order')->orderBy('id')->paginate(20);
-
-        if ($request->session()->has('categoryHideConfirmation') && $request->session()->hasOldInput('_categoryForm')) {
-            $request->session()->keep('categoryHideConfirmation');
-        }
 
         return Screen::render('staff.categories.index', [
             'categories' => $categories,
@@ -84,9 +79,11 @@ class StaffCategoryController extends Controller
         }
 
         if ($affected !== null) {
+            // Other requests in the browser session can consume flash data before the confirmation is submitted.
+            $request->session()->put('categoryHideConfirmation', ['id' => $category->id, 'count' => $affected]);
+
             return $response->withFragment('nhom-'.$category->id)
-                ->withInput($fields + ['_categoryForm' => $category->id])
-                ->with('categoryHideConfirmation', ['id' => $category->id, 'count' => $affected]);
+                ->withInput($fields + ['_categoryForm' => $category->id]);
         }
 
         $request->session()->forget('categoryHideConfirmation');

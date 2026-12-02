@@ -143,6 +143,7 @@ class CatalogueTest extends TestCase
         $this->post($edit, $hide + ['confirmed_product_count' => 1])->assertStatus(303);
         $this->assertTrue($category->refresh()->is_active);
         $this->get('/quan-tri/nhom-san-pham')->assertSee('2 sản phẩm đang công khai sẽ bị ảnh hưởng');
+        $this->get('/lien-he')->assertOk();
         $this->post($edit, $hide + ['confirmed_product_count' => 2])->assertRedirect('/quan-tri/nhom-san-pham');
 
         $this->assertFalse($category->refresh()->is_active);

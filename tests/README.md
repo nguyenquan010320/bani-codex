@@ -57,6 +57,8 @@ npx playwright show-report storage/framework/testing/browser-report
 
 Để kiểm tra riêng hai form chỉnh Trang chủ, dùng `npx playwright test homepage-settings.spec.js`. Hai ca dùng ảnh có sẵn trong repo để thử tải ảnh, mở trang chủ bằng phiên khách và mô phỏng nội dung trong iframe YouTube. Chạy trên schema thử mới để kiểm tra được cả trạng thái mặc định.
 
+Để kiểm tra thứ tự Sản phẩm, Dự án và Tin tức nổi bật, dùng `npx playwright test homepage-featured.spec.js`. Fixture tạo bản nháp thử, bài kiểm thử xuất bản các bản ghi đó rồi thử ẩn và bỏ chọn. Dùng schema thử mới khi chạy lại trên MySQL.
+
 Mặc định fixture dùng SQLite tạm. Để dùng MySQL, chuẩn bị một schema riêng có tên theo mẫu `banigroup_*browser_test` và tài khoản chỉ có quyền trên schema đó. Fixture chạy migration thông thường rồi nạp dữ liệu kiểm thử.
 
 ```powershell
