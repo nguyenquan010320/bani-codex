@@ -300,9 +300,11 @@ class InquirySubmissionTest extends TestCase
         $product = $this->product();
         $variant = $this->variant($product, 'Quy cách B');
         $token = $this->token($product, $variant);
-        DB::connection()->beforeExecuting(function ($query, $bindings): void {
-            if (str_starts_with($query, 'select') && str_contains($query, '"products"')) {
-                throw new QueryException('sqlite', $query, $bindings, new \PDOException('Catalogue unavailable'));
+        $connection = DB::connection();
+        $productsTable = $connection->getQueryGrammar()->wrapTable('products');
+        $connection->beforeExecuting(function ($query, $bindings) use ($productsTable, $connection): void {
+            if (str_starts_with($query, 'select ') && str_contains($query, $productsTable)) {
+                throw new QueryException($connection->getName(), $query, $bindings, new \PDOException('Catalogue unavailable'));
             }
         });
 
