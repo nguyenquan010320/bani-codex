@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Support\CataloguePresenter;
 use App\Support\Screen;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -139,8 +141,10 @@ class StaffProductController extends Controller
             'summary' => ['nullable', 'string', 'max:12000'],
             'body' => ['nullable', 'string', 'max:100000'],
             'unit' => ['nullable', 'string', 'max:40'],
-            'cover' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'catalogue' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'cover' => [Rule::prohibitedIf($request->boolean('remove_cover')), 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'catalogue' => [Rule::prohibitedIf($request->boolean('remove_catalogue')), 'nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'remove_cover' => ['sometimes', 'boolean'],
+            'remove_catalogue' => ['sometimes', 'boolean'],
             'variants' => ['sometimes', 'array', 'max:100'],
             'variants.*' => ['array:id,label,code,specs,unit,is_active,sort_order'],
             'variants.*.id' => ['nullable', 'integer', 'min:1', 'distinct'],
@@ -154,14 +158,21 @@ class StaffProductController extends Controller
             'variants.*.specs.*.label' => ['required', 'string', 'max:120'],
             'variants.*.specs.*.value' => ['required', 'string', 'max:180'],
             'variants.*.specs.*.unit' => ['nullable', 'string', 'max:40'],
+        ], [
+            'cover.prohibited' => 'Chọn gỡ ảnh bìa hoặc tải ảnh bìa mới cho lần lưu này.',
+            'catalogue.prohibited' => 'Chọn gỡ catalogue PDF hoặc tải PDF mới cho lần lưu này.',
         ]);
 
         $uploads = [];
         try {
             foreach (['cover', 'catalogue'] as $kind) {
                 if ($file = $request->file($kind)) {
+                    $path = $file->store('catalogue', 'local');
+                    if ($path === false) {
+                        throw new RuntimeException('Không lưu được tệp sản phẩm.');
+                    }
                     $uploads[$kind] = [
-                        'storage_path' => $file->store('catalogue', 'local'),
+                        'storage_path' => $path,
                         'original_name' => Str::limit($file->getClientOriginalName(), 255, ''),
                         'mime_type' => $file->getMimeType(),
                         'size_bytes' => $file->getSize(),
@@ -169,7 +180,7 @@ class StaffProductController extends Controller
                 }
             }
 
-            [$saved, $replaced] = DB::transaction(function () use ($product, $data, $uploads): array {
+            [$saved, $detached] = DB::transaction(function () use ($product, $data, $uploads): array {
                 $groupIds = array_unique(array_filter([$product?->category_id, (int) $data['category_id']]));
                 $groups = ProductCategory::query()->whereKey($groupIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $category = $groups->get((int) $data['category_id']);
@@ -190,16 +201,19 @@ class StaffProductController extends Controller
                 if ($current->status === 'published') {
                     $this->checkPublishable($current, $category);
                 }
-                $replaced = [];
-                foreach ($uploads as $kind => $attributes) {
+                $detached = [];
+                foreach (['cover', 'catalogue'] as $kind) {
+                    if (! isset($uploads[$kind]) && ! ($data['remove_'.$kind] ?? false)) {
+                        continue;
+                    }
                     $field = $kind.'_file_id';
-                    $replaced[] = $current->$field;
-                    $current->$field = MediaFile::create($attributes)->id;
+                    $detached[] = $current->$field;
+                    $current->$field = isset($uploads[$kind]) ? MediaFile::create($uploads[$kind])->id : null;
                 }
                 $current->save();
                 $this->saveVariants($current, $data['variants'] ?? []);
 
-                return [$current, array_filter($replaced)];
+                return [$current, array_unique(array_filter($detached))];
             }, 3);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete(array_column($uploads, 'storage_path'));
@@ -214,7 +228,7 @@ class StaffProductController extends Controller
             throw $exception;
         }
 
-        foreach ($replaced as $fileId) {
+        foreach ($detached as $fileId) {
             $this->removeUnusedMedia($fileId);
         }
 
@@ -285,10 +299,16 @@ class StaffProductController extends Controller
 
     private function removeUnusedMedia(int $fileId): void
     {
-        $file = MediaFile::find($fileId);
-        if ($file && ! Product::query()->where('cover_file_id', $fileId)->orWhere('catalogue_file_id', $fileId)->exists()) {
-            $file->delete();
-            Storage::disk('local')->delete($file->storage_path);
+        try {
+            $file = MediaFile::find($fileId);
+            // Restrictive foreign keys cover every use of a media record, including other sections.
+            if ($file?->delete()) {
+                Storage::disk('local')->delete($file->storage_path);
+            }
+        } catch (Throwable $exception) {
+            if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {
+                report($exception);
+            }
         }
     }
 }

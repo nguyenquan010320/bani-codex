@@ -22,14 +22,34 @@
         <p><label>Mô tả ngắn <textarea name="summary">{{ old('summary', $product?->summary) }}</textarea></label></p>
         <p><label>Giới thiệu <textarea name="body">{{ old('body', $product?->body) }}</textarea></label></p>
         <p><label>Đơn vị <input name="unit" maxlength="40" value="{{ old('unit', $product?->unit) }}"></label></p>
-        <p>
-            <label>Ảnh đại diện <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
-            @if($media['cover']) <a href="{{ $media['cover']['url'] }}">{{ $media['cover']['name'] }}</a> @endif
-        </p>
-        <p>
-            <label>Catalogue PDF <input name="catalogue" type="file" accept="application/pdf"></label>
-            @if($media['catalogue']) <a href="{{ $media['catalogue']['url'] }}">{{ $media['catalogue']['name'] }}</a> @endif
-        </p>
+        <div class="product-edit-files">
+            <fieldset class="form-fieldset product-edit-file">
+                <legend class="form-legend">Ảnh bìa</legend>
+                @if($media['cover'])
+                    <a class="product-edit-file__preview" href="{{ $media['cover']['url'] }}">
+                        <img src="{{ $media['cover']['url'] }}" alt="Ảnh bìa hiện tại" width="160" height="96">
+                        <span>{{ $media['cover']['name'] }}</span>
+                    </a>
+                    <label class="editor-check"><input name="remove_cover" type="checkbox" value="1" @checked(old('remove_cover'))> Gỡ ảnh bìa</label>
+                @else
+                    <p class="form-hint">Chưa có ảnh bìa</p>
+                @endif
+                <label>{{ $media['cover'] ? 'Tải ảnh bìa thay thế' : 'Tải ảnh bìa' }} <input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            </fieldset>
+            <fieldset class="form-fieldset product-edit-file">
+                <legend class="form-legend">Catalogue PDF</legend>
+                @if($media['catalogue'])
+                    <a href="{{ $media['catalogue']['url'] }}">{{ $media['catalogue']['name'] }}</a>
+                    <label class="editor-check"><input name="remove_catalogue" type="checkbox" value="1" @checked(old('remove_catalogue'))> Gỡ catalogue PDF</label>
+                @else
+                    <p class="form-hint">Chưa có catalogue PDF</p>
+                @endif
+                <label>{{ $media['catalogue'] ? 'Tải catalogue PDF thay thế' : 'Tải catalogue PDF' }} <input name="catalogue" type="file" accept="application/pdf"></label>
+            </fieldset>
+            @if($media['cover'] || $media['catalogue'])
+                <p class="form-hint">Thay thế hoặc gỡ tệp chỉ có hiệu lực khi lưu sản phẩm.</p>
+            @endif
+        </div>
         <div id="variants">
             @foreach(old('variants', collect($variants)->values()->toArray()) as $row => $variant)
                 @include('backend.staff.products.variant', ['prefix' => "variants[$row]", 'variant' => $variant])

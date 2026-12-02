@@ -40,6 +40,15 @@
 .editor-form fieldset { min-width: 0; margin: 1rem 0 0; }
 .editor-form fieldset > label { display: block; margin: .6rem 0; }
 .editor-form fieldset .editor-check { display: flex; }
+.product-edit-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.editor-form .product-edit-file { display: grid; align-content: start; gap: .65rem; margin: 0; overflow-wrap: anywhere; }
+.editor-form .product-edit-file > label { margin: 0; }
+.product-edit-file__preview { display: grid; justify-items: start; gap: .4rem; }
+.product-edit-file__preview img { display: block; max-width: 100%; object-fit: contain; background: var(--color-surface-alt, #f4f6f3); }
+.product-edit-files > .form-hint { grid-column: 1 / -1; }
+.category-edit-heading { scroll-margin-top: 6rem; }
+.category-hide-confirm { display: grid; gap: .65rem; }
+.category-hide-confirm__actions { display: flex; flex-wrap: wrap; gap: .65rem; }
 .settings-form { max-width: 960px; }
 .settings-form .form-fieldset { display: grid; gap: .85rem; margin-top: 0; }
 .settings-form .form-fieldset > .editor-check { margin: 0; }
