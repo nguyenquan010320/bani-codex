@@ -285,8 +285,8 @@
 }
 
 .public-nav-group__toggle > span {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border: solid currentColor;
     border-width: 0 2px 2px 0;
     transform: translateY(-2px) rotate(45deg);
@@ -305,7 +305,7 @@
     position: absolute;
     z-index: 1;
     inset-block-start: 100%;
-    inset-inline-end: 0;
+    inset-inline-start: 0;
     width: max-content;
     max-width: min(22rem, calc(100vw - 2rem));
     max-height: calc(100dvh - var(--public-header-height) - 1rem);

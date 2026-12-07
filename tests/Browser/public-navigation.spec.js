@@ -46,6 +46,35 @@ for (const { mode, width, height, mobile } of [
                 const links = submenu.getByRole('link');
                 await expect(links).toHaveText(menu.items.map(item => item[0]));
                 await expect(links.last()).toBeInViewport({ ratio: 1 });
+
+                const parentLink = nav.getByRole('link', { name: menu.name, exact: true });
+                const panel = await submenu.boundingBox();
+                const parentBox = await parentLink.boundingBox();
+                const buttonBox = await button.boundingBox();
+                const arrow = await button.locator('span').boundingBox();
+                const available = await page.evaluate(() => document.documentElement.clientWidth);
+                expect(panel.x).toBeGreaterThanOrEqual(0);
+                expect(panel.x + panel.width).toBeLessThanOrEqual(available);
+                expect(buttonBox.width).toBe(mobile ? 44 : 32);
+                expect(buttonBox.height).toBe(44);
+                expect(arrow.width).toBeGreaterThanOrEqual(9);
+                expect(arrow.width).toBeLessThanOrEqual(10);
+                if (mobile) {
+                    expect(panel.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
+                } else {
+                    expect(panel.x).toBeCloseTo(parentBox.x, 1);
+                    expect(panel.y).toBeCloseTo(buttonBox.y + buttonBox.height, 1);
+                }
+
+                const longest = menu.items.reduce((a, b) => a[0].length >= b[0].length ? a : b)[0];
+                const text = await submenu.getByRole('link', { name: longest, exact: true }).evaluate(link => {
+                    const range = document.createRange();
+                    range.selectNodeContents(link);
+                    return { right: range.getBoundingClientRect().right, lines: range.getClientRects().length };
+                });
+                expect(text.right).toBeLessThanOrEqual(panel.x + panel.width);
+                if (!mobile) expect(text.lines).toBe(1);
+
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
                 await page.screenshot({ path: testInfo.outputPath(mode + '-' + menu.key + '.png') });
