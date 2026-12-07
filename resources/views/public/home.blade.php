@@ -79,9 +79,10 @@
                 <article class="home-card home-item">
                     @if($product['cover'])
                         <figure class="home-media home-item__media">
-                            @include('public.partials.cover-image', [
-                                'cover' => $product['cover'], 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
-                                'imageWidth' => 720, 'imageHeight' => 315, 'imageLazy' => true,
+                            @include('public.partials.card-cover', [
+                                'cover' => $product['cover'], 'cardUrl' => $product['url'], 'cardTitle' => $product['name'],
+                                'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
+                                'imageWidth' => 720, 'imageHeight' => 315,
                             ])
                             @if($product['isDemo'])<figcaption>Ảnh minh họa</figcaption>@endif
                         </figure>
@@ -90,7 +91,7 @@
                     @endif
                     <div class="home-item__body">
                         @if($product['isDemo'])<p class="home-kicker home-desktop-text">Dữ liệu minh họa</p>@endif
-                        <h3>{{ $product['name'] }}</h3>
+                        <h3><a href="{{ $product['url'] }}">{{ $product['name'] }}</a></h3>
                         @if($product['summary'])<p>{{ $product['summary'] }}</p>@endif
                     </div>
                     <div class="home-item__links">
@@ -118,7 +119,10 @@
                     <article class="home-card">
                         @if($area['cover'])
                             <figure class="home-media home-showcase-media">
-                                <img src="{{ $area['cover']['url'] }}" alt="{{ $area['cover']['alt'] }}" width="640" height="360" loading="lazy">
+                                @include('public.partials.card-cover', [
+                                    'cover' => $area['cover'], 'cardUrl' => $area['url'], 'cardTitle' => $area['title'],
+                                    'imageWidth' => 640, 'imageHeight' => 360,
+                                ])
                                 @if($area['cover']['isIllustration'])<figcaption>Ảnh minh họa</figcaption>@endif
                             </figure>
                         @else
@@ -163,8 +167,11 @@
                     <article class="home-card home-item home-item--project">
                         @if($project['cover'])
                             <figure class="home-media home-showcase-media">
-                                <img src="{{ $project['cover']['url'] }}"
-                                    alt="{{ $project['cover']['alt'] }}" width="640" height="360" loading="lazy">
+                                @include('public.partials.card-cover', [
+                                    'cover' => $project['cover'], 'cardUrl' => $project['url'],
+                                    'cardTitle' => 'dự án theo lĩnh vực '.$project['area'],
+                                    'imageWidth' => 640, 'imageHeight' => 360,
+                                ])
                             </figure>
                         @else
                             <div class="home-media home-showcase-media home-item__placeholder">
@@ -206,15 +213,24 @@
             <div class="home-grid">
                 @foreach($posts as $post)
                     <article class="home-card home-news-card">
-                        @if($post['category'] ?? $post['date'] ?? null)
-                            <p class="home-news-card__label">{{ $post['category'] ?? $post['date'] }}</p>
+                        @if(!empty($post['cover']))
+                            <figure class="home-media home-showcase-media">
+                                @include('public.partials.card-cover', [
+                                    'cover' => $post['cover'], 'cardUrl' => $post['url'], 'cardTitle' => $post['title'],
+                                ])
+                            </figure>
                         @endif
-                        <h3><a href="{{ $post['url'] }}">{{ $post['title'] }}</a></h3>
-                        @if(!empty($post['isIllustration']))<span class="home-news-card__note">Bài viết minh họa</span>@endif
-                        @if(!empty($post['summary']))<p>{{ $post['summary'] }}</p>@endif
-                        @empty($post['isIllustration'])
-                            <a class="home-arrow" href="{{ $post['url'] }}">{{ $copy['news_article_label']['value'] }}<span class="sr-only"> {{ $post['title'] }}</span></a>
-                        @endempty
+                        <div class="home-news-card__body">
+                            @if($post['category'] ?? $post['date'] ?? null)
+                                <p class="home-news-card__label">{{ $post['category'] ?? $post['date'] }}</p>
+                            @endif
+                            <h3><a href="{{ $post['url'] }}">{{ $post['title'] }}</a></h3>
+                            @if(!empty($post['isIllustration']))<span class="home-news-card__note">Bài viết minh họa</span>@endif
+                            @if(!empty($post['summary']))<p>{{ $post['summary'] }}</p>@endif
+                            @empty($post['isIllustration'])
+                                <a class="home-arrow" href="{{ $post['url'] }}">{{ $copy['news_article_label']['value'] }}<span class="sr-only"> {{ $post['title'] }}</span></a>
+                            @endempty
+                        </div>
                     </article>
                 @endforeach
             </div>

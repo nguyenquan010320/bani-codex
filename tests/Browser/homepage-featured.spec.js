@@ -90,6 +90,15 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
             const image = testInfo.outputPath('trang-chu-noi-bat-' + width + '.png');
             await guest.screenshot({ path: image, fullPage: true, animations: 'disabled' });
             await testInfo.attach('Trang chủ ' + width, { path: image, contentType: 'image/png' });
+
+            for (const card of await news.all()) {
+                const titleUrl = await card.locator('h3 a').getAttribute('href');
+                const cover = card.locator('.card-image-link');
+                await expect(cover).toHaveAttribute('href', titleUrl);
+                await cover.locator('img').click();
+                await expect(guest).toHaveURL(titleUrl);
+                await guest.goBack();
+            }
         }
 
         await page.goto('/quan-tri/nhom-san-pham');

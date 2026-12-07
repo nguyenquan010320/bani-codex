@@ -16,10 +16,10 @@
     <div class="container areas-list">
         @if($primaryArea)
             <article class="areas-card areas-card--primary">
-                @include('public.areas-media', ['cover' => $primaryArea['cover'], 'featured' => true])
+                @include('public.areas-media', ['item' => $primaryArea, 'featured' => true])
                 <div class="areas-card__body">
                     <p class="home-badge">Lĩnh vực chủ đạo</p>
-                    <h2>{{ $primaryArea['title'] }}</h2>
+                    <h2><a class="card-title-link" href="{{ $primaryArea['url'] }}">{{ $primaryArea['title'] }}</a></h2>
                     @if($primaryArea['summary'])<p class="areas-card__summary">{{ $primaryArea['summary'] }}</p>@endif
                     <a href="{{ $primaryArea['url'] }}" class="btn btn--gold">Xem chi tiết lĩnh vực<span class="sr-only"> · {{ $primaryArea['title'] }}</span></a>
                 </div>
@@ -30,10 +30,10 @@
             <div class="areas-grid">
                 @foreach($areas as $area)
                     <article class="areas-card">
-                        @include('public.areas-media', ['cover' => $area['cover'], 'featured' => false])
+                        @include('public.areas-media', ['item' => $area, 'featured' => false])
                         <div class="areas-card__body">
                             <p class="areas-card__label">{{ $primaryArea ? 'Lĩnh vực bổ trợ' : 'Lĩnh vực hoạt động' }}</p>
-                            <h2>{{ $area['title'] }}</h2>
+                            <h2><a class="card-title-link" href="{{ $area['url'] }}">{{ $area['title'] }}</a></h2>
                             @if($area['summary'])<p class="areas-card__summary">{{ $area['summary'] }}</p>@endif
                         </div>
                         <a href="{{ $area['url'] }}" class="areas-card__link">Xem chi tiết lĩnh vực<span class="sr-only"> · {{ $area['title'] }}</span></a>
