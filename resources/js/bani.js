@@ -28,7 +28,7 @@
         });
 
         drawer.addEventListener("click", function (event) {
-            if (event.target.closest('a[href^="#"]')) {
+            if (event.target.closest("a[href]")) {
                 drawer.hidden = true;
                 toggle.setAttribute("aria-expanded", "false");
             }
@@ -99,8 +99,9 @@
         });
 
         document.addEventListener("click", function (event) {
+            var mobileLink = event.target.closest(".mobile-nav a[href]");
             groups.forEach(function (group) {
-                if (!group.contains(event.target)) setExpanded(group, false);
+                if (mobileLink || !group.contains(event.target)) setExpanded(group, false);
             });
         });
     }
@@ -224,13 +225,14 @@
         var backToTop = dock.querySelector("[data-back-to-top]");
         var homeLink = document.querySelector(".site-header .brand-mark");
         var protectedElements = document.querySelectorAll(
-            ".site-header, [data-contact-dock-avoid], main [role=alert], #inquiry-form"
+            ".site-header, [data-contact-dock-avoid], main [role=alert]"
         );
         var frame = 0;
 
         function placeDock() {
             frame = 0;
-            backToTop.hidden = window.scrollY <= 240;
+            var scrollRange = document.documentElement.scrollHeight - window.innerHeight;
+            backToTop.hidden = window.scrollY <= Math.min(240, scrollRange / 3);
             var gap = 12;
             var dockRect = dock.getBoundingClientRect();
             var viewportHeight = window.innerHeight;
@@ -250,8 +252,9 @@
                 }
             });
 
-            dock.toggleAttribute("data-obstructed", bottom - dockRect.height < gap);
-            dock.style.setProperty("--contact-dock-offset", Math.max(0, viewportHeight - gap - bottom) + "px");
+            // Keep the controls on screen when there is no space above an obstacle.
+            var offset = bottom - dockRect.height >= gap ? viewportHeight - gap - bottom : 0;
+            dock.style.setProperty("--contact-dock-offset", offset + "px");
         }
 
         function schedulePlacement() {

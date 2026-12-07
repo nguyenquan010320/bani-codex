@@ -57,7 +57,8 @@
             @else
                 @include('public.contact-summary')
             @endif
-            <div class="{{ $isQuote ? 'quote-panel' : 'quote-panel contact-panel' }}">
+            <div class="{{ $isQuote ? 'quote-panel' : 'quote-panel contact-panel' }}"
+                @unless($isQuote) id="gui-tin-nhan-hop-tac" tabindex="-1" @endunless>
                 @unless($isQuote)
                     <h2 class="editorial-heading">Gửi tin nhắn hợp tác</h2>
                 @endunless
@@ -210,7 +211,7 @@
                             <div class="form-group">
                                 <label for="field-contact" class="form-label">Số điện thoại hoặc email <span class="form-required" aria-hidden="true">*</span></label>
                                 <input id="field-contact" name="contact" type="text" class="form-input" maxlength="254"
-                                    value="{{ $old['contact'] ?? $old['phone'] ?? $old['email'] ?? '' }}" placeholder="Số điện thoại hoặc email công việc" required
+                                    value="{{ $old['contact'] ?? $old['phone'] ?? $old['email'] ?? '' }}" placeholder="Số điện thoại hoặc email" required
                                     @isset($fieldErrors['contact']) aria-invalid="true" aria-describedby="error-contact" @endisset>
                                 @isset($fieldErrors['contact'])
                                     <p id="error-contact" class="form-error">{{ $fieldErrors['contact'] }}</p>

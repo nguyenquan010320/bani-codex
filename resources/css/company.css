@@ -270,6 +270,7 @@
 .public-layout {
     --contact-dock-size: 44px;
     --contact-dock-edge: 12px;
+    --contact-dock-clearance: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 4px);
 }
 
 .contact-dock {
@@ -284,10 +285,6 @@
 .contact-dock__channels {
     display: grid;
     gap: 8px;
-}
-
-.contact-dock[data-obstructed] {
-    visibility: hidden;
 }
 
 .contact-dock__icon,
@@ -371,9 +368,18 @@
     }
 }
 
+.public-layout :is(.quote-section, .contact-section) > .container,
+.public-layout .company-footer__inner {
+    padding-inline-end: var(--contact-dock-clearance);
+}
+
 @media (max-width: 1023px) {
-    .public-layout:has(.contact-dock__channels) :is(.quote-section, .contact-section) > .container {
-        padding-inline-end: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 8px);
+    .public-layout .contact-section > .container {
+        padding-inline-start: var(--contact-dock-clearance);
+    }
+
+    .contact-section .contact-layout {
+        row-gap: 16px;
     }
 }
 
@@ -402,7 +408,9 @@
 
 @media (min-width: 1024px) {
     .public-layout .company-footer__inner {
-        grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 28px;
         padding-block: 44px;
     }

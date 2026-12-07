@@ -1,4 +1,4 @@
-<aside class="contact-summary" aria-labelledby="contact-title">
+<aside id="thong-tin-lien-he" class="contact-summary" aria-labelledby="contact-title" tabindex="-1">
     <header class="quote-summary__heading">
         <p>Kết nối với {{ $siteBrand['name'] }}</p>
         <h1 id="contact-title">Thông tin liên hệ</h1>

@@ -240,6 +240,11 @@
     padding: 24px;
 }
 
+[id="thong-tin-lien-he"],
+[id="gui-tin-nhan-hop-tac"] {
+    scroll-margin-block-start: calc(var(--public-header-height) + 16px);
+}
+
 .contact-layout {
     align-items: start;
 }
@@ -250,7 +255,8 @@
 }
 
 .contact-summary__card {
-    padding: 24px;
+    padding: 16px;
+    overflow-wrap: anywhere;
 }
 
 .contact-summary dl,
@@ -280,6 +286,7 @@
     background: var(--home-green);
     color: white;
     text-align: center;
+    text-wrap: balance;
     text-decoration: none;
 }
 
@@ -379,6 +386,10 @@
 
     .contact-summary {
         grid-column: span 5;
+    }
+
+    .contact-summary__card {
+        padding: 24px;
     }
 
     .contact-form {

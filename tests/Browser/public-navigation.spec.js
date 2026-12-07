@@ -20,6 +20,11 @@ const menus = [
     },
 ];
 
+function menuToggle(nav, menu, mobile) {
+    const name = mobile && menu.key === 'san-pham' ? menu.name : 'Menu con ' + menu.name;
+    return nav.getByRole('button', { name, exact: true });
+}
+
 for (const { mode, width, height, mobile } of [
     { mode: 'desktop', width: 1280, height: 900, mobile: false },
     { mode: 'mobile', width: 390, height: 844, mobile: true },
@@ -35,7 +40,7 @@ for (const { mode, width, height, mobile } of [
                 if (!mobile) await page.mouse.move(8, 110);
                 await page.goto('/');
                 if (mobile) await drawer.tap();
-                const button = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
+                const button = menuToggle(nav, menu, mobile);
                 if (mobile) await button.tap(); else await button.hover();
                 await expect(button).toHaveAttribute('aria-expanded', 'true');
                 return button;
@@ -44,25 +49,28 @@ for (const { mode, width, height, mobile } of [
                 const button = await open(menu);
                 const submenu = nav.locator('#' + await button.getAttribute('aria-controls'));
                 const links = submenu.getByRole('link');
-                await expect(links).toHaveText(menu.items.map(item => item[0]));
+                const fullRow = mobile && menu.key === 'san-pham';
+                const itemNames = menu.items.map(item => item[0]);
+                if (fullRow) itemNames.unshift('Tất cả sản phẩm');
+                await expect(links).toHaveText(itemNames);
                 await expect(links.last()).toBeInViewport({ ratio: 1 });
 
-                const parentLink = nav.getByRole('link', { name: menu.name, exact: true });
                 const panel = await submenu.boundingBox();
-                const parentBox = await parentLink.boundingBox();
                 const buttonBox = await button.boundingBox();
                 const arrow = await button.locator('span').boundingBox();
                 const available = await page.evaluate(() => document.documentElement.clientWidth);
                 expect(panel.x).toBeGreaterThanOrEqual(0);
                 expect(panel.x + panel.width).toBeLessThanOrEqual(available);
-                expect(buttonBox.width).toBe(mobile ? 44 : 32);
-                expect(buttonBox.height).toBe(44);
+                if (fullRow) expect(buttonBox.width).toBeGreaterThan(44);
+                else expect(buttonBox.width).toBe(mobile ? 44 : 32);
+                expect(buttonBox.height).toBeGreaterThanOrEqual(44);
                 expect(arrow.width).toBeGreaterThanOrEqual(9);
                 expect(arrow.width).toBeLessThanOrEqual(10);
                 if (mobile) {
                     expect(panel.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
                 } else {
-                    expect(panel.x).toBeCloseTo(parentBox.x, 1);
+                    const parentLink = nav.getByRole('link', { name: menu.name, exact: true });
+                    expect(panel.x).toBeCloseTo((await parentLink.boundingBox()).x, 1);
                     expect(panel.y).toBeCloseTo(buttonBox.y + buttonBox.height, 1);
                 }
 
@@ -90,20 +98,23 @@ for (const { mode, width, height, mobile } of [
                     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 }
                 await open(menu);
-                const parent = nav.getByRole('link', { name: menu.name, exact: true });
-                await expect(parent).toHaveAttribute('href', new URL(menu.parent, baseURL).href);
-                await parent.click();
-                await expect(page).toHaveURL(new URL(menu.parent, baseURL).href);
+                const parent = nav.getByRole('link', { name: fullRow ? 'Tất cả sản phẩm' : menu.name, exact: true });
+                const destination = new URL(menu.parent, baseURL).href;
+                await expect(parent).toHaveAttribute('href', destination);
+                if (mobile) await parent.tap(); else await parent.click();
+                await expect(page).toHaveURL(destination);
+                if (mobile) await drawer.tap();
+                await expect(fullRow ? menuToggle(nav, menu, mobile) : parent).toHaveAttribute('aria-current', 'page');
             }
 
             await page.goto('/');
             if (mobile) await drawer.tap();
-            const toggle = nav.getByRole('button', { name: 'Menu con Sản phẩm', exact: true });
+            const toggle = menuToggle(nav, menus[0], mobile);
             await toggle.focus();
             await page.keyboard.press('Enter');
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
             await page.keyboard.press('Tab');
-            await expect(nav.getByRole('link', { name: 'Gạch AAC', exact: true })).toBeFocused();
+            await expect(nav.getByRole('link', { name: mobile ? 'Tất cả sản phẩm' : 'Gạch AAC', exact: true })).toBeFocused();
             await page.keyboard.press('Escape');
             await expect(toggle).toBeFocused();
             await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -115,7 +126,7 @@ for (const { mode, width, height, mobile } of [
             }
         });
 
-        test('chữ và mũi tên hoạt động riêng, focus không tự mở', async ({ page }) => {
+        test('focus không tự mở, Enter và Space đổi trạng thái', async ({ page }) => {
             const nav = page.getByRole('navigation', { name: mobile ? 'Điều hướng di động' : 'Điều hướng chính', exact: true });
             const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
 
@@ -125,8 +136,8 @@ for (const { mode, width, height, mobile } of [
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
 
                 const current = nav.getByRole('link', { name: 'Trang chủ', exact: true });
-                const parent = nav.getByRole('link', { name: menu.name, exact: true });
-                const toggle = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
+                const previousLink = mobile && menu.key === 'san-pham' ? 'Giới thiệu' : menu.name;
+                const toggle = menuToggle(nav, menu, mobile);
                 const submenu = nav.locator('#' + await toggle.getAttribute('aria-controls'));
 
                 await expect(current).toHaveAttribute('aria-current', 'page');
@@ -134,7 +145,7 @@ for (const { mode, width, height, mobile } of [
                 await expect(toggle).toHaveAttribute('aria-expanded', 'false');
                 await expect(submenu).toBeHidden();
 
-                await parent.focus();
+                await nav.getByRole('link', { name: previousLink, exact: true }).focus();
                 await page.keyboard.press('Tab');
                 await expect(toggle).toBeFocused();
                 await expect(toggle).toHaveCSS('outline-style', 'solid');
@@ -150,22 +161,86 @@ for (const { mode, width, height, mobile } of [
                 await page.keyboard.press('Enter');
                 await expect(submenu).toBeHidden();
 
-                if (mobile) {
-                    await toggle.tap();
-                    await expect(submenu).toBeVisible();
-                    await toggle.tap();
-                    await expect(submenu).toBeHidden();
-                    await parent.tap();
-                } else {
-                    await parent.click();
-                }
-                await expect(page).toHaveURL(new RegExp(menu.parent + '$'));
-                if (mobile) await drawer.tap();
-                await expect(parent).toHaveAttribute('aria-current', 'page');
             }
         });
 
-        if (!mobile) {
+        if (mobile) {
+            test('chạm chữ và mũi tên, mở Liên hệ đúng khối trên cùng trang', async ({ page, baseURL }, testInfo) => {
+                const nav = page.getByRole('navigation', { name: 'Điều hướng di động', exact: true });
+                const drawer = page.getByRole('button', { name: 'Mở menu điều hướng' });
+                const sections = [
+                    ['Thông tin liên hệ', 'thong-tin-lien-he'],
+                    ['Gửi tin nhắn hợp tác', 'gui-tin-nhan-hop-tac'],
+                ];
+                await page.goto('/');
+                await drawer.tap();
+                for (const name of ['Sản phẩm', 'Liên hệ']) {
+                    const toggle = nav.getByRole('button', { name, exact: true });
+                    const arrow = toggle.locator('span');
+                    const list = nav.locator('#' + await toggle.getAttribute('aria-controls'));
+                    await toggle.tap({ position: { x: 25, y: 22 } });
+                    await expect(list).toBeVisible();
+                    await arrow.tap();
+                    await expect(list).toBeHidden();
+                    await arrow.tap();
+                    await expect(list).toBeVisible();
+                    if (name === 'Sản phẩm') {
+                        await expect(list.getByRole('link')).toHaveCount(9);
+                        await expect(page.locator('[data-page-loader]')).toBeHidden();
+                        await page.screenshot({ path: testInfo.outputPath('mobile-menu.png') });
+                    } else {
+                        await expect(list.getByRole('link')).toHaveText(sections.map(([label]) => label));
+                    }
+                    await toggle.tap({ position: { x: 25, y: 22 } });
+                    await expect(list).toBeHidden();
+                }
+
+                const contact = nav.getByRole('button', { name: 'Liên hệ', exact: true });
+                await contact.tap({ position: { x: 25, y: 22 } });
+                await nav.getByRole('link', { name: sections[0][0], exact: true }).tap();
+                await expect(page).toHaveURL(new URL('/lien-he#' + sections[0][1], baseURL).href);
+                const originalNavigation = await page.evaluate(() => performance.timeOrigin);
+
+                for (const [label, fragment] of [...sections].reverse()) {
+                    await drawer.tap();
+                    await contact.locator('span').tap();
+                    await nav.getByRole('link', { name: label, exact: true }).tap();
+                    await expect(page).toHaveURL(new URL('/lien-he#' + fragment, baseURL).href);
+                    await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+                    await expect(nav).toBeHidden();
+                    await expect.poll(() => page.locator('#' + fragment).evaluate(section =>
+                        Math.round(section.getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom)
+                    )).toBeGreaterThanOrEqual(12);
+                    await expect(page.getByRole('heading', { name: label, exact: true }).first()).toBeInViewport();
+                    expect(await page.evaluate(() => performance.timeOrigin)).toBe(originalNavigation);
+                }
+            });
+
+            test('trang Liên hệ cân lề, chữ dài xuống dòng và nút gửi bấm được', async ({ page }, testInfo) => {
+                await page.goto('/lien-he');
+                await expect(page.locator('[data-page-loader]')).toBeHidden();
+                const blocks = page.locator('.contact-summary > .quote-summary__heading, .contact-summary__card, .editorial-contact-link, .contact-panel');
+                const boxes = await blocks.evaluateAll(elements => elements.map(element => {
+                    const r = element.getBoundingClientRect();
+                    return { left: r.left, right: document.documentElement.clientWidth - r.right, top: r.top, bottom: r.bottom };
+                }));
+                expect(boxes).toHaveLength(4);
+                for (const [index, box] of boxes.entries()) {
+                    expect(box.left).toBeCloseTo(box.right, 1);
+                    expect(box.left).toBeCloseTo(boxes[0].left, 1);
+                    if (index) expect(box.top - boxes[index - 1].bottom).toBe(16);
+                }
+                await page.locator('.contact-section').screenshot({ path: testInfo.outputPath('mobile-lien-he.png') });
+                await page.locator('.contact-summary__company, .contact-summary .company-contact__wide dd').evaluateAll(elements => {
+                    for (const element of elements) element.textContent = 'Thông-tin-kiểm-thử-rất-dài-'.repeat(7);
+                });
+                expect(await page.locator('.contact-summary__card').evaluate(card => card.scrollWidth <= card.clientWidth)).toBe(true);
+                const submit = page.getByRole('button', { name: 'Gửi liên hệ', exact: true });
+                await submit.tap({ trial: true });
+                const dock = await page.locator('[data-floating-controls]').boundingBox();
+                expect((await submit.boundingBox()).x + (await submit.boundingBox()).width).toBeLessThan(dock.x);
+            });
+        } else {
             test('rê vào chữ hoặc mũi tên, di xuống chọn mục vàng và rời vùng để đóng', async ({ page, baseURL }, testInfo) => {
                 const nav = page.getByRole('navigation', { name: 'Điều hướng chính', exact: true });
                 const gold = 'rgb(253, 190, 88)';
@@ -176,7 +251,7 @@ for (const { mode, width, height, mobile } of [
                     await expect(page.locator('[data-page-loader]')).toBeHidden();
 
                     const parent = nav.getByRole('link', { name: menu.name, exact: true });
-                    const toggle = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
+                    const toggle = menuToggle(nav, menu, mobile);
                     const submenu = nav.locator('#' + await toggle.getAttribute('aria-controls'));
                     const [name, slug] = menu.items[0];
                     const child = submenu.getByRole('link', { name, exact: true });
@@ -221,21 +296,55 @@ for (const { mode, width, height, mobile } of [
         }
 
 
-        test('Google Maps nhỏ tự tải khi cuộn tới chân trang', async ({ page }) => {
+        test('chân trang đặt Fanpage trước Maps, tải bản đồ khi cuộn và giữ cụm nút nổi', async ({ page }, testInfo) => {
             await page.route('https://www.google.com/maps/embed?**', route => route.fulfill({ body: 'Google Maps fixture' }));
             for (const path of ['/', '/lien-he']) {
                 await page.goto(path);
-                const map = page.locator('#footer-map');
-                const link = page.getByRole('contentinfo').getByRole('link', { name: 'Mở trong Google Maps', exact: true });
+                await expect(page.locator('[data-page-loader]')).toBeHidden();
+                const footer = page.getByRole('contentinfo');
+                const map = footer.locator('#footer-map');
+                const link = footer.getByRole('link', { name: 'Mở trong Google Maps', exact: true });
+                const fanpage = footer.getByRole('region', { name: 'Fanpage Facebook' });
+                await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Thông tin liên hệ', 'Fanpage Facebook', 'Google Maps']);
+                const [fanpageBox, mapsBox] = await Promise.all([fanpage.boundingBox(), link.locator('..').boundingBox()]);
+                if (mobile) {
+                    expect(mapsBox.y).toBeGreaterThan(fanpageBox.y + fanpageBox.height);
+                } else {
+                    expect(fanpageBox.x + fanpageBox.width).toBeLessThan(mapsBox.x);
+                    expect(fanpageBox.y).toBeCloseTo(mapsBox.y, 1);
+                }
                 await expect(link).toHaveAttribute('href', 'https://maps.app.goo.gl/HwCVCSU2NeFNGJm38');
                 await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Xem bản đồ' })).toHaveCount(0);
                 if (path === '/') {
                     await expect(map).not.toBeInViewport();
                     await expect(map.locator('iframe')).toHaveCount(0);
                 }
-                await map.scrollIntoViewIfNeeded();
+                const dock = page.locator('[data-floating-controls]');
+                const top = dock.getByRole('button', { name: 'Về đầu trang' });
+                const controls = dock.locator('.contact-dock__icon, [data-back-to-top]');
+                const points = await page.evaluate(() => {
+                    const max = document.documentElement.scrollHeight - innerHeight;
+                    const middle = Math.ceil(max / 2);
+                    return [...new Set([middle, Math.max(middle, max - 250), Math.max(middle, max - 100), max])];
+                });
+                for (const point of points) {
+                    await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), point);
+                    await expect(top).toBeInViewport();
+                    await expect.poll(() => controls.evaluateAll(elements => elements.every(element => {
+                        const box = element.getBoundingClientRect();
+                        const front = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                        return element.contains(front);
+                    }))).toBe(true);
+                }
                 await expect(map.locator('iframe')).toBeVisible();
                 await expect(map.locator('iframe')).toHaveCSS('height', '144px');
+                expect((await map.boundingBox()).x + (await map.boundingBox()).width).toBeLessThanOrEqual((await dock.boundingBox()).x);
+                await link.click({ trial: true });
+                if (mobile && path === '/lien-he') {
+                    await page.screenshot({ path: testInfo.outputPath('mobile-footer.png') });
+                }
+                if (mobile) await top.tap(); else await top.click();
+                await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
             }
         });
     });

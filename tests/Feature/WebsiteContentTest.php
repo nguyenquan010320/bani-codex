@@ -28,7 +28,11 @@ class WebsiteContentTest extends TestCase
             ->assertSee('class="company-footer__link" href="'.$about.'"', false)
             ->assertSeeInOrder([
                 '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
-                '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
+                '>Trang chủ</a>', '>Giới thiệu</a>', 'aria-controls="menu-mobile-catalogue"',
+                'href="'.route('catalogue.index').'">Tất cả sản phẩm</a>',
+                'aria-controls="menu-mobile-contact"',
+                'href="'.$contact.'#thong-tin-lien-he">Thông tin liên hệ</a>',
+                'href="'.$contact.'#gui-tin-nhan-hop-tac">Gửi tin nhắn hợp tác</a>',
             ], false)
             ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
             ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
@@ -50,6 +54,8 @@ class WebsiteContentTest extends TestCase
 
         $this->get('/lien-he')->assertOk()
             ->assertSee('href="#inquiry-form" class="btn btn--gold btn--sm">Nhận báo giá', false)
+            ->assertSee('id="thong-tin-lien-he"', false)
+            ->assertSee('id="gui-tin-nhan-hop-tac"', false)
             ->assertSee('<form id="inquiry-form"', false);
         $this->get('/bao-gia')->assertOk()
             ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false)
@@ -97,7 +103,9 @@ class WebsiteContentTest extends TestCase
             ->assertDontSee('class="contact-dock__icon" href="tel:', false)
             ->assertSee('href="tel:0962633855"', false)
             ->assertSee('href="tel:0945394388"', false)
-            ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+            ->assertSeeInOrder([
+                '<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>', '<h2>Google Maps</h2>',
+            ], false)
             ->assertSee('title="Fanpage Bani Group kiểm thử"', false)
             ->assertSee('src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fexample', false)
             ->assertSee('href="https://www.facebook.com/example" target="_blank" rel="noopener">Xem trên Facebook</a>', false)
@@ -114,7 +122,9 @@ class WebsiteContentTest extends TestCase
         $this->app->instance('env', 'local');
         foreach (['/', '/lien-he'] as $path) {
             $this->get($path)->assertOk()
-                ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+                ->assertSeeInOrder([
+                    '<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>', '<h2>Google Maps</h2>',
+                ], false)
                 ->assertSee('id="footer-map"', false)
                 ->assertDontSee('Xem bản đồ')
                 ->assertSee('Chưa cấu hình fanpage Facebook')
