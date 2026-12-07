@@ -217,9 +217,10 @@
     box-shadow: inset 3px 0 var(--home-gold);
 }
 
-@media (hover: hover) {
-    .public-layout :is(.site-nav__link, .mobile-nav__link):not([aria-current]):hover {
-        color: white;
+@media (any-hover: hover) {
+    .public-layout .site-header :is(.site-nav__link, .mobile-nav__link):hover,
+    .public-layout .site-nav .public-nav-group:hover .site-nav__link {
+        color: var(--home-gold);
     }
 
     .public-layout .nav-toggle:hover {
@@ -334,14 +335,14 @@
     overflow-wrap: anywhere;
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
     .public-nav-group__toggle:hover {
         color: var(--home-gold);
     }
 
     .public-layout .public-nav-group__links a:hover {
         background: var(--home-green-light);
-        color: white;
+        color: var(--home-gold);
     }
 }
 

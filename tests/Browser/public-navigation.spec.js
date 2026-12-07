@@ -32,10 +32,11 @@ for (const { mode, width, height, mobile } of [
             const nav = page.getByRole('navigation', { name: mobile ? 'Điều hướng di động' : 'Điều hướng chính', exact: true });
             const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
             const open = async (menu) => {
+                if (!mobile) await page.mouse.move(8, 110);
                 await page.goto('/');
                 if (mobile) await drawer.tap();
                 const button = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
-                if (mobile) await button.tap(); else await button.click();
+                if (mobile) await button.tap(); else await button.hover();
                 await expect(button).toHaveAttribute('aria-expanded', 'true');
                 return button;
             };
@@ -85,7 +86,7 @@ for (const { mode, width, height, mobile } of [
             }
         });
 
-        test('chữ và mũi tên hoạt động riêng, rê chuột và focus không tự mở', async ({ page }) => {
+        test('chữ và mũi tên hoạt động riêng, focus không tự mở', async ({ page }) => {
             const nav = page.getByRole('navigation', { name: mobile ? 'Điều hướng di động' : 'Điều hướng chính', exact: true });
             const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
 
@@ -104,17 +105,6 @@ for (const { mode, width, height, mobile } of [
                 await expect(toggle).toHaveAttribute('aria-expanded', 'false');
                 await expect(submenu).toBeHidden();
 
-                if (!mobile) {
-                    for (const link of await nav.getByRole('link').all()) {
-                        await link.hover();
-                        await expect(link).toHaveCSS('text-decoration-line', 'none');
-                        await expect(submenu).toBeHidden();
-                    }
-                    await toggle.hover();
-                    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-                    await expect(submenu).toBeHidden();
-                }
-
                 await parent.focus();
                 await page.keyboard.press('Tab');
                 await expect(toggle).toBeFocused();
@@ -124,11 +114,6 @@ for (const { mode, width, height, mobile } of [
                 await page.keyboard.press('Enter');
                 await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-                for (const child of await submenu.getByRole('link').all()) {
-                    if (!mobile) await child.hover();
-                    await expect(child).toHaveCSS('text-decoration-line', 'none');
-                }
-
                 await page.keyboard.press('Space');
                 await expect(submenu).toBeHidden();
                 await page.keyboard.press('Space');
@@ -136,17 +121,73 @@ for (const { mode, width, height, mobile } of [
                 await page.keyboard.press('Enter');
                 await expect(submenu).toBeHidden();
 
-                if (mobile) await toggle.tap(); else await toggle.click();
-                await expect(submenu).toBeVisible();
-                if (mobile) await toggle.tap(); else await toggle.click();
-                await expect(submenu).toBeHidden();
-
-                if (mobile) await parent.tap(); else await parent.click();
+                if (mobile) {
+                    await toggle.tap();
+                    await expect(submenu).toBeVisible();
+                    await toggle.tap();
+                    await expect(submenu).toBeHidden();
+                    await parent.tap();
+                } else {
+                    await parent.click();
+                }
                 await expect(page).toHaveURL(new RegExp(menu.parent + '$'));
                 if (mobile) await drawer.tap();
                 await expect(parent).toHaveAttribute('aria-current', 'page');
             }
         });
+
+        if (!mobile) {
+            test('rê vào chữ hoặc mũi tên, di xuống chọn mục vàng và rời vùng để đóng', async ({ page, baseURL }, testInfo) => {
+                const nav = page.getByRole('navigation', { name: 'Điều hướng chính', exact: true });
+                const gold = 'rgb(253, 190, 88)';
+
+                for (const menu of menus) {
+                    await page.mouse.move(8, 110);
+                    await page.goto('/');
+                    await expect(page.locator('[data-page-loader]')).toBeHidden();
+
+                    const parent = nav.getByRole('link', { name: menu.name, exact: true });
+                    const toggle = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
+                    const submenu = nav.locator('#' + await toggle.getAttribute('aria-controls'));
+                    const [name, slug] = menu.items[0];
+                    const child = submenu.getByRole('link', { name, exact: true });
+
+                    await expect(submenu).toBeHidden();
+                    await parent.hover();
+                    await expect(parent).toHaveCSS('color', gold);
+                    await expect(parent).toHaveCSS('text-decoration-line', 'none');
+                    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+                    const row = await child.boundingBox();
+                    await page.mouse.move(row.x + 16, row.y + row.height / 2, { steps: 10 });
+                    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+                    await expect(child).toHaveCSS('color', gold);
+                    await expect(child).toHaveCSS('text-decoration-line', 'none');
+                    await page.screenshot({ path: testInfo.outputPath('desktop-' + menu.key + '-hover.png') });
+
+                    await page.mouse.move(8, 110);
+                    await expect(submenu).toBeHidden();
+                    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+                    await toggle.hover();
+                    await expect(submenu).toBeVisible();
+                    await expect(parent).toHaveCSS('color', gold);
+                    await expect(toggle).toHaveCSS('color', gold);
+
+                    await page.keyboard.press('Escape');
+                    await expect(submenu).toBeHidden();
+                    await page.mouse.move(8, 110);
+                    await toggle.hover();
+                    await child.click();
+                    await expect(page).toHaveURL(new URL(menu.prefix + slug, baseURL).href);
+                }
+
+                const contactLink = nav.getByRole('link', { name: 'Liên hệ', exact: true });
+                await contactLink.hover();
+                await expect(contactLink).toHaveCSS('color', gold);
+                await expect(contactLink).toHaveCSS('text-decoration-line', 'none');
+            });
+        }
+
 
         test('Google Maps nhỏ tự tải khi cuộn tới chân trang', async ({ page }) => {
             await page.route('https://www.google.com/maps/embed?**', route => route.fulfill({ body: 'Google Maps fixture' }));

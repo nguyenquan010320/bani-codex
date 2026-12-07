@@ -52,11 +52,16 @@
             document.getElementById(button.getAttribute("aria-controls")).hidden = !expanded;
         }
 
+        function openGroup(group) {
+            groups.forEach(function (item) { setExpanded(item, item === group); });
+        }
+
         groups.forEach(function (group) {
             var button = group.querySelector("[data-public-nav-toggle]");
+            var closeTimer;
             button.addEventListener("click", function () {
-                var expand = button.getAttribute("aria-expanded") === "false";
-                groups.forEach(function (item) { setExpanded(item, item === group && expand); });
+                window.clearTimeout(closeTimer);
+                openGroup(button.getAttribute("aria-expanded") === "false" ? group : null);
             });
             group.addEventListener("keydown", function (event) {
                 if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
@@ -67,10 +72,30 @@
                 }
             });
             if (group.closest(".site-nav")) {
+                group.addEventListener("pointerenter", function (event) {
+                    if (event.pointerType !== "mouse") return;
+                    window.clearTimeout(closeTimer);
+                    openGroup(group);
+                });
+                group.addEventListener("pointerleave", function (event) {
+                    if (event.pointerType !== "mouse") return;
+                    // Give the pointer time to cross diagonally into the wider submenu.
+                    closeTimer = window.setTimeout(function () {
+                        if (!group.querySelector(".public-nav-group__links :focus-visible")) {
+                            setExpanded(group, false);
+                        }
+                    }, 150);
+                });
                 group.addEventListener("focusout", function (event) {
                     if (!group.contains(event.relatedTarget)) setExpanded(group, false);
                 });
             }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape") return;
+            var hoveredButton = document.querySelector('.site-nav [data-public-nav-toggle][aria-expanded="true"]');
+            if (hoveredButton) setExpanded(hoveredButton.closest("[data-public-nav-group]"), false);
         });
 
         document.addEventListener("click", function (event) {
