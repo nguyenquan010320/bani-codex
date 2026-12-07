@@ -33,7 +33,8 @@ class PublicNavigationSeeder extends Seeder
 
             $nextCategoryOrder = (int) ProductCategory::max('sort_order') + 1;
             foreach (PublicNavigation::CATEGORIES as $item) {
-                $matches = ProductCategory::whereIn('slug', $item['slugs'])->orWhere('name', $item['label'])->get(['slug', 'is_active']);
+                $matches = ProductCategory::whereIn('slug', $item['slugs'])->orWhere('name', $item['label'])
+                    ->orWhere('navigation_slot', $item['slugs'][0])->get(['slug', 'is_active']);
                 if ($matches->isEmpty()) {
                     ProductCategory::create([
                         'name' => $item['label'],

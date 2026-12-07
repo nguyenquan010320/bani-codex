@@ -34,7 +34,8 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
         await expect(form.getByRole('status')).toHaveText('Đã lưu thứ tự nổi bật.');
     };
     const verify = async (key, label, letters) => {
-        await expect(guest.locator('#' + key + ' h3')).toHaveText(letters.map(letter => title(label, letter)));
+        const visible = key === 'du-an' ? letters.slice(0, 1) : letters; // All fixture projects belong to one area.
+        await expect(guest.locator('#' + key + ' h3')).toHaveText(visible.map(letter => title(label, letter)));
     };
 
     try {

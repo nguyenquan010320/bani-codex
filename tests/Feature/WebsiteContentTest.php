@@ -236,8 +236,8 @@ class WebsiteContentTest extends TestCase
 
         $this->app->instance('env', 'local');
         $area = BusinessArea::create(['name' => 'Bất động sản', 'slug' => 'bat-dong-san', 'status' => 'published']);
-        $this->get('/')->assertOk()->assertSee($sampleProject)->assertSee($samplePost)
-            ->assertSee($projectPath, false)->assertSee($postPath, false)
+        $this->get('/')->assertOk()->assertDontSee($sampleProject)->assertSee($samplePost)
+            ->assertDontSee($projectPath, false)->assertSee($postPath, false)
             ->assertSee('illustrations/stitch-aac-closeup.jpg', false);
         $this->get('/du-an')->assertOk()->assertSee($sampleProject)->assertSee('Nội dung minh họa');
         $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertSee($sampleProject)->assertDontSee('Hồ sơ công trình Nội thất');

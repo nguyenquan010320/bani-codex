@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\BusinessArea;
 use App\Models\ProductCategory;
+use App\Models\User;
+use App\Support\PublicNavigation;
 use Database\Seeders\PublicNavigationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -31,6 +33,29 @@ class PublicNavigationTest extends TestCase
         $this->get('/linh-vuc/noi-that')->assertOk();
         $this->get('/san-pham/nhom/be-tong-khi-chung-ap')->assertOk();
         $this->get('/san-pham/nhom/gach-aac-cu')->assertOk()->assertSee('Chưa có sản phẩm trong nhóm này');
+    }
+
+    public function test_category_renames_update_menu_labels_without_removing_legacy_links(): void
+    {
+        $aac = ProductCategory::create(['name' => 'Gạch AAC', 'slug' => 'gach-aac-cu', 'is_active' => true]);
+        $this->seed(PublicNavigationSeeder::class);
+        $panel = ProductCategory::where('slug', 'tam-panel-alc')->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        foreach ([[$aac, 'Gạch AAC thử'], [$panel, 'Tấm panel ALC thử']] as [$category, $name]) {
+            $this->post(route('staff.categories.update', $category), [
+                'name' => $name, 'slug' => $category->slug, 'is_active' => true, 'sort_order' => 0,
+            ])->assertStatus(303);
+            $this->get(route('catalogue.category', $category->slug))->assertOk()->assertSee($name);
+        }
+
+        $this->seed(PublicNavigationSeeder::class);
+        $links = PublicNavigation::links()['catalogue'];
+        $this->assertCount(8, $links);
+        $this->assertSame(['label' => 'Gạch AAC thử', 'url' => route('catalogue.category', $aac->slug)], $links[0]);
+        $this->assertSame(['label' => 'Tấm panel ALC thử', 'url' => route('catalogue.category', $panel->slug)], $links[1]);
+        $this->actingAs(User::factory()->create(['role' => 'editor']))
+            ->get(route('staff.categories.index'))->assertForbidden();
     }
 
     public function test_drafts_and_hidden_groups_are_omitted_and_never_published_by_the_seeder(): void

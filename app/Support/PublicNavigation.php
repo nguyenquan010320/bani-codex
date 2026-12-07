@@ -30,25 +30,44 @@ class PublicNavigation
     {
         return [
             'areas' => self::publishedLinks(self::AREAS, BusinessArea::published(), 'website.areas.show'),
-            'catalogue' => self::publishedLinks(self::CATEGORIES, ProductCategory::where('is_active', true), 'catalogue.category'),
+            'catalogue' => self::publishedLinks(self::CATEGORIES, ProductCategory::where('is_active', true), 'catalogue.category', useCategoryNames: true),
         ];
     }
 
-    private static function publishedLinks(array $items, Builder $query, string $route): array
+    public static function legacyCategorySlot(ProductCategory $category): ?string
     {
-        $records = $query->where(function (Builder $candidates) use ($items): void {
-            $candidates->whereIn('slug', array_merge(...array_column($items, 'slugs')))
-                ->orWhereIn('name', array_column($items, 'label'));
-        })->orderBy('id')->get(['slug', 'name']);
+        foreach (self::CATEGORIES as $item) {
+            if ($category->slug !== $item['slugs'][0]
+                && mb_strtolower($category->name) === mb_strtolower($item['label'])
+                && ! ProductCategory::where('navigation_slot', $item['slugs'][0])->exists()) {
+                return $item['slugs'][0];
+            }
+        }
+
+        return null;
+    }
+
+    private static function publishedLinks(array $items, Builder $query, string $route, bool $useCategoryNames = false): array
+    {
+        $slugs = array_merge(...array_column($items, 'slugs'));
+        $records = $query->where(function (Builder $candidates) use ($items, $slugs, $useCategoryNames): void {
+            $candidates->whereIn('slug', $slugs)->orWhereIn('name', array_column($items, 'label'));
+            if ($useCategoryNames) {
+                $candidates->orWhereIn('navigation_slot', $slugs);
+            }
+        })->orderBy('id')->get($useCategoryNames ? ['slug', 'name', 'navigation_slot'] : ['slug', 'name']);
         $links = [];
 
         foreach ($items as $item) {
             $match = array_intersect($item['slugs'], $records->pluck('slug')->all());
-            $slug = $match === []
-                ? $records->first(fn ($record) => mb_strtolower($record->name) === mb_strtolower($item['label']))?->slug
-                : reset($match);
-            if ($slug !== null) {
-                $links[] = ['label' => $item['label'], 'url' => route($route, ['slug' => $slug])];
+            $record = $match === [] ? null : $records->firstWhere('slug', reset($match));
+            $record ??= $useCategoryNames ? $records->firstWhere('navigation_slot', $item['slugs'][0]) : null;
+            $record ??= $records->first(fn ($candidate) => mb_strtolower($candidate->name) === mb_strtolower($item['label']));
+            if ($record !== null) {
+                $links[] = [
+                    'label' => $useCategoryNames ? $record->name : $item['label'],
+                    'url' => route($route, ['slug' => $record->slug]),
+                ];
             }
         }
 

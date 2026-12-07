@@ -16,14 +16,13 @@ class HomeFeaturedItemsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_editor_can_save_the_order_of_all_three_blocks_and_clear_it(): void
+    public function test_an_editor_can_save_the_order_of_products_and_posts_and_clear_it(): void
     {
-        [$products, $projects, $posts] = $this->createPublicRecords();
+        [$products, , $posts] = $this->createPublicRecords();
         $this->actingAs(User::factory()->create(['role' => 'editor']));
 
         foreach ([
             [HomeFeaturedSection::Products, $products, 'products', 'name'],
-            [HomeFeaturedSection::Projects, $projects, 'projects', 'title'],
             [HomeFeaturedSection::Posts, $posts, 'posts', 'title'],
         ] as [$section, $records, $viewKey, $label]) {
             $this->assertOrder($viewKey, $label, [$records[3], $records[2], $records[1]]);
@@ -58,7 +57,7 @@ class HomeFeaturedItemsTest extends TestCase
         $posts[0]->update(['status' => 'hidden']);
         $posts[1]->delete();
         $this->assertOrder('products', 'name', [$products[3], $products[2], $products[1]]);
-        $this->assertOrder('projects', 'title', [$projects[3], $projects[2], $projects[1]]);
+        $this->assertOrder('projects', 'title', [$projects[3]]);
         $this->assertOrder('posts', 'title', [$posts[3], $posts[2]]);
         $this->get(route('staff.website.home'))->assertOk()
             ->assertSee($products[0]->name.' · Không còn công khai')
@@ -91,6 +90,46 @@ class HomeFeaturedItemsTest extends TestCase
             $this->post(route('staff.website.home.featured', $section->value), [$section->field() => []])->assertForbidden();
         }
         $this->assertNull(HomePageSetting::current()->featured_items);
+    }
+
+    public function test_home_shows_one_published_project_per_area_with_preference_and_no_card_limit(): void
+    {
+        $selected = [];
+        $areas = [];
+        foreach (range(1, 6) as $index) {
+            $area = BusinessArea::create([
+                'name' => "Lĩnh vực $index", 'slug' => "linh-vuc-$index", 'status' => 'published', 'sort_order' => $index,
+            ]);
+            $project = Project::create([
+                'title' => "Dự án $index", 'slug' => "du-an-$index", 'status' => $index <= 4 ? 'published' : 'draft',
+                'published_at' => now()->subDay(),
+            ]);
+            $area->projects()->attach($project);
+            $areas[] = $area;
+            $selected[] = $project;
+        }
+        $fallback = $areas[4]->projects()->create([
+            'title' => 'Dự án mới hơn', 'slug' => 'du-an-moi-hon', 'status' => 'draft',
+        ]);
+        $this->assertOrder('projects', 'title', array_slice($selected, 0, 4));
+
+        foreach ([$selected[4], $selected[5], $fallback] as $project) {
+            $project->update(['status' => 'published', 'published_at' => now()]);
+        }
+        $this->assertOrder('projects', 'title', [...array_slice($selected, 0, 4), $fallback, $selected[5]]);
+        $this->actingAs(User::factory()->create(['role' => 'editor']))
+            ->post(route('staff.website.home.featured', 'du-an'), [
+                'featured_du_an' => array_column($selected, 'id'),
+            ])->assertStatus(303);
+        $this->assertOrder('projects', 'title', $selected);
+
+        $this->get('/')->assertViewHas('projects', fn ($projects) => $projects->pluck('url')->all() ===
+            array_map(fn (BusinessArea $area) => route('website.projects', ['linh_vuc' => $area->slug]), $areas));
+        $this->get('/du-an?linh_vuc=linh-vuc-5')->assertOk()->assertSee($selected[4]->title)->assertDontSee($selected[5]->title);
+
+        $selected[4]->update(['status' => 'hidden']);
+        $areas[5]->update(['status' => 'hidden']);
+        $this->assertOrder('projects', 'title', [...array_slice($selected, 0, 4), $fallback]);
     }
 
     private function createPublicRecords(): array

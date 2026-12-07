@@ -163,7 +163,6 @@
                             <figure class="home-media home-item__media">
                                 <img src="{{ $project['cover']['url'] }}"
                                     alt="{{ $project['cover']['alt'] }}" width="512" height="382" loading="lazy">
-                                @if(!empty($project['isIllustration']))<figcaption>Ảnh minh họa</figcaption>@endif
                             </figure>
                         @endif
                         <div class="home-item__body">
@@ -173,7 +172,7 @@
                         </div>
                         @if($project['scope'])
                             <div class="home-item__scope">
-                                <span>{{ !empty($project['isIllustration']) ? 'Hạng mục minh họa' : 'Hạng mục Bani đảm nhận' }}</span>
+                                <span>Hạng mục Bani đảm nhận</span>
                                 <p>{{ $project['scope'] }}</p>
                             </div>
                         @endif

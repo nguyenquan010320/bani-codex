@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BusinessArea;
 use App\Models\HomePageSetting;
 use App\Models\Post;
 use App\Models\Product;
@@ -41,6 +42,17 @@ enum HomeFeaturedSection: string
         return $settings?->featured_items[$this->value] ?? [];
     }
 
+    public function selectionLimit(array $saved): int
+    {
+        if ($this !== self::Projects) {
+            return self::LIMIT;
+        }
+
+        $eligibleAreas = BusinessArea::published()->whereHas('projects', fn ($projects) => $projects->published())->count();
+
+        return max(self::LIMIT, count($saved), $eligibleAreas);
+    }
+
     public function formOptions(array $saved): array
     {
         $label = $this === self::Products ? 'name' : 'title';
@@ -53,7 +65,7 @@ enum HomeFeaturedSection: string
             }
         }
 
-        return ['items' => $options, 'hasUnavailable' => $missing !== []];
+        return ['items' => $options, 'hasUnavailable' => $missing !== [], 'limit' => $this->selectionLimit($saved)];
     }
 
     public static function ordered(Builder $query, array $saved, ?Collection $automatic = null): Collection

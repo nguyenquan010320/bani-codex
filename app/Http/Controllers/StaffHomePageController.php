@@ -46,13 +46,15 @@ class StaffHomePageController extends Controller
 
     public function featured(Request $request, HomeFeaturedSection $section): RedirectResponse
     {
-        abort_unless(HomePageSetting::current()?->supportsFeaturedItems(), 503);
+        $settings = HomePageSetting::current();
+        abort_unless($settings?->supportsFeaturedItems(), 503);
         $field = $section->field();
+        $limit = $section->selectionLimit($section->saved($settings));
         $data = $request->validate([
-            $field => ['present', 'array', 'list', 'max:'.HomeFeaturedSection::LIMIT],
+            $field => ['present', 'array', 'list', 'max:'.$limit],
             $field.'.*' => ['nullable', 'integer', 'min:1', 'distinct'],
         ], [
-            $field.'.max' => 'Chọn tối đa ba mục cho mỗi khối.',
+            $field.'.max' => "Chọn tối đa $limit mục cho khối này.",
             $field.'.*.distinct' => 'Mỗi mục chỉ được chọn một lần trong cùng khối.',
         ]);
         $ids = array_values(array_map('intval', array_filter($data[$field], fn ($id) => $id !== null)));

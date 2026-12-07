@@ -15,6 +15,7 @@ return static function (bool $publish = false): void {
     $images = [
         'A' => 'stitch-alc-panels.jpg', 'B' => 'stitch-aac-installation.jpg',
         'C' => 'stitch-interior.jpg', 'D' => 'stitch-aac-closeup.jpg',
+        'E' => 'stitch-aac-closeup.jpg', 'F' => 'stitch-interior.jpg',
     ];
     foreach ($images as $letter => $filename) {
         $fields = [

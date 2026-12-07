@@ -8,7 +8,6 @@ use App\Models\MemberCompany;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
-use App\Models\Project;
 use App\Support\CataloguePresenter;
 use App\Support\HomeFeaturedSection;
 use App\Support\PublicReview;
@@ -17,6 +16,7 @@ use App\Support\SiteMedia;
 use App\Support\SiteProfile;
 use App\Support\WebsiteCopy;
 use App\Support\WebsitePresenter;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -60,13 +60,7 @@ class HomeController extends Controller
             });
         $areas = BusinessArea::published()->withCoverProject()->orderBy('sort_order')->orderBy('id')->get()
             ->keyBy('slug')->map(fn (BusinessArea $area) => $website->areaCard($area));
-        $projectsQuery = HomeFeaturedSection::Projects->published()->with(['images', 'areas' => fn ($areas) => $areas->published()->orderBy('sort_order')])
-            ->latest('published_at')->latest('id');
-        $projects = HomeFeaturedSection::ordered($projectsQuery, HomeFeaturedSection::Projects->saved($homeSettings))
-            ->map(fn (Project $project) => $website->project($project) + [
-                'area' => $project->areas->first()?->name,
-                'scope' => $project->bani_scope,
-            ]);
+        $projects = $this->projectsByArea($website, HomeFeaturedSection::Projects->saved($homeSettings));
         $postsQuery = HomeFeaturedSection::Posts->published()->with('coverFile')->latest('published_at')->latest('id');
         $posts = HomeFeaturedSection::ordered($postsQuery, HomeFeaturedSection::Posts->saved($homeSettings))
             ->map(fn (Post $post) => $website->post($post));
@@ -90,9 +84,32 @@ class HomeController extends Controller
             'products' => $products,
             'primaryArea' => $areas->pull('be-tong-khi-chung-ap'),
             'areas' => $areas,
-            'projects' => $projects->isNotEmpty() ? $projects : PublicReview::cards('projects'),
+            'projects' => $projects,
             'posts' => $posts->isNotEmpty() ? $posts : PublicReview::cards('posts'),
         ]);
+    }
+
+    private function projectsByArea(WebsitePresenter $website, array $featured): Collection
+    {
+        return BusinessArea::published()->orderBy('sort_order')->orderBy('id')
+            ->with(['projects' => function ($projects) use ($featured): void {
+                $projects->published()->with('images');
+                if ($featured !== []) {
+                    $when = implode(' ', array_map(fn ($rank) => "WHEN ? THEN $rank", array_keys($featured)));
+                    $projects->orderByRaw('CASE projects.id '.$when.' ELSE '.count($featured).' END', $featured);
+                }
+                $projects->latest('projects.published_at')->latest('projects.id')->limit(1);
+            }])->get()
+            ->filter(fn (BusinessArea $area) => $area->projects->isNotEmpty())
+            ->map(function (BusinessArea $area) use ($website): array {
+                $project = $area->projects->first();
+
+                return array_replace($website->project($project), [
+                    'area' => $area->name,
+                    'scope' => $project->bani_scope,
+                    'url' => route('website.projects', ['linh_vuc' => $area->slug]),
+                ]);
+            })->values();
     }
 
     public function image(string $block, int $file): StreamedResponse
