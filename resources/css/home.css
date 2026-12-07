@@ -390,9 +390,13 @@
         width: auto;
         max-width: none;
         max-height: none;
-        margin: 2px 0 4px 12px;
+        margin-block-start: 4px;
         background: var(--home-green-light);
         box-shadow: none;
+    }
+
+    .public-layout .mobile-nav .public-nav-group__links a {
+        padding-inline-start: 21px;
     }
 }
 

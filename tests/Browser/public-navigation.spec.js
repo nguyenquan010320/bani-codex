@@ -67,7 +67,17 @@ for (const { mode, width, height, mobile } of [
                 expect(arrow.width).toBeGreaterThanOrEqual(9);
                 expect(arrow.width).toBeLessThanOrEqual(10);
                 if (mobile) {
-                    expect(panel.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height);
+                    expect(panel.x).toBeCloseTo(buttonBox.x, 1);
+                    expect(panel.width).toBeCloseTo(buttonBox.width, 1);
+                    expect(panel.y - buttonBox.y - buttonBox.height).toBeCloseTo(4, 1);
+                    const rows = await links.evaluateAll(items => items.map(item => {
+                        const { top, bottom, height } = item.getBoundingClientRect();
+                        return { top, bottom, height };
+                    }));
+                    for (const [index, row] of rows.entries()) {
+                        expect(row.height).toBeGreaterThanOrEqual(44);
+                        if (index) expect(row.top - rows[index - 1].bottom).toBeCloseTo(0, 1);
+                    }
                 } else {
                     const parentLink = nav.getByRole('link', { name: menu.name, exact: true });
                     expect(panel.x).toBeCloseTo((await parentLink.boundingBox()).x, 1);
@@ -75,17 +85,34 @@ for (const { mode, width, height, mobile } of [
                 }
 
                 const longest = menu.items.reduce((a, b) => a[0].length >= b[0].length ? a : b)[0];
-                const text = await submenu.getByRole('link', { name: longest, exact: true }).evaluate(link => {
+                const longestLink = submenu.getByRole('link', { name: longest, exact: true });
+                const text = await longestLink.evaluate(link => {
                     const range = document.createRange();
                     range.selectNodeContents(link);
-                    return { right: range.getBoundingClientRect().right, lines: range.getClientRects().length };
+                    const { left, right } = range.getBoundingClientRect();
+                    return { left, right, lines: range.getClientRects().length };
                 });
                 expect(text.right).toBeLessThanOrEqual(panel.x + panel.width);
-                if (!mobile) expect(text.lines).toBe(1);
+                if (mobile) {
+                    const parentInset = await button.evaluate(element => parseFloat(getComputedStyle(element).paddingInlineStart));
+                    expect(Math.round(text.left - buttonBox.x - parentInset)).toBe(12);
+                } else {
+                    expect(text.lines).toBe(1);
+                }
 
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
                 await page.screenshot({ path: testInfo.outputPath(mode + '-' + menu.key + '.png') });
+                if (mobile) {
+                    const wrapped = await longestLink.evaluate(link => {
+                        link.textContent = (link.textContent.trim() + ' ').repeat(4).trim();
+                        const range = document.createRange();
+                        range.selectNodeContents(link);
+                        return { lines: range.getClientRects().length, right: range.getBoundingClientRect().right };
+                    });
+                    expect(wrapped.lines).toBeGreaterThan(1);
+                    expect(wrapped.right).toBeLessThanOrEqual(panel.x + panel.width);
+                }
                 for (const [name, slug] of menu.items) {
                     await open(menu);
                     const url = new URL(menu.prefix + slug, baseURL).href;
