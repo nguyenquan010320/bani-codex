@@ -21,7 +21,7 @@ const menus = [
 ];
 
 function menuToggle(nav, menu, mobile) {
-    const name = mobile && menu.key === 'san-pham' ? menu.name : 'Menu con ' + menu.name;
+    const name = mobile ? menu.name : 'Menu con ' + menu.name;
     return nav.getByRole('button', { name, exact: true });
 }
 
@@ -49,9 +49,9 @@ for (const { mode, width, height, mobile } of [
                 const button = await open(menu);
                 const submenu = nav.locator('#' + await button.getAttribute('aria-controls'));
                 const links = submenu.getByRole('link');
-                const fullRow = mobile && menu.key === 'san-pham';
+                const hasCatalogueLink = mobile && menu.key === 'san-pham';
                 const itemNames = menu.items.map(item => item[0]);
-                if (fullRow) itemNames.unshift('Tất cả sản phẩm');
+                if (hasCatalogueLink) itemNames.unshift('Tất cả sản phẩm');
                 await expect(links).toHaveText(itemNames);
                 await expect(links.last()).toBeInViewport({ ratio: 1 });
 
@@ -61,8 +61,8 @@ for (const { mode, width, height, mobile } of [
                 const available = await page.evaluate(() => document.documentElement.clientWidth);
                 expect(panel.x).toBeGreaterThanOrEqual(0);
                 expect(panel.x + panel.width).toBeLessThanOrEqual(available);
-                if (fullRow) expect(buttonBox.width).toBeGreaterThan(44);
-                else expect(buttonBox.width).toBe(mobile ? 44 : 32);
+                if (mobile) expect(buttonBox.width).toBeGreaterThan(44);
+                else expect(buttonBox.width).toBe(32);
                 expect(buttonBox.height).toBeGreaterThanOrEqual(44);
                 expect(arrow.width).toBeGreaterThanOrEqual(9);
                 expect(arrow.width).toBeLessThanOrEqual(10);
@@ -97,14 +97,20 @@ for (const { mode, width, height, mobile } of [
                     await expect(page.getByRole('heading', { level: 1, exact: true, name })).toBeVisible();
                     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 }
+                if (mobile && !hasCatalogueLink) {
+                    await drawer.tap();
+                    await expect(menuToggle(nav, menu, mobile)).toHaveAttribute('aria-current', 'page');
+                    continue;
+                }
+
                 await open(menu);
-                const parent = nav.getByRole('link', { name: fullRow ? 'Tất cả sản phẩm' : menu.name, exact: true });
+                const parent = nav.getByRole('link', { name: hasCatalogueLink ? 'Tất cả sản phẩm' : menu.name, exact: true });
                 const destination = new URL(menu.parent, baseURL).href;
                 await expect(parent).toHaveAttribute('href', destination);
                 if (mobile) await parent.tap(); else await parent.click();
                 await expect(page).toHaveURL(destination);
                 if (mobile) await drawer.tap();
-                await expect(fullRow ? menuToggle(nav, menu, mobile) : parent).toHaveAttribute('aria-current', 'page');
+                await expect(mobile ? menuToggle(nav, menu, mobile) : parent).toHaveAttribute('aria-current', 'page');
             }
 
             await page.goto('/');
@@ -136,7 +142,9 @@ for (const { mode, width, height, mobile } of [
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
 
                 const current = nav.getByRole('link', { name: 'Trang chủ', exact: true });
-                const previousLink = mobile && menu.key === 'san-pham' ? 'Giới thiệu' : menu.name;
+                const previousItem = mobile
+                    ? (menu.key === 'san-pham' ? nav.getByRole('link', { name: 'Giới thiệu', exact: true }) : menuToggle(nav, menus[0], true))
+                    : nav.getByRole('link', { name: menu.name, exact: true });
                 const toggle = menuToggle(nav, menu, mobile);
                 const submenu = nav.locator('#' + await toggle.getAttribute('aria-controls'));
 
@@ -145,7 +153,7 @@ for (const { mode, width, height, mobile } of [
                 await expect(toggle).toHaveAttribute('aria-expanded', 'false');
                 await expect(submenu).toBeHidden();
 
-                await nav.getByRole('link', { name: previousLink, exact: true }).focus();
+                await previousItem.focus();
                 await page.keyboard.press('Tab');
                 await expect(toggle).toBeFocused();
                 await expect(toggle).toHaveCSS('outline-style', 'solid');
@@ -165,17 +173,14 @@ for (const { mode, width, height, mobile } of [
         });
 
         if (mobile) {
-            test('chạm chữ và mũi tên, mở Liên hệ đúng khối trên cùng trang', async ({ page, baseURL }, testInfo) => {
+            test('chạm chữ hoặc mũi tên để mở hai menu, Liên hệ mở thẳng trang', async ({ page, baseURL }, testInfo) => {
                 const nav = page.getByRole('navigation', { name: 'Điều hướng di động', exact: true });
                 const drawer = page.getByRole('button', { name: 'Mở menu điều hướng' });
-                const sections = [
-                    ['Thông tin liên hệ', 'thong-tin-lien-he'],
-                    ['Gửi tin nhắn hợp tác', 'gui-tin-nhan-hop-tac'],
-                ];
                 await page.goto('/');
                 await drawer.tap();
-                for (const name of ['Sản phẩm', 'Liên hệ']) {
-                    const toggle = nav.getByRole('button', { name, exact: true });
+
+                for (const menu of menus) {
+                    const toggle = menuToggle(nav, menu, true);
                     const arrow = toggle.locator('span');
                     const list = nav.locator('#' + await toggle.getAttribute('aria-controls'));
                     await toggle.tap({ position: { x: 25, y: 22 } });
@@ -183,37 +188,24 @@ for (const { mode, width, height, mobile } of [
                     await arrow.tap();
                     await expect(list).toBeHidden();
                     await arrow.tap();
-                    await expect(list).toBeVisible();
-                    if (name === 'Sản phẩm') {
-                        await expect(list.getByRole('link')).toHaveCount(9);
+                    const names = menu.items.map(([name]) => name);
+                    if (menu.key === 'san-pham') names.unshift('Tất cả sản phẩm');
+                    await expect(list.getByRole('link')).toHaveText(names);
+                    if (menu.key === 'linh-vuc') {
                         await expect(page.locator('[data-page-loader]')).toBeHidden();
-                        await page.screenshot({ path: testInfo.outputPath('mobile-menu.png') });
-                    } else {
-                        await expect(list.getByRole('link')).toHaveText(sections.map(([label]) => label));
+                        await page.screenshot({ path: testInfo.outputPath('mobile-linh-vuc-open.png') });
                     }
                     await toggle.tap({ position: { x: 25, y: 22 } });
                     await expect(list).toBeHidden();
                 }
 
-                const contact = nav.getByRole('button', { name: 'Liên hệ', exact: true });
-                await contact.tap({ position: { x: 25, y: 22 } });
-                await nav.getByRole('link', { name: sections[0][0], exact: true }).tap();
-                await expect(page).toHaveURL(new URL('/lien-he#' + sections[0][1], baseURL).href);
-                const originalNavigation = await page.evaluate(() => performance.timeOrigin);
-
-                for (const [label, fragment] of [...sections].reverse()) {
-                    await drawer.tap();
-                    await contact.locator('span').tap();
-                    await nav.getByRole('link', { name: label, exact: true }).tap();
-                    await expect(page).toHaveURL(new URL('/lien-he#' + fragment, baseURL).href);
-                    await expect(drawer).toHaveAttribute('aria-expanded', 'false');
-                    await expect(nav).toBeHidden();
-                    await expect.poll(() => page.locator('#' + fragment).evaluate(section =>
-                        Math.round(section.getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom)
-                    )).toBeGreaterThanOrEqual(12);
-                    await expect(page.getByRole('heading', { name: label, exact: true }).first()).toBeInViewport();
-                    expect(await page.evaluate(() => performance.timeOrigin)).toBe(originalNavigation);
-                }
+                const contact = nav.getByRole('link', { name: 'Liên hệ', exact: true });
+                await expect(nav.getByRole('button', { name: /Liên hệ/ })).toHaveCount(0);
+                await expect(contact).toHaveAttribute('href', new URL('/lien-he', baseURL).href);
+                await contact.tap();
+                await expect(page).toHaveURL(new URL('/lien-he', baseURL).href);
+                await expect(nav).toBeHidden();
+                await expect(page.getByRole('heading', { level: 1, name: 'Thông tin liên hệ' })).toBeVisible();
             });
 
             test('trang Liên hệ cân lề, chữ dài xuống dòng và nút gửi bấm được', async ({ page }, testInfo) => {
@@ -226,8 +218,8 @@ for (const { mode, width, height, mobile } of [
                 }));
                 expect(boxes).toHaveLength(4);
                 for (const [index, box] of boxes.entries()) {
-                    expect(box.left).toBeCloseTo(box.right, 1);
-                    expect(box.left).toBeCloseTo(boxes[0].left, 1);
+                    expect(box.left).toBe(16);
+                    expect(box.right).toBe(16);
                     if (index) expect(box.top - boxes[index - 1].bottom).toBe(16);
                 }
                 await page.locator('.contact-section').screenshot({ path: testInfo.outputPath('mobile-lien-he.png') });
@@ -235,10 +227,25 @@ for (const { mode, width, height, mobile } of [
                     for (const element of elements) element.textContent = 'Thông-tin-kiểm-thử-rất-dài-'.repeat(7);
                 });
                 expect(await page.locator('.contact-summary__card').evaluate(card => card.scrollWidth <= card.clientWidth)).toBe(true);
-                const submit = page.getByRole('button', { name: 'Gửi liên hệ', exact: true });
-                await submit.tap({ trial: true });
-                const dock = await page.locator('[data-floating-controls]').boundingBox();
-                expect((await submit.boundingBox()).x + (await submit.boundingBox()).width).toBeLessThan(dock.x);
+                const dock = page.locator('[data-floating-controls]');
+                const catalogue = page.getByRole('link', { name: 'Xem sản phẩm để yêu cầu báo giá' });
+                await catalogue.evaluate(link => {
+                    const { top } = link.getBoundingClientRect();
+                    window.scrollTo({ top: window.scrollY + top - window.innerHeight + 96, behavior: 'instant' });
+                });
+                await expect.poll(async () => {
+                    const cta = await catalogue.boundingBox();
+                    return (await dock.boundingBox()).y + (await dock.boundingBox()).height <= cta.y;
+                }).toBe(true);
+                await catalogue.tap({ trial: true });
+
+                const form = page.locator('#inquiry-form');
+                const usableControls = form.locator('input:not([type="hidden"]), select, textarea, button[type="submit"]');
+                for (const control of await usableControls.all()) {
+                    await control.tap({ trial: true });
+                    const box = await control.boundingBox();
+                    expect(box.x + box.width).toBeLessThan((await dock.boundingBox()).x);
+                }
             });
         } else {
             test('rê vào chữ hoặc mũi tên, di xuống chọn mục vàng và rời vùng để đóng', async ({ page, baseURL }, testInfo) => {

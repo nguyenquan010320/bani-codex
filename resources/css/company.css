@@ -375,7 +375,12 @@
 
 @media (max-width: 1023px) {
     .public-layout .contact-section > .container {
-        padding-inline-start: var(--contact-dock-clearance);
+        --contact-page-gutter: 16px;
+        padding-inline: var(--contact-page-gutter);
+    }
+
+    .contact-section :is(.contact-summary__card, .contact-panel) {
+        padding-inline-end: calc(var(--contact-dock-clearance) - var(--contact-page-gutter));
     }
 
     .contact-section .contact-layout {

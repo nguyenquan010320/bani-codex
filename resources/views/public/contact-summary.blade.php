@@ -10,5 +10,5 @@
             <a class="contact-summary__map" data-contact-dock-avoid href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">Mở trong Google Maps</a>
         @endif
     </div>
-    <a href="{{ $catalogueUrl }}" class="editorial-contact-link">Xem sản phẩm để yêu cầu báo giá</a>
+    <a href="{{ $catalogueUrl }}" class="editorial-contact-link" data-contact-dock-avoid>Xem sản phẩm để yêu cầu báo giá</a>
 </aside>

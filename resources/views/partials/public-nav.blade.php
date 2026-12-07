@@ -13,15 +13,10 @@
 @foreach($items as $key => $name)
     @php
         $children = $navChildren[$key] ?? [];
-        $toggleRow = $mobile && in_array($key, ['catalogue', 'contact'], true);
-        if ($toggleRow) {
-            $children = $key === 'catalogue'
-                ? [['url' => $navUrls['catalogue'], 'label' => 'Tất cả sản phẩm'], ...$children]
-                : [
-                    ['url' => $navUrls['contact'].'#thong-tin-lien-he', 'label' => 'Thông tin liên hệ'],
-                    ['url' => $navUrls['contact'].'#gui-tin-nhan-hop-tac', 'label' => 'Gửi tin nhắn hợp tác'],
-                ];
+        if ($mobile && $key === 'catalogue') {
+            array_unshift($children, ['url' => $navUrls['catalogue'], 'label' => 'Tất cả sản phẩm']);
         }
+        $toggleRow = $mobile && $children && in_array($key, ['catalogue', 'areas'], true);
         $submenuId = 'menu-'.($mobile ? 'mobile' : 'desktop').'-'.$key;
     @endphp
     @if($mobile)<li>@endif

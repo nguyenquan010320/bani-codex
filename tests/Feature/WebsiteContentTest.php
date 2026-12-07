@@ -30,10 +30,9 @@ class WebsiteContentTest extends TestCase
                 '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
                 '>Trang chủ</a>', '>Giới thiệu</a>', 'aria-controls="menu-mobile-catalogue"',
                 'href="'.route('catalogue.index').'">Tất cả sản phẩm</a>',
-                'aria-controls="menu-mobile-contact"',
-                'href="'.$contact.'#thong-tin-lien-he">Thông tin liên hệ</a>',
-                'href="'.$contact.'#gui-tin-nhan-hop-tac">Gửi tin nhắn hợp tác</a>',
+                'href="'.$contact.'" class="mobile-nav__link" >Liên hệ</a>',
             ], false)
+            ->assertDontSee('id="menu-mobile-contact"', false)
             ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
             ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
             ->assertSeeInOrder(['id="home-title"', 'id="home-about-title"', 'id="home-products-title"', 'id="home-areas-title"'], false)
