@@ -208,6 +208,37 @@ for (const { mode, width, height, mobile } of [
                 await expect(page.getByRole('heading', { level: 1, name: 'Thông tin liên hệ' })).toBeVisible();
             });
 
+            test('chạm ngoài đóng menu mobile và cho phép mở lại', async ({ page, baseURL }) => {
+                const nav = page.getByRole('navigation', { name: 'Điều hướng di động', exact: true });
+                const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
+                const areas = menuToggle(nav, menus[1], true);
+
+                await page.goto('/');
+                await drawer.tap();
+                await areas.tap();
+                await expect(areas).toHaveAttribute('aria-expanded', 'true');
+
+                const bounds = await nav.boundingBox();
+                const bannerY = Math.ceil(bounds.y + bounds.height) + 28;
+                expect(await page.evaluate(y => Boolean(document.elementFromPoint(24, y)?.closest('.home-hero')), bannerY)).toBe(true);
+                await page.touchscreen.tap(24, bannerY);
+                await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+                await expect(nav).toBeHidden();
+
+                await drawer.tap();
+                await expect(areas).toHaveAttribute('aria-expanded', 'false');
+                await drawer.tap();
+                await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+                await expect(nav).toBeHidden();
+
+                await drawer.tap();
+                await areas.tap();
+                await nav.getByRole('link', { name: 'Bê tông khí chưng áp', exact: true }).tap();
+                await expect(page).toHaveURL(new URL('/linh-vuc/be-tong-khi-chung-ap', baseURL).href);
+                await expect(drawer).toHaveAttribute('aria-expanded', 'false');
+                await expect(nav).toBeHidden();
+            });
+
             test('trang Liên hệ cân lề, chữ dài xuống dòng và nút gửi bấm được', async ({ page }, testInfo) => {
                 await page.goto('/lien-he');
                 await expect(page.locator('[data-page-loader]')).toBeHidden();

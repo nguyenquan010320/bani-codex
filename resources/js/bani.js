@@ -17,27 +17,26 @@
         var drawer = document.getElementById("mobile-nav-drawer");
         if (!toggle || !drawer) return;
 
-        // Close drawer by default when JS is active
-        drawer.hidden = true;
-        toggle.setAttribute("aria-expanded", "false");
+        function setOpen(open) {
+            drawer.hidden = !open;
+            toggle.setAttribute("aria-expanded", String(open));
+        }
 
+        setOpen(false);
         toggle.addEventListener("click", function () {
-            var isOpen = toggle.getAttribute("aria-expanded") === "true";
-            toggle.setAttribute("aria-expanded", isOpen ? "false" : "true");
-            drawer.hidden = isOpen;
+            setOpen(drawer.hidden);
         });
 
-        drawer.addEventListener("click", function (event) {
-            if (event.target.closest("a[href]")) {
-                drawer.hidden = true;
-                toggle.setAttribute("aria-expanded", "false");
+        document.addEventListener("click", function (event) {
+            if (drawer.hidden || toggle.contains(event.target)) return;
+            if (!drawer.contains(event.target) || event.target.closest("a[href]")) {
+                setOpen(false);
             }
         });
 
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape" && !drawer.hidden) {
-                drawer.hidden = true;
-                toggle.setAttribute("aria-expanded", "false");
+                setOpen(false);
                 toggle.focus();
             }
         });
