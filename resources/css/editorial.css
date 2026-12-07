@@ -199,6 +199,23 @@
     font-size: 32px;
 }
 
+.editorial-about-hero__taglines {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: clamp(16px, 1.6vw, 20px);
+    line-height: 1.5;
+    font-weight: 600;
+}
+
+.editorial-about-hero__taglines p {
+    margin: 0;
+}
+
+.editorial-about-hero__taglines p[lang="en"] {
+    color: var(--home-gold);
+}
+
 .editorial-about-hero__media {
     display: grid;
     height: 210px;

@@ -13,6 +13,10 @@
                     <p class="areas-intro__label">Giới thiệu</p>
                 @endif
                 <h1 class="editorial-heading">{{ $article['title'] }}</h1>
+                <div class="editorial-about-hero__taglines">
+                    <p lang="en">CONSTRUCTION &amp; INTERIOR</p>
+                    <p>KIẾN TẠO KHÔNG GIAN, NÂNG TẦM GIÁ TRỊ</p>
+                </div>
             </div>
             @if($siteBrand['logoUrl'])
                 <div class="editorial-about-hero__media">
