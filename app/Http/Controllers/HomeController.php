@@ -58,10 +58,13 @@ class HomeController extends Controller
                     'quoteUrl' => route('inquiries.quote', ['product_id' => $product->id]),
                 ];
             });
-        $areas = BusinessArea::published()->withCoverProject()->orderBy('sort_order')->orderBy('id')->get()
-            ->keyBy('slug')->map(fn (BusinessArea $area) => $website->areaCard($area));
         $navChildren = $profile->navigationChildren();
-        $projects = $this->projectsByArea($website, $navChildren['areas'] ?? [], HomeFeaturedSection::Projects->saved($homeSettings));
+        $areaLinks = $navChildren['areas'] ?? [];
+        $areaSlugs = array_column($areaLinks, 'slug');
+        $areas = BusinessArea::published()->whereIn('slug', $areaSlugs)->withCoverProject()->get()->keyBy('slug');
+        $areaCards = collect($areaSlugs)->filter(fn (string $slug) => $areas->has($slug))
+            ->mapWithKeys(fn (string $slug) => [$slug => $website->areaCard($areas->get($slug))]);
+        $projects = $this->projectsByArea($website, $areaLinks, HomeFeaturedSection::Projects->saved($homeSettings));
         $postsQuery = HomeFeaturedSection::Posts->published()->with('coverFile')->latest('published_at')->latest('id');
         $posts = HomeFeaturedSection::ordered($postsQuery, HomeFeaturedSection::Posts->saved($homeSettings))
             ->map(fn (Post $post) => $website->post($post));
@@ -84,8 +87,7 @@ class HomeController extends Controller
             'members' => $membersAreIllustrative ? config('bani-home-preview.members') : $members,
             'membersAreIllustrative' => $membersAreIllustrative,
             'products' => $products,
-            'primaryArea' => $areas->pull('be-tong-khi-chung-ap'),
-            'areas' => $areas,
+            'areas' => $areaCards,
             'projects' => $projects,
             'posts' => $posts->isNotEmpty() ? $posts : PublicReview::cards('posts'),
         ]);

@@ -568,7 +568,6 @@
 }
 
 .home-kicker,
-.home-area-card__number,
 .home-news-card__label,
 .home-news-card__note {
     margin: 0;
@@ -684,9 +683,18 @@
     gap: 24px;
 }
 
-.home-grid--products {
+.home-grid--products,
+.home-grid--showcase {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.home-grid--products {
     gap: 32px;
+}
+
+.home-showcase-media {
+    aspect-ratio: 16 / 9;
+    background: var(--home-card-surface);
 }
 
 .home-card {
@@ -717,14 +725,12 @@
 }
 
 .home-item__body,
-.home-area-card,
 .home-news-card,
 .home-empty {
     padding: 24px;
 }
 
-.home-item__body,
-.home-area-card {
+.home-item__body {
     display: grid;
     align-content: start;
     gap: 8px;
@@ -742,21 +748,12 @@
     text-decoration: none;
 }
 
-.home-item:not(.home-item--project) h3,
-.home-primary-area__body h3 {
+.home-grid--products h3 {
     font: 600 24px / 32px var(--home-heading);
 }
 
-.home-primary-area__body h3 {
-    font-size: 32px;
-    line-height: 40px;
-    letter-spacing: -.25px;
-}
-
-.home-item__body p:not(.home-kicker),
+.home-item__body p:not(.home-kicker, .home-badge),
 .home-item__scope p,
-.home-primary-area__body p:not(.home-badge),
-.home-area-card p,
 .home-news-card p:not(.home-news-card__label) {
     margin: 0;
     color: var(--home-ink-muted);
@@ -766,8 +763,7 @@
     text-wrap: pretty;
 }
 
-.home-grid--products .home-item__body p:not(.home-kicker),
-.home-area-card p {
+.home-grid--products .home-item__body p:not(.home-kicker) {
     min-block-size: 44px;
 }
 
@@ -791,40 +787,13 @@
     text-decoration: none;
 }
 
-.home-primary-area {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-}
-
-.home-primary-area .home-media {
-    height: 320px;
-}
-
-.home-primary-area__body {
-    display: grid;
-    justify-items: start;
-    gap: 16px;
-    padding: 32px;
-}
-
-.home-area-list {
-    margin-top: 32px;
-}
-
-.home-area-card__marker {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.home-area-icon {
+.home-grid--showcase .home-item__body .home-badge {
+    background: var(--action-gold-hover);
     color: var(--home-green);
-    font-size: 24px;
 }
 
-.home-item--project .home-item__media {
-    height: 208px;
+.home-grid--showcase .home-arrow {
+    justify-self: start;
 }
 
 .home-item__scope {
@@ -976,8 +945,7 @@
 
     .home-hero__grid,
     .home-about__grid:has(.home-about__brand),
-    .home-grid,
-    .home-primary-area {
+    .home-grid:not(.home-grid--showcase) {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -1065,15 +1033,12 @@
         letter-spacing: -.25px;
     }
 
-    .home-item__media,
-    .home-primary-area .home-media {
+    .home-item__media {
         height: 176px;
     }
 
     .home-item__body,
     .home-item__links,
-    .home-primary-area__body,
-    .home-area-card,
     .home-empty {
         padding-inline: 16px;
     }
@@ -1088,59 +1053,13 @@
         background: transparent;
     }
 
-    .home-primary-area__body {
+    .home-grid--showcase .home-item__body {
         padding-block: 16px;
-        gap: 8px;
-    }
-
-    .home-primary-area__body h3 {
-        font-size: 24px;
-        line-height: 32px;
-        letter-spacing: 0;
-    }
-
-    .home-area-list {
-        gap: 8px;
-        margin-top: 24px;
-    }
-
-    .home-area-card {
-        grid-template-columns: 24px minmax(0, 1fr);
-        gap: 0 16px;
-        padding-block: 16px;
-    }
-
-    .home-area-card__marker {
-        grid-row: span 2;
-        align-self: center;
-    }
-
-    .home-area-card h3 {
-        grid-column: 2;
-        font-size: 16px;
-        line-height: 24px;
-    }
-
-    .home-area-card p {
-        grid-column: 2;
-        min-block-size: 22px;
-    }
-
-    .home-item--project .home-item__media {
-        height: 160px;
-    }
-
-    .home-item--project .home-item__body {
-        gap: 4px;
-    }
-
-    .home-item--project .home-kicker {
-        text-transform: none;
     }
 
     .home-item__scope {
         display: block;
-        padding: 4px 16px 16px;
+        padding: 0 16px 16px;
         border: 0;
         background: transparent;
         color: var(--home-ink-muted);
@@ -1177,5 +1096,11 @@
         font-size: 14px;
         line-height: 22px;
         min-block-size: 44px;
+    }
+}
+
+@media (max-width: 639px) {
+    .home-grid--showcase {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

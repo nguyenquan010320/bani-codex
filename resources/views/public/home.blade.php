@@ -1,7 +1,6 @@
 @extends('layouts.public')
 
 @php
-    $areaIcons = ['bat-dong-san' => 'apartment', 'noi-that' => 'chair', 'my-thuat' => 'palette'];
     $materialPhoto = $bannerImage ?? $defaultBannerCover ?? ($sampleHeroImage ? [
         'url' => $sampleHeroImage,
         'alt' => 'Cận cảnh bề mặt bê tông khí chưng áp',
@@ -112,38 +111,41 @@
             <p class="home-kicker">{{ $copy['areas_kicker']['value'] }}</p>
             <h2 id="home-areas-title">{{ $copy['areas_heading']['value'] }}</h2>
         </header>
-        @if($primaryArea)
-            <article class="home-card home-primary-area">
-                @if($primaryArea['cover'])
-                    <figure class="home-media">
-                        <img src="{{ $primaryArea['cover']['url'] }}" alt="{{ $primaryArea['cover']['alt'] }}" width="512" height="286" loading="lazy">
-                        @if($primaryArea['cover']['isIllustration'])<figcaption>Ảnh minh họa</figcaption>@endif
-                    </figure>
-                @else
-                    <div class="home-media home-item__placeholder">Chưa có ảnh lĩnh vực</div>
-                @endif
-                <div class="home-primary-area__body">
-                    <p class="home-badge">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_badge']])</p>
-                    <h3><a href="{{ $primaryArea['url'] }}">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_heading']])</a></h3>
-                    @if($primaryArea['summary'])<p>{{ $primaryArea['summary'] }}</p>@endif
-                    <a class="home-arrow home-desktop-text" href="{{ $navUrls['catalogue'] }}"><span>{{ $copy['areas_catalogue_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
-                </div>
-            </article>
-        @endif
         @if($areas->isNotEmpty())
-            <div class="home-grid home-area-list">
+            <div class="home-grid home-grid--showcase">
                 @foreach($areas as $slug => $area)
-                    <article class="home-card home-area-card">
-                        <div class="home-area-card__marker">
-                            <span class="home-icon home-area-icon" aria-hidden="true">{{ $areaIcons[$slug] ?? 'apartment' }}</span>
-                            <span class="home-area-card__number home-desktop-text">Lĩnh vực {{ sprintf('%02d', $loop->iteration + 1) }}</span>
+                    @php($isPrimary = $slug === 'be-tong-khi-chung-ap')
+                    <article class="home-card">
+                        @if($area['cover'])
+                            <figure class="home-media home-showcase-media">
+                                <img src="{{ $area['cover']['url'] }}" alt="{{ $area['cover']['alt'] }}" width="640" height="360" loading="lazy">
+                                @if($area['cover']['isIllustration'])<figcaption>Ảnh minh họa</figcaption>@endif
+                            </figure>
+                        @else
+                            <div class="home-media home-showcase-media home-item__placeholder">Chưa có ảnh lĩnh vực</div>
+                        @endif
+                        <div class="home-item__body">
+                            <h3>
+                                <a href="{{ $area['url'] }}">
+                                    @if($isPrimary)
+                                        @include('public.partials.responsive-copy', ['text' => $copy['areas_primary_heading']])
+                                    @else
+                                        {{ $area['title'] }}
+                                    @endif
+                                </a>
+                            </h3>
+                            @if($isPrimary)
+                                <p class="home-badge">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_badge']])</p>
+                            @endif
+                            @if($area['summary'])<p>{{ $area['summary'] }}</p>@endif
+                            @if($isPrimary)
+                                <a class="home-arrow home-desktop-text" href="{{ $navUrls['catalogue'] }}"><span>{{ $copy['areas_catalogue_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
+                            @endif
                         </div>
-                        <h3><a href="{{ $area['url'] }}">{{ $area['title'] }}</a></h3>
-                        @if($area['summary'])<p>{{ $area['summary'] }}</p>@endif
                     </article>
                 @endforeach
             </div>
-        @elseif(!$primaryArea)
+        @else
             <p class="home-card home-empty">Chưa có lĩnh vực được công bố.</p>
         @endif
     </div>
@@ -156,22 +158,24 @@
             <h2 id="home-projects-title">@include('public.partials.responsive-copy', ['text' => $copy['projects_heading']])</h2>
         </header>
         @if($projects->isNotEmpty())
-            <div class="home-grid">
+            <div class="home-grid home-grid--showcase">
                 @foreach($projects as $project)
                     <article class="home-card home-item home-item--project">
                         @if($project['cover'])
-                            <figure class="home-media home-item__media">
+                            <figure class="home-media home-showcase-media">
                                 <img src="{{ $project['cover']['url'] }}"
-                                    alt="{{ $project['cover']['alt'] }}" width="512" height="382" loading="lazy">
+                                    alt="{{ $project['cover']['alt'] }}" width="640" height="360" loading="lazy">
                             </figure>
+                        @else
+                            <div class="home-media home-showcase-media home-item__placeholder">
+                                {{ $project['title'] ? 'Chưa có ảnh dự án' : 'Chưa có dự án được công bố' }}
+                            </div>
                         @endif
                         <div class="home-item__body">
                             <h3><a href="{{ $project['url'] }}">{{ $project['area'] }}</a></h3>
                             @if($project['title'])
                                 <p><strong>{{ $project['title'] }}</strong></p>
                                 @if($project['summary'])<p>{{ $project['summary'] }}</p>@endif
-                            @else
-                                <p>Chưa có dự án được công bố</p>
                             @endif
                         </div>
                         @if($project['scope'])

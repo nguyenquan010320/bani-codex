@@ -117,6 +117,7 @@ class HomeFeaturedItemsTest extends TestCase
         ]);
         $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $newestInterior, $projects['my-thuat'], null]);
         $this->get('/')->assertOk()->assertSee('Chưa có dự án được công bố')
+            ->assertViewHas('areas', fn ($cards) => $cards->keys()->all() === array_keys($menu))
             ->assertViewHas('projects', fn ($cards) => $cards->pluck('area')->all() === array_values($menu)
                 && $cards->pluck('url')->all() === array_map(
                     fn (string $slug) => route('website.projects', ['linh_vuc' => $slug]), array_keys($menu)
