@@ -203,9 +203,11 @@
     display: grid;
     gap: 4px;
     margin-top: 12px;
+    font-family: var(--home-heading);
     font-size: clamp(16px, 1.6vw, 20px);
+    font-weight: 450;
     line-height: 1.5;
-    font-weight: 600;
+    letter-spacing: .035em;
 }
 
 .editorial-about-hero__taglines p {
