@@ -294,7 +294,12 @@
 
 .public-nav-group__toggle[aria-expanded="true"] {
     color: var(--home-gold);
-    background: var(--home-green-light);
+}
+
+@media (any-hover: none) {
+    .public-nav-group__toggle[aria-expanded="true"] {
+        background: var(--home-green-light);
+    }
 }
 
 .public-nav-group__toggle[aria-expanded="true"] > span {

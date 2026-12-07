@@ -186,6 +186,7 @@ for (const { mode, width, height, mobile } of [
                     await expect(parent).toHaveCSS('color', gold);
                     await expect(parent).toHaveCSS('text-decoration-line', 'none');
                     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+                    await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
                     const row = await child.boundingBox();
                     await page.mouse.move(row.x + 16, row.y + row.height / 2, { steps: 10 });
@@ -201,6 +202,8 @@ for (const { mode, width, height, mobile } of [
                     await expect(submenu).toBeVisible();
                     await expect(parent).toHaveCSS('color', gold);
                     await expect(toggle).toHaveCSS('color', gold);
+                    await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+                    await expect(toggle).toHaveCSS('box-shadow', 'none');
 
                     await page.keyboard.press('Escape');
                     await expect(submenu).toBeHidden();
