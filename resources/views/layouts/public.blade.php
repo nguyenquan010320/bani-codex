@@ -5,6 +5,7 @@
     $footerCopy ??= $profile->footerCopy();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
+    $navChildren = $profile->navigationChildren();
     $loadingLogo = $siteBrand['logoUrl'] ?? asset(\App\Support\SiteProfile::BUNDLED_LOGO);
 @endphp
 <!DOCTYPE html>

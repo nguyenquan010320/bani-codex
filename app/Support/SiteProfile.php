@@ -13,7 +13,7 @@ class SiteProfile
 
     private ?SiteSetting $settings = null;
 
-    public function __construct(bool $loadSettings = true)
+    public function __construct(private readonly bool $loadSettings = true)
     {
         if (! $loadSettings) {
             return;
@@ -51,6 +51,19 @@ class SiteProfile
             'posts' => route('website.posts'),
             'contact' => route('inquiries.contact'),
         ];
+    }
+
+    public function navigationChildren(): array
+    {
+        if (! $this->loadSettings) {
+            return [];
+        }
+
+        try {
+            return PublicNavigation::links();
+        } catch (QueryException) {
+            return [];
+        }
     }
 
     public function contact(): array

@@ -43,6 +43,43 @@
         });
     }
 
+    function initPublicSubmenus() {
+        var groups = Array.from(document.querySelectorAll("[data-public-nav-group]"));
+
+        function setExpanded(group, expanded) {
+            var button = group.querySelector("[data-public-nav-toggle]");
+            button.setAttribute("aria-expanded", String(expanded));
+            document.getElementById(button.getAttribute("aria-controls")).hidden = !expanded;
+        }
+
+        groups.forEach(function (group) {
+            var button = group.querySelector("[data-public-nav-toggle]");
+            button.addEventListener("click", function () {
+                var expand = button.getAttribute("aria-expanded") === "false";
+                groups.forEach(function (item) { setExpanded(item, item === group && expand); });
+            });
+            group.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setExpanded(group, false);
+                    button.focus();
+                }
+            });
+            if (group.closest(".site-nav")) {
+                group.addEventListener("focusout", function (event) {
+                    if (!group.contains(event.relatedTarget)) setExpanded(group, false);
+                });
+            }
+        });
+
+        document.addEventListener("click", function (event) {
+            groups.forEach(function (group) {
+                if (!group.contains(event.target)) setExpanded(group, false);
+            });
+        });
+    }
+
     /* 2. Keep the quote summary in sync with the selected variant. */
     function initQuoteSummary() {
         var root = document.querySelector("[data-quote-form-root]");
@@ -279,6 +316,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         initMobileNav();
+        initPublicSubmenus();
         initAdminNav();
         initAboutMediaForm();
         initHomeFeaturedForms();

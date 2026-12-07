@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\ProductCategory;
 use App\Models\User;
+use Database\Seeders\PublicNavigationSeeder;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
@@ -87,6 +88,7 @@ if ($cli && ($argv[1] ?? '') === 'init') {
             'name' => 'Tấm bê tông khí chưng áp', 'status' => 'published', 'published_at' => now(),
         ]);
         (require __DIR__.'/featured-fixtures.php')();
+        (new PublicNavigationSeeder)->run();
         foreach (['sales' => 'Nhân viên kiểm thử', 'admin' => 'Quản trị viên kiểm thử', 'editor' => 'Biên tập viên kiểm thử'] as $role => $name) {
             User::updateOrCreate(['email' => $role.'@bani.test'], [
                 'name' => $name, 'role' => $role, 'is_active' => true, 'password' => $token,
