@@ -110,7 +110,8 @@
 @media (hover: hover) {
     .public-layout :where(a[href]:not(
         .btn, .site-nav__link, .mobile-nav__link, .category-tab, .editorial-filters a, .pagination__link,
-        .contact-dock__icon, .brand-mark, .company-footer__brand, .home-product__media, .skip-link
+        .contact-dock__icon, .brand-mark, .company-footer__brand, .home-product__media, .skip-link,
+        .public-nav-group__links a
     )):hover {
         color: var(--public-link-hover);
         text-decoration: underline;
@@ -217,11 +218,6 @@
 }
 
 @media (hover: hover) {
-    .public-layout :is(.site-nav__link, .mobile-nav__link):hover {
-        text-decoration: underline;
-        text-decoration-color: var(--home-gold);
-    }
-
     .public-layout :is(.site-nav__link, .mobile-nav__link):not([aria-current]):hover {
         color: white;
     }
@@ -334,6 +330,7 @@
     border-radius: 4px;
     color: white;
     font: 400 14px / 20px var(--public-font);
+    text-decoration: none;
     overflow-wrap: anywhere;
 }
 
@@ -345,8 +342,6 @@
     .public-layout .public-nav-group__links a:hover {
         background: var(--home-green-light);
         color: white;
-        text-decoration: underline;
-        text-decoration-color: var(--home-gold);
     }
 }
 

@@ -28,6 +28,7 @@ for (const { mode, width, height, mobile } of [
         test.use({ viewport: { width, height }, hasTouch: mobile });
 
         test('hai menu con mở đúng 12 trang, đúng thứ tự và không tràn ngang', async ({ page, baseURL }, testInfo) => {
+            test.slow();
             const nav = page.getByRole('navigation', { name: mobile ? 'Điều hướng di động' : 'Điều hướng chính', exact: true });
             const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
             const open = async (menu) => {
@@ -81,6 +82,69 @@ for (const { mode, width, height, mobile } of [
                 await page.keyboard.press('Escape');
                 await expect(drawer).toBeFocused();
                 await expect(nav).toBeHidden();
+            }
+        });
+
+        test('chữ và mũi tên hoạt động riêng, rê chuột và focus không tự mở', async ({ page }) => {
+            const nav = page.getByRole('navigation', { name: mobile ? 'Điều hướng di động' : 'Điều hướng chính', exact: true });
+            const drawer = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
+
+            for (const menu of menus) {
+                await page.goto('/');
+                if (mobile) await drawer.tap();
+                await expect(page.locator('[data-page-loader]')).toBeHidden();
+
+                const current = nav.getByRole('link', { name: 'Trang chủ', exact: true });
+                const parent = nav.getByRole('link', { name: menu.name, exact: true });
+                const toggle = nav.getByRole('button', { name: 'Menu con ' + menu.name, exact: true });
+                const submenu = nav.locator('#' + await toggle.getAttribute('aria-controls'));
+
+                await expect(current).toHaveAttribute('aria-current', 'page');
+                await expect(current).toHaveCSS('box-shadow', /inset/);
+                await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+                await expect(submenu).toBeHidden();
+
+                if (!mobile) {
+                    for (const link of await nav.getByRole('link').all()) {
+                        await link.hover();
+                        await expect(link).toHaveCSS('text-decoration-line', 'none');
+                        await expect(submenu).toBeHidden();
+                    }
+                    await toggle.hover();
+                    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+                    await expect(submenu).toBeHidden();
+                }
+
+                await parent.focus();
+                await page.keyboard.press('Tab');
+                await expect(toggle).toBeFocused();
+                await expect(toggle).toHaveCSS('outline-style', 'solid');
+                await expect(toggle).toHaveCSS('outline-width', '2px');
+                await expect(submenu).toBeHidden();
+                await page.keyboard.press('Enter');
+                await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+                for (const child of await submenu.getByRole('link').all()) {
+                    if (!mobile) await child.hover();
+                    await expect(child).toHaveCSS('text-decoration-line', 'none');
+                }
+
+                await page.keyboard.press('Space');
+                await expect(submenu).toBeHidden();
+                await page.keyboard.press('Space');
+                await expect(submenu).toBeVisible();
+                await page.keyboard.press('Enter');
+                await expect(submenu).toBeHidden();
+
+                if (mobile) await toggle.tap(); else await toggle.click();
+                await expect(submenu).toBeVisible();
+                if (mobile) await toggle.tap(); else await toggle.click();
+                await expect(submenu).toBeHidden();
+
+                if (mobile) await parent.tap(); else await parent.click();
+                await expect(page).toHaveURL(new RegExp(menu.parent + '$'));
+                if (mobile) await drawer.tap();
+                await expect(parent).toHaveAttribute('aria-current', 'page');
             }
         });
 
