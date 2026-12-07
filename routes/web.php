@@ -54,6 +54,9 @@ Route::controller(InquirySubmissionController::class)->name('inquiries.')->group
     });
 });
 
+Route::get('/admin', fn () => redirect()->route('staff.home'))
+    ->middleware(['auth', EnsureActiveStaff::class]);
+
 Route::prefix('quan-tri')->name('staff.')->group(function (): void {
     Route::middleware('guest')->group(function (): void {
         Route::get('/dang-nhap', [StaffSessionController::class, 'show'])->name('login');

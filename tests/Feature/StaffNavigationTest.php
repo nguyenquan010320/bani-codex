@@ -11,6 +11,32 @@ class StaffNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_alias_redirects_a_guest_to_the_existing_login(): void
+    {
+        $this->get('/admin')
+            ->assertRedirectToRoute('staff.login')
+            ->assertSessionHas('url.intended', url('/admin'));
+    }
+
+    public function test_admin_alias_redirects_active_staff_to_the_dashboard_with_existing_permissions(): void
+    {
+        foreach (User::ROLES as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            $response = $this->get('/admin')->assertRedirectToRoute('staff.home');
+            $this->assertTrue(str_contains($response->headers->get('Cache-Control'), 'no-store'));
+            $this->get(route('staff.home'))->assertOk()->assertSee('Tổng quan');
+            $this->get('/quan-tri/cau-hinh')->assertStatus($role === 'admin' ? 200 : 403);
+        }
+    }
+
+    public function test_admin_alias_rejects_an_inactive_account(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_active' => false]));
+
+        $this->get('/admin')->assertRedirectToRoute('staff.login');
+        $this->assertGuest();
+    }
+
     public function test_about_links_to_the_exact_record_or_its_create_form(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'editor']));
