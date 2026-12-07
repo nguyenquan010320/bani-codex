@@ -42,28 +42,20 @@ class SiteProfile
 
     public function navigation(): array
     {
-        return [
-            'home' => route('home'),
-            'about' => route('website.about'),
-            'catalogue' => route('catalogue.index'),
-            'areas' => route('website.areas'),
-            'projects' => route('website.projects'),
-            'posts' => route('website.posts'),
-            'contact' => route('inquiries.contact'),
-        ];
+        return PublicMenu::pageUrls();
     }
 
-    public function navigationChildren(): array
+    public function publicMenu(): array
     {
-        if (! $this->loadSettings) {
-            return [];
+        if ($this->loadSettings) {
+            try {
+                return PublicMenu::forPublic();
+            } catch (QueryException) {
+                // When the database is unavailable, keep the built-in page links.
+            }
         }
 
-        try {
-            return PublicNavigation::links();
-        } catch (QueryException) {
-            return [];
-        }
+        return PublicMenu::forPublic(withRecords: false);
     }
 
     public function contact(): array

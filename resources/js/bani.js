@@ -47,8 +47,14 @@
 
         function setExpanded(group, expanded) {
             var button = group.querySelector("[data-public-nav-toggle]");
+            var panel = document.getElementById(button.getAttribute("aria-controls"));
             button.setAttribute("aria-expanded", String(expanded));
-            document.getElementById(button.getAttribute("aria-controls")).hidden = !expanded;
+            panel.hidden = !expanded;
+            panel.style.removeProperty("inset-inline-start");
+            if (expanded && group.closest(".site-nav")) {
+                var excess = panel.getBoundingClientRect().right - document.documentElement.clientWidth + 8;
+                if (excess > 0) panel.style.insetInlineStart = -excess + "px";
+            }
         }
 
         function openGroup(group) {

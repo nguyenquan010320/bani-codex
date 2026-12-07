@@ -195,7 +195,9 @@
 }
 
 .public-layout .site-header .site-nav {
-    gap: 24px;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px 24px;
 }
 
 .public-layout .site-header .site-nav__link {
@@ -205,6 +207,9 @@
     color: white;
     font: 400 14px / 20px var(--public-font);
     letter-spacing: .25px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .public-layout :is(.site-nav__link, .mobile-nav__link)[aria-current="page"] {
@@ -263,6 +268,13 @@
 
 .public-nav-group {
     position: relative;
+    max-width: 100%;
+}
+
+.mobile-nav .public-nav-group__trigger > a {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .public-nav-group__trigger {
@@ -879,6 +891,10 @@
 }
 
 @media (min-width: 1024px) {
+    .public-layout .site-header .brand-mark {
+        flex-shrink: 0;
+    }
+
     .public-layout .site-header .site-nav {
         display: flex;
     }

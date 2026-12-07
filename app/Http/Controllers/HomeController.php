@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Product;
 use App\Support\CataloguePresenter;
 use App\Support\HomeFeaturedSection;
+use App\Support\PublicNavigation;
 use App\Support\PublicReview;
 use App\Support\Screen;
 use App\Support\SiteMedia;
@@ -58,8 +59,7 @@ class HomeController extends Controller
                     'quoteUrl' => route('inquiries.quote', ['product_id' => $product->id]),
                 ];
             });
-        $navChildren = $profile->navigationChildren();
-        $areaLinks = $navChildren['areas'] ?? [];
+        $areaLinks = PublicNavigation::areaLinks();
         $areaSlugs = array_column($areaLinks, 'slug');
         $areas = BusinessArea::published()->whereIn('slug', $areaSlugs)->withCoverProject()->get()->keyBy('slug');
         $areaCards = collect($areaSlugs)->filter(fn (string $slug) => $areas->has($slug))
@@ -71,7 +71,6 @@ class HomeController extends Controller
 
         return Screen::render('home', [
             'homeSettings' => $homeSettings,
-            'navChildren' => $navChildren,
             'copy' => array_merge(...array_values(WebsiteCopy::home($profile->brand()['name'], $homeSettings))),
             'bannerImage' => $homeSettings?->banner_image_id ? [
                 'url' => route('home.image', ['block' => 'banner', 'file' => $homeSettings->banner_image_id]),

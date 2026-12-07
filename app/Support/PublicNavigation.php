@@ -29,9 +29,14 @@ class PublicNavigation
     public static function links(): array
     {
         return [
-            'areas' => self::publishedLinks(self::AREAS, BusinessArea::published(), 'website.areas.show'),
+            'areas' => self::areaLinks(),
             'catalogue' => self::publishedLinks(self::CATEGORIES, ProductCategory::where('is_active', true), 'catalogue.category', useCategoryNames: true),
         ];
+    }
+
+    public static function areaLinks(): array
+    {
+        return self::publishedLinks(self::AREAS, BusinessArea::published(), 'website.areas.show');
     }
 
     public static function legacyCategorySlot(ProductCategory $category): ?string
@@ -55,7 +60,7 @@ class PublicNavigation
             if ($useCategoryNames) {
                 $candidates->orWhereIn('navigation_slot', $slugs);
             }
-        })->orderBy('id')->get($useCategoryNames ? ['slug', 'name', 'navigation_slot'] : ['slug', 'name']);
+        })->orderBy('id')->get($useCategoryNames ? ['id', 'slug', 'name', 'navigation_slot'] : ['id', 'slug', 'name']);
         $links = [];
 
         foreach ($items as $item) {
@@ -65,6 +70,7 @@ class PublicNavigation
             $record ??= $records->first(fn ($candidate) => mb_strtolower($candidate->name) === mb_strtolower($item['label']));
             if ($record !== null) {
                 $links[] = [
+                    'id' => $record->id,
                     'label' => $useCategoryNames ? $record->name : $item['label'],
                     'slug' => $record->slug,
                     'url' => route($route, ['slug' => $record->slug]),

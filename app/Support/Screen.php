@@ -18,6 +18,8 @@ class Screen
         'staff.content.index' => 'admin.content.index',
         'staff.content.form' => 'admin.content.form',
         'staff.settings' => 'admin.settings',
+        'staff.menu.index' => 'admin.menu.index',
+        'staff.menu.form' => 'admin.menu.form',
         'staff.members.index' => 'admin.members.index',
         'staff.members.form' => 'admin.members.form',
         'staff.users.index' => 'admin.users.index',

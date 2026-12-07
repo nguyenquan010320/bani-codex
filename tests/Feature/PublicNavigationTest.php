@@ -52,8 +52,8 @@ class PublicNavigationTest extends TestCase
         $this->seed(PublicNavigationSeeder::class);
         $links = PublicNavigation::links()['catalogue'];
         $this->assertCount(8, $links);
-        $this->assertSame(['label' => 'Gạch AAC thử', 'slug' => $aac->slug, 'url' => route('catalogue.category', $aac->slug)], $links[0]);
-        $this->assertSame(['label' => 'Tấm panel ALC thử', 'slug' => $panel->slug, 'url' => route('catalogue.category', $panel->slug)], $links[1]);
+        $this->assertSame(['id' => $aac->id, 'label' => 'Gạch AAC thử', 'slug' => $aac->slug, 'url' => route('catalogue.category', $aac->slug)], $links[0]);
+        $this->assertSame(['id' => $panel->id, 'label' => 'Tấm panel ALC thử', 'slug' => $panel->slug, 'url' => route('catalogue.category', $panel->slug)], $links[1]);
         $this->actingAs(User::factory()->create(['role' => 'editor']))
             ->get(route('staff.categories.index'))->assertForbidden();
     }

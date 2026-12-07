@@ -9,6 +9,7 @@ use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\StaffHomePageController;
 use App\Http\Controllers\StaffInquiryController;
 use App\Http\Controllers\StaffMemberCompanyController;
+use App\Http\Controllers\StaffMenuController;
 use App\Http\Controllers\StaffProductController;
 use App\Http\Controllers\StaffSessionController;
 use App\Http\Controllers\StaffSettingsController;
@@ -121,6 +122,15 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
         }
 
         Route::middleware(RequireStaffRole::class.':admin')->group(function (): void {
+            Route::controller(StaffMenuController::class)->prefix('menu')->name('menu.')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/tao/{group?}', 'create')->name('create');
+                Route::post('/tao/{group}', 'store')->name('store');
+                Route::get('/{group}/{item}/sua', 'edit')->name('edit');
+                Route::post('/{group}/{item}', 'update')->name('update');
+                Route::post('/{group}/{item}/hien-thi', 'visibility')->name('visibility');
+                Route::post('/{group}/{item}/thu-tu', 'reorder')->name('reorder');
+            });
             Route::get('/cau-hinh', [StaffSettingsController::class, 'edit'])->name('settings.edit');
             Route::post('/cau-hinh', [StaffSettingsController::class, 'update'])->name('settings.update');
             Route::controller(StaffMemberCompanyController::class)->prefix('cong-ty-thanh-vien')->name('members.')->group(function (): void {

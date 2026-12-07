@@ -73,6 +73,13 @@ class StaffNavigation
         }
 
         if ($admin) {
+            $website['menu'] = [
+                'label' => 'Quản lý menu',
+                'url' => route('staff.menu.index'),
+                'routes' => 'staff.menu.*',
+                'description' => 'Tên, đích đến, thứ tự và hiển thị trên thanh điều hướng.',
+                'public' => route('home'),
+            ];
             $website['members'] = [
                 'label' => 'Công ty thành viên',
                 'url' => route('staff.members.index'),
