@@ -196,7 +196,7 @@
     </div>
 </section>
 
-<section class="home-section home-section--tint home-desktop-text" id="tin-tuc" aria-labelledby="home-news-title">
+<section class="home-section home-section--tint" id="tin-tuc" aria-labelledby="home-news-title">
     <div class="container">
         <header class="home-heading">
             <p class="home-kicker">{{ $copy['news_kicker']['value'] }}</p>

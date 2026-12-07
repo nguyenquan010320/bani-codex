@@ -49,10 +49,10 @@
         [
             'title' => 'Tin tức & Tài liệu kỹ thuật',
             'publicUrl' => $website['posts']['public'],
-            'source' => 'Chọn tối đa ba bài đã công bố cho khối Tin tức trên trang chủ desktop.',
+            'source' => 'Chọn tối đa ba bài đã công bố cho khối Tin tức trên trang chủ.',
             'featuredKey' => 'tin-tuc',
             'copyKey' => 'tin-tuc',
-            'desktopAnchor' => 'tin-tuc',
+            'homeAnchor' => 'tin-tuc',
             'links' => ['Tin tức' => $website['posts']['url']],
         ],
         [
@@ -124,8 +124,8 @@
                             <a href="{{ $block['publicUrl'] ?? rtrim(route('home'), '/').'/#'.$block['anchor'] }}" target="_blank" rel="noopener"
                                 aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
                         @endif
-                        @isset($block['desktopAnchor'])
-                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['desktopAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ desktop</a>
+                        @isset($block['homeAnchor'])
+                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['homeAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ</a>
                         @endisset
                     </div>
                     @if($homeSettings && isset($block['form']))

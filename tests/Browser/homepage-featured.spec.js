@@ -66,7 +66,7 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
             await expect(form.getByLabel('Ưu tiên 2', { exact: true }).locator('option:checked')).toHaveText(title(label, 'A'));
             await expect(form.getByLabel('Ưu tiên 3', { exact: true })).toHaveValue('');
         }
-        await expect(page.getByRole('link', { name: 'Xem khối trên trang chủ desktop' })).toHaveAttribute('href', origin + '/#tin-tuc');
+        await expect(page.getByRole('link', { name: 'Xem khối trên trang chủ' })).toHaveAttribute('href', origin + '/#tin-tuc');
         await guest.reload();
         for (const [key, label] of sections) await verify(key, label, ['B', 'A', 'D']);
         await expect(guest.locator('.home-hero figure img')).toHaveAttribute('src', originalBanner);
@@ -76,15 +76,15 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
             await guest.evaluate(() => document.fonts.ready);
             for (const [key] of sections) {
                 const block = guest.locator('#' + key);
-                if (key === 'tin-tuc' && width === 390) {
-                    await expect(block).toBeHidden();
-                } else {
-                    await block.scrollIntoViewIfNeeded();
-                    await expect(block.locator('h3').first()).toBeVisible();
-                    await expect.poll(() => block.locator('img').evaluateAll(images =>
-                        images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
-                }
+                await block.scrollIntoViewIfNeeded();
+                await expect(block.locator('h3').first()).toBeVisible();
+                await expect.poll(() => block.locator('img').evaluateAll(images =>
+                    images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
             }
+            const news = guest.locator('#tin-tuc .home-news-card');
+            await expect(news.locator('h3')).toHaveText(['B', 'A', 'D'].map(letter => title('Tin tức', letter)));
+            const columns = await news.evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().left)).size);
+            expect(columns).toBe(width === 390 ? 1 : 3);
             expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
             await guest.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             const image = testInfo.outputPath('trang-chu-noi-bat-' + width + '.png');

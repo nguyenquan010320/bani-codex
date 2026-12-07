@@ -924,8 +924,14 @@
         display: inline-flex;
     }
 
+    .no-js .public-layout .site-header {
+        position: static;
+    }
+
     .no-js .public-layout .mobile-nav[hidden] {
         display: block;
+        max-height: none;
+        overflow: visible;
     }
 
     .public-layout .site-header__inner {
@@ -1055,6 +1061,7 @@
 
     .home-item__body,
     .home-item__links,
+    .home-news-card,
     .home-empty {
         padding-inline: 16px;
     }
