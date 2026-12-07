@@ -41,7 +41,7 @@
         [
             'title' => 'Dự án tiêu biểu',
             'anchor' => 'du-an',
-            'source' => 'Mỗi lĩnh vực có dự án công khai hiển thị một thẻ theo thứ tự quản lý Lĩnh vực.',
+            'source' => 'Trang chủ hiển thị một thẻ cho mỗi mục trong menu Lĩnh vực, kể cả khi chưa có dự án công bố.',
             'featuredKey' => 'du-an',
             'copyKey' => 'du-an',
             'links' => ['Dự án' => $website['projects']['url']],

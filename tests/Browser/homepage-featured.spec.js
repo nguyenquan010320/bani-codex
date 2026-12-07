@@ -35,7 +35,8 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
     };
     const verify = async (key, label, letters) => {
         const visible = key === 'du-an' ? letters.slice(0, 1) : letters; // All fixture projects belong to one area.
-        await expect(guest.locator('#' + key + ' h3')).toHaveText(visible.map(letter => title(label, letter)));
+        const titles = key === 'du-an' ? '#du-an .home-item__body strong' : '#' + key + ' h3';
+        await expect(guest.locator(titles)).toHaveText(visible.map(letter => title(label, letter)));
     };
 
     try {

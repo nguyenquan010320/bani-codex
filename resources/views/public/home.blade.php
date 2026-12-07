@@ -166,9 +166,13 @@
                             </figure>
                         @endif
                         <div class="home-item__body">
-                            @if($project['area'])<p class="home-kicker">{{ $project['area'] }}</p>@endif
-                            <h3><a href="{{ $project['url'] }}">{{ $project['title'] }}</a></h3>
-                            @if(!empty($project['summary']))<p>{{ $project['summary'] }}</p>@endif
+                            <h3><a href="{{ $project['url'] }}">{{ $project['area'] }}</a></h3>
+                            @if($project['title'])
+                                <p><strong>{{ $project['title'] }}</strong></p>
+                                @if($project['summary'])<p>{{ $project['summary'] }}</p>@endif
+                            @else
+                                <p>Chưa có dự án được công bố</p>
+                            @endif
                         </div>
                         @if($project['scope'])
                             <div class="home-item__scope">

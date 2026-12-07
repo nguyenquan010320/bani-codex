@@ -60,13 +60,15 @@ class HomeController extends Controller
             });
         $areas = BusinessArea::published()->withCoverProject()->orderBy('sort_order')->orderBy('id')->get()
             ->keyBy('slug')->map(fn (BusinessArea $area) => $website->areaCard($area));
-        $projects = $this->projectsByArea($website, HomeFeaturedSection::Projects->saved($homeSettings));
+        $navChildren = $profile->navigationChildren();
+        $projects = $this->projectsByArea($website, $navChildren['areas'] ?? [], HomeFeaturedSection::Projects->saved($homeSettings));
         $postsQuery = HomeFeaturedSection::Posts->published()->with('coverFile')->latest('published_at')->latest('id');
         $posts = HomeFeaturedSection::ordered($postsQuery, HomeFeaturedSection::Posts->saved($homeSettings))
             ->map(fn (Post $post) => $website->post($post));
 
         return Screen::render('home', [
             'homeSettings' => $homeSettings,
+            'navChildren' => $navChildren,
             'copy' => array_merge(...array_values(WebsiteCopy::home($profile->brand()['name'], $homeSettings))),
             'bannerImage' => $homeSettings?->banner_image_id ? [
                 'url' => route('home.image', ['block' => 'banner', 'file' => $homeSettings->banner_image_id]),
@@ -89,9 +91,9 @@ class HomeController extends Controller
         ]);
     }
 
-    private function projectsByArea(WebsitePresenter $website, array $featured): Collection
+    private function projectsByArea(WebsitePresenter $website, array $areaLinks, array $featured): Collection
     {
-        return BusinessArea::published()->orderBy('sort_order')->orderBy('id')
+        $areas = BusinessArea::published()->whereIn('slug', array_column($areaLinks, 'slug'))
             ->with(['projects' => function ($projects) use ($featured): void {
                 $projects->published()->with('images');
                 if ($featured !== []) {
@@ -99,17 +101,21 @@ class HomeController extends Controller
                     $projects->orderByRaw('CASE projects.id '.$when.' ELSE '.count($featured).' END', $featured);
                 }
                 $projects->latest('projects.published_at')->latest('projects.id')->limit(1);
-            }])->get()
-            ->filter(fn (BusinessArea $area) => $area->projects->isNotEmpty())
-            ->map(function (BusinessArea $area) use ($website): array {
-                $project = $area->projects->first();
+            }])->get()->keyBy('slug');
 
-                return array_replace($website->project($project), [
-                    'area' => $area->name,
-                    'scope' => $project->bani_scope,
-                    'url' => route('website.projects', ['linh_vuc' => $area->slug]),
-                ]);
-            })->values();
+        return collect($areaLinks)->map(function (array $link) use ($areas, $website): array {
+            $project = $areas->get($link['slug'])?->projects->first();
+            $content = $project ? $website->project($project) : null;
+
+            return [
+                'area' => $link['label'],
+                'url' => route('website.projects', ['linh_vuc' => $link['slug']]),
+                'title' => $content['title'] ?? null,
+                'cover' => $content['cover'] ?? null,
+                'summary' => $content['summary'] ?? null,
+                'scope' => $project?->bani_scope,
+            ];
+        });
     }
 
     public function image(string $block, int $file): StreamedResponse

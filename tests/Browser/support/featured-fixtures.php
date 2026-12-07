@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 return static function (bool $publish = false): void {
     $main = ProductCategory::firstOrCreate(['slug' => 'nhom-noi-bat-thu'], ['name' => 'Nhóm nổi bật thử', 'is_active' => true]);
     $secondary = ProductCategory::firstOrCreate(['slug' => 'nhom-noi-bat-can-an'], ['name' => 'Nhóm nổi bật cần ẩn', 'is_active' => true]);
-    $area = BusinessArea::firstOrCreate(['slug' => 'linh-vuc-noi-bat-thu'], ['name' => 'Lĩnh vực thử', 'status' => 'published']);
+    $area = BusinessArea::firstOrCreate(['slug' => 'be-tong-khi-chung-ap'], ['name' => 'Bê tông khí chưng áp', 'status' => 'published']);
     $images = [
         'A' => 'stitch-alc-panels.jpg', 'B' => 'stitch-aac-installation.jpg',
         'C' => 'stitch-interior.jpg', 'D' => 'stitch-aac-closeup.jpg',

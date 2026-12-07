@@ -155,93 +155,72 @@ test('Admin đổi tên nhóm: danh mục và hai menu cập nhật, URL cũ gi�
     }
 });
 
-
-test('Lĩnh vực thứ 5 và 6 xuất hiện trên Trang chủ sau khi dự án được công bố', async ({ page, browser, baseURL }) => {
+test('Trang chủ chỉ hiện bốn lĩnh vực trong menu, kể cả lĩnh vực chưa có dự án', async ({ page, browser, baseURL }) => {
     test.setTimeout(90_000);
     const guest = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
-    const areas = '/quan-tri/linh-vuc';
-    const projects = '/quan-tri/du-an';
-    const names = [
-        'Bê tông khí chưng áp', 'Nội thất & kiến trúc', 'Mỹ thuật', 'Bất động sản',
-        'Lĩnh vực thứ năm', 'Lĩnh vực thứ sáu',
+    const areas = [
+        ['Bê tông khí chưng áp', 'be-tong-khi-chung-ap'],
+        ['Nội thất & kiến trúc', 'noi-that-kien-truc'],
+        ['Mỹ thuật', 'my-thuat'],
+        ['Bất động sản', 'bat-dong-san'],
+        ['Lĩnh vực thứ năm', 'linh-vuc-mo-rong-5'],
+        ['Lĩnh vực thứ sáu', 'linh-vuc-mo-rong-6'],
     ];
+    const names = areas.slice(0, 4).map(([name]) => name);
     const cover = 'public/illustrations/stitch-interior.jpg';
-    const alternative = 'public/illustrations/stitch-aac-installation.jpg';
-    const edits = [];
+    const noProject = 'Chưa có dự án được công bố';
     const publicCards = guest.locator('#du-an .home-item--project');
     try {
         await openAs(page, 'editor');
-        for (let index = 0; index < names.length; index++) {
+        for (const [index, [name, slug]] of areas.entries()) {
             const number = index + 1;
-            const areaSlug = 'linh-vuc-mo-rong-' + number;
             if (number > 4) {
-                await page.goto(areas);
-                await page.getByRole('link', { name: 'Tạo nội dung' }).click();
-                await page.locator('[name=name]').fill(names[index]);
-                await page.locator('[name=slug]').fill(areaSlug);
-                await page.locator('[name=sort_order]').fill(String(100 + number));
+                await page.goto('/quan-tri/linh-vuc/tao');
+                await page.locator('[name=name]').fill(name);
+                await page.locator('[name=slug]').fill(slug);
                 await page.locator('[name=summary]').fill('Lĩnh vực thử để kiểm tra nội dung Trang chủ.');
                 await page.locator('[name=body]').fill('Nội dung dùng riêng cho kiểm thử.');
                 await save(page, 'Lưu nháp', 'Đã lưu nội dung.');
-                edits[index] = { area: page.url() };
                 await save(page, 'Xuất bản', 'Đã xuất bản.');
             }
-            await page.goto(projects);
-            await page.getByRole('link', { name: 'Tạo nội dung' }).click();
+            await page.goto('/quan-tri/du-an/tao');
             await page.locator('[name=title]').fill('Dự án mở rộng ' + number);
             await page.locator('[name=slug]').fill('du-an-mo-rong-' + number);
             await page.locator('[name=summary]').fill('Dự án dùng riêng cho kiểm thử.');
             await page.locator('[name=bani_scope]').fill('Nội dung dự án thử.');
-            await page.getByLabel(names[index] + ' ·', { exact: false }).check();
-            await page.locator('input[name="images[]"]').setInputFiles(number === 6 ? [cover, alternative] : cover);
+            await page.getByLabel(name + ' ·', { exact: false }).check();
+            await page.locator('input[name="images[]"]').setInputFiles(cover);
             await save(page, 'Lưu nháp', 'Đã lưu nội dung.');
-            if (number > 4) {
-                edits[index].project = page.url();
-                await guest.goto('/');
-                await expect(publicCards).toHaveCount(number - 1);
-                await expect(publicCards.getByRole('link', { name: 'Dự án mở rộng ' + number, exact: true })).toHaveCount(0);
-            }
-            if (number === 6) {
-                await page.locator('[name=cover_image_id]').selectOption({ label: '2. stitch-aac-installation.jpg' });
-                await save(page, 'Lưu nháp', 'Đã lưu nội dung.');
-            }
-            await save(page, 'Xuất bản', 'Đã xuất bản.');
+            if (number !== 4) await save(page, 'Xuất bản', 'Đã xuất bản.');
         }
+        await page.goto('/quan-tri/linh-vuc');
+        for (const [name] of areas.slice(4)) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+        await page.goto('/quan-tri/du-an');
+        for (const number of [5, 6]) await expect(page.getByRole('link', { name: 'Dự án mở rộng ' + number, exact: true })).toBeVisible();
 
         for (const width of [1280, 390]) {
             await guest.setViewportSize({ width, height: 844 });
             await guest.goto('/');
-            await expect(publicCards).toHaveCount(6);
-            await expect(publicCards.locator('.home-kicker')).toHaveText(names);
-            expect(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-            const first = await publicCards.first().boundingBox();
-            const fourth = await publicCards.nth(3).boundingBox();
-            expect(fourth.x).toBeCloseTo(first.x, 0);
-            expect(fourth.y).toBeGreaterThan(first.y);
-            for (const number of [5, 6]) {
-                const slug = 'linh-vuc-mo-rong-' + number;
-                const title = 'Dự án mở rộng ' + number;
-                const card = publicCards.filter({ has: guest.getByRole('link', { name: title, exact: true }) });
-                const link = card.getByRole('link', { name: title, exact: true });
-                await verifyImage(guest, card.locator('img'), number === 6 ? alternative : cover);
+            const menuId = width === 390 ? '#menu-mobile-areas' : '#menu-desktop-areas';
+            await expect(publicCards.locator('h3')).toHaveText(names);
+            expect(await guest.locator(menuId + ' a').allTextContents()).toEqual(names);
+            await expect(publicCards.last().getByText(noProject, { exact: true })).toBeVisible();
+            await expect(publicCards.getByText(/Dự án mở rộng [456]/)).toHaveCount(0);
+            expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
+            for (const [index, [name, slug]] of areas.slice(0, 4).entries()) {
+                const card = publicCards.nth(index);
+                const link = card.getByRole('link', { name, exact: true });
+                const url = baseURL + '/du-an?linh_vuc=' + slug;
+                await expect(link).toHaveAttribute('href', url);
+                if (index === 1) await verifyImage(guest, card.locator('img'), cover);
                 await link.click();
-                await expect(guest).toHaveURL(baseURL + '/du-an?linh_vuc=' + slug);
-                await expect(guest.getByText('Dự án mở rộng ' + number, { exact: true })).toBeVisible();
-                await expect(guest.getByText('Dự án mở rộng 1', { exact: true })).toHaveCount(0);
+                await expect(guest).toHaveURL(url);
+                await expect(guest.locator('main a[aria-current="true"]')).toHaveAttribute('href', url);
+                if (index < 3) await expect(guest.getByText('Dự án mở rộng ' + (index + 1), { exact: true })).toBeVisible();
+                await expect(guest.getByText(/Dự án mở rộng [456]/)).toHaveCount(0);
                 await guest.goto('/');
             }
         }
-
-        await page.goto(edits[4].project);
-        await save(page, 'Ẩn nội dung', 'Đã ẩn nội dung.');
-        await guest.reload();
-        await expect(publicCards).toHaveCount(5);
-        await expect(publicCards.getByText(names[4], { exact: true })).toHaveCount(0);
-        await page.goto(edits[5].area);
-        await save(page, 'Ẩn nội dung', 'Đã ẩn nội dung.');
-        await guest.reload();
-        await expect(publicCards).toHaveCount(4);
-        await expect(publicCards.getByText(names[5], { exact: true })).toHaveCount(0);
     } finally {
         await guest.close();
     }

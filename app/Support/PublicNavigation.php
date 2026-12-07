@@ -66,6 +66,7 @@ class PublicNavigation
             if ($record !== null) {
                 $links[] = [
                     'label' => $useCategoryNames ? $record->name : $item['label'],
+                    'slug' => $record->slug,
                     'url' => route($route, ['slug' => $record->slug]),
                 ];
             }

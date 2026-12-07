@@ -92,52 +92,56 @@ class HomeFeaturedItemsTest extends TestCase
         $this->assertNull(HomePageSetting::current()->featured_items);
     }
 
-    public function test_home_shows_one_published_project_per_area_with_preference_and_no_card_limit(): void
+    public function test_project_cards_follow_the_area_menu_and_keep_empty_areas(): void
     {
-        $selected = [];
-        $areas = [];
-        foreach (range(1, 6) as $index) {
+        $menu = [
+            'be-tong-khi-chung-ap' => 'Bê tông khí chưng áp',
+            'noi-that' => 'Nội thất & kiến trúc',
+            'my-thuat' => 'Mỹ thuật',
+            'bat-dong-san' => 'Bất động sản',
+        ];
+        $areas = $projects = [];
+        foreach ($menu + ['linh-vuc-5' => 'Lĩnh vực 5', 'linh-vuc-6' => 'Lĩnh vực 6'] as $slug => $label) {
             $area = BusinessArea::create([
-                'name' => "Lĩnh vực $index", 'slug' => "linh-vuc-$index", 'status' => 'published', 'sort_order' => $index,
+                'name' => $slug === 'noi-that' ? 'Nội thất' : $label,
+                'slug' => $slug, 'status' => 'published', 'sort_order' => 10 - count($areas),
             ]);
-            $project = Project::create([
-                'title' => "Dự án $index", 'slug' => "du-an-$index", 'status' => $index <= 4 ? 'published' : 'draft',
-                'published_at' => now()->subDay(),
+            $areas[$slug] = $area;
+            $projects[$slug] = $area->projects()->create([
+                'title' => 'Dự án '.$label, 'slug' => 'du-an-'.$slug,
+                'status' => $slug === 'bat-dong-san' ? 'draft' : 'published', 'published_at' => now()->subDay(),
             ]);
-            $area->projects()->attach($project);
-            $areas[] = $area;
-            $selected[] = $project;
         }
-        $fallback = $areas[4]->projects()->create([
-            'title' => 'Dự án mới hơn', 'slug' => 'du-an-moi-hon', 'status' => 'draft',
+        $newestInterior = $areas['noi-that']->projects()->create([
+            'title' => 'Dự án Nội thất mới nhất', 'slug' => 'du-an-noi-that-moi', 'status' => 'published', 'published_at' => now(),
         ]);
-        $this->assertOrder('projects', 'title', array_slice($selected, 0, 4));
+        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $newestInterior, $projects['my-thuat'], null]);
+        $this->get('/')->assertOk()->assertSee('Chưa có dự án được công bố')
+            ->assertViewHas('projects', fn ($cards) => $cards->pluck('area')->all() === array_values($menu)
+                && $cards->pluck('url')->all() === array_map(
+                    fn (string $slug) => route('website.projects', ['linh_vuc' => $slug]), array_keys($menu)
+                ));
 
-        foreach ([$selected[4], $selected[5], $fallback] as $project) {
-            $project->update(['status' => 'published', 'published_at' => now()]);
-        }
-        $this->assertOrder('projects', 'title', [...array_slice($selected, 0, 4), $fallback, $selected[5]]);
         $this->actingAs(User::factory()->create(['role' => 'editor']))
             ->post(route('staff.website.home.featured', 'du-an'), [
-                'featured_du_an' => array_column($selected, 'id'),
+                'featured_du_an' => [$projects['linh-vuc-5']->id, $projects['noi-that']->id],
             ])->assertStatus(303);
-        $this->assertOrder('projects', 'title', $selected);
+        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $projects['noi-that'], $projects['my-thuat'], null]);
+        $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($projects['noi-that']->title)
+            ->assertDontSee($projects['linh-vuc-5']->title);
+        $this->get('/du-an?linh_vuc=linh-vuc-5')->assertOk()->assertSee($projects['linh-vuc-5']->title);
 
-        $this->get('/')->assertViewHas('projects', fn ($projects) => $projects->pluck('url')->all() ===
-            array_map(fn (BusinessArea $area) => route('website.projects', ['linh_vuc' => $area->slug]), $areas));
-        $this->get('/du-an?linh_vuc=linh-vuc-5')->assertOk()->assertSee($selected[4]->title)->assertDontSee($selected[5]->title);
-
-        $selected[4]->update(['status' => 'hidden']);
-        $areas[5]->update(['status' => 'hidden']);
-        $this->assertOrder('projects', 'title', [...array_slice($selected, 0, 4), $fallback]);
+        $projects['noi-that']->update(['status' => 'hidden']);
+        $projects['my-thuat']->update(['status' => 'hidden']);
+        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $newestInterior, null, null]);
     }
 
     private function createPublicRecords(): array
     {
         $primary = ProductCategory::create(['name' => 'Nhóm chính', 'slug' => 'chinh', 'is_active' => true]);
         $secondary = ProductCategory::create(['name' => 'Nhóm phụ', 'slug' => 'phu', 'is_active' => true]);
-        $area = BusinessArea::create(['name' => 'Lĩnh vực chính', 'slug' => 'linh-vuc-chinh', 'status' => 'published']);
-        $secondArea = BusinessArea::create(['name' => 'Lĩnh vực phụ', 'slug' => 'linh-vuc-phu', 'status' => 'published']);
+        $area = BusinessArea::create(['name' => 'Lĩnh vực chính', 'slug' => 'be-tong-khi-chung-ap', 'status' => 'published']);
+        $secondArea = BusinessArea::create(['name' => 'Lĩnh vực phụ', 'slug' => 'noi-that', 'status' => 'published']);
         $products = $projects = $posts = [];
         foreach (range(0, 3) as $index) {
             $fields = ['slug' => 'muc-'.$index, 'status' => 'published', 'published_at' => now()->addSeconds($index)];
@@ -153,7 +157,7 @@ class HomeFeaturedItemsTest extends TestCase
 
     private function assertOrder(string $viewKey, string $label, array $records): void
     {
-        $titles = array_map(fn ($record) => $record->{$label}, $records);
+        $titles = array_map(fn ($record) => $record?->{$label}, $records);
         $this->get('/')->assertOk()->assertViewHas($viewKey, fn ($items) => $items->pluck($label)->all() === $titles);
     }
 }
