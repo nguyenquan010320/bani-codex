@@ -5,12 +5,20 @@ namespace App\Support;
 use App\Models\Post;
 use App\Models\Project;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class PublicReview
 {
     public static function enabled(): bool
     {
         return app()->isLocal();
+    }
+
+    public static function isPublishedSample(string $slug, string $title, ?string $summary): bool
+    {
+        return Str::startsWith($slug, 'minh-hoa-')
+            && (Str::startsWith(Str::lower($title), 'minh họa')
+                || Str::contains(Str::lower($summary ?? ''), 'nội dung minh họa'));
     }
 
     public static function cards(string $section): Collection
