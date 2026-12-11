@@ -1,16 +1,66 @@
 <?php
 
 return [
-    'hero_image' => 'illustrations/stitch-aac-closeup.jpg',
+    'benefit_images' => [
+        'selection' => 'illustrations/aac-material.jpg',
+        'specifications' => 'illustrations/stitch-alc-panels.jpg',
+        'supply' => 'illustrations/stitch-aac-installation.jpg',
+    ],
     'product_images' => [
         'minh-hoa-tam-be-tong-khi' => 'illustrations/stitch-alc-panels.jpg',
         'minh-hoa-gach-aac' => 'illustrations/stitch-aac-closeup.jpg',
     ],
-    'members' => [
+    'recruitment' => [
+        [
+            'slug' => 'minh-hoa-tuyen-dung-tu-van-vat-lieu-xay-dung',
+            'category' => 'Tuyển dụng',
+            'title' => 'Nhân viên tư vấn vật liệu xây dựng',
+            'image' => 'illustrations/aac-material.jpg',
+            'body' => 'Bài mẫu về vị trí tiếp nhận nhu cầu của khách và hỗ trợ tìm hiểu các nhóm vật liệu. Dùng để duyệt cách trình bày tin tuyển dụng.',
+        ],
+        [
+            'slug' => 'minh-hoa-tuyen-dung-ho-tro-ky-thuat-cong-trinh',
+            'category' => 'Tuyển dụng',
+            'title' => 'Nhân viên hỗ trợ kỹ thuật công trình',
+            'image' => 'illustrations/stitch-aac-installation.jpg',
+            'body' => 'Bài mẫu về vị trí tổng hợp thông tin công trình và hỗ trợ trao đổi với bộ phận kỹ thuật. Dùng để duyệt cách trình bày tin tuyển dụng.',
+        ],
+        [
+            'slug' => 'minh-hoa-tuyen-dung-kinh-doanh-du-an',
+            'category' => 'Tuyển dụng',
+            'title' => 'Nhân viên kinh doanh dự án',
+            'image' => 'illustrations/stitch-interior.jpg',
+            'body' => 'Bài mẫu về vị trí tìm hiểu nhu cầu của đối tác và theo dõi trao đổi trong quá trình tư vấn dự án. Dùng để duyệt cách trình bày tin tuyển dụng.',
+        ],
+    ],
+    'testimonials' => [
+        [
+            'quote' => 'Khi chuẩn bị làm vách ngăn, tôi muốn được tư vấn chọn gạch AAC hay tấm panel ALC phù hợp với công trình.',
+            'name' => 'Người nhận xét mẫu A',
+            'role' => 'Chủ đầu tư',
+        ],
+        [
+            'quote' => 'Trước khi gửi yêu cầu báo giá, tôi cần cùng đơn vị cung cấp đối chiếu quy cách và số lượng theo bản vẽ.',
+            'name' => 'Người nhận xét mẫu B',
+            'role' => 'Phụ trách kỹ thuật',
+        ],
+        [
+            'quote' => 'Tôi muốn trao đổi sớm về thời điểm cần vật liệu và cách giao nhận để chuẩn bị cho từng đợt thi công.',
+            'name' => 'Người nhận xét mẫu C',
+            'role' => 'Phụ trách vật tư',
+        ],
+    ],
+    'member_companies' => [
+        ['name' => 'Công ty minh họa A', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Công ty minh họa B', 'logo' => 'brand/bani-group.webp'],
+    ],
+    'partners' => [
         ['name' => 'Đơn vị minh họa A', 'logo' => 'brand/bani-group.webp'],
         ['name' => 'Đơn vị minh họa B', 'logo' => 'brand/bani-group.webp'],
         ['name' => 'Đơn vị minh họa C', 'logo' => 'brand/bani-group.webp'],
         ['name' => 'Đơn vị minh họa D', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Đơn vị minh họa E', 'logo' => 'brand/bani-group.webp'],
+        ['name' => 'Đơn vị minh họa F', 'logo' => 'brand/bani-group.webp'],
     ],
     'projects' => [
         [

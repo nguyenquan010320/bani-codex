@@ -80,9 +80,15 @@ class StaffNavigation
                 'description' => 'Tên, đích đến, thứ tự và hiển thị trên thanh điều hướng.',
                 'public' => route('home'),
             ];
-            $website['members'] = [
+            $website['companies'] = [
                 'label' => 'Công ty thành viên',
-                'url' => route('staff.members.index'),
+                'url' => route('staff.companies.index'),
+                'routes' => 'staff.companies.*',
+                'description' => 'Tên, logo, website, thứ tự và hiển thị của công ty thành viên.',
+            ];
+            $website['members'] = [
+                'label' => 'Đối tác chiến lược',
+                'url' => route('staff.members.list'),
                 'routes' => 'staff.members.*',
                 'description' => 'Tên, logo, website, thứ tự và trạng thái hiển thị.',
             ];

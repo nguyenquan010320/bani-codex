@@ -12,7 +12,7 @@
 
     <section class="container editorial-section" aria-label="{{ $article['title'] }}">
         <article class="editorial-card editorial-article">
-            @if(($article['images'] ?? collect())->isEmpty() && array_key_exists('cover', $article))
+            @if(($article['showCover'] ?? ($article['images'] ?? collect())->isEmpty()) && array_key_exists('cover', $article))
                 <div class="editorial-article__media">
                     @if($article['cover'])
                         <img src="{{ $article['cover']['url'] }}" alt="{{ $article['cover']['alt'] }}">
@@ -20,6 +20,9 @@
                         <p class="editorial-placeholder">Chưa có ảnh</p>
                     @endif
                 </div>
+                @if(!empty($article['cover']['caption']))
+                    <p class="project-cover-caption">{{ $article['cover']['caption'] }}</p>
+                @endif
             @endif
             <div class="editorial-article__copy">
                 @if(!empty($article['isIllustration']))

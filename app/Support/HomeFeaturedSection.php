@@ -2,17 +2,19 @@
 
 namespace App\Support;
 
-use App\Models\BusinessArea;
 use App\Models\HomePageSetting;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 
 enum HomeFeaturedSection: string
 {
     public const LIMIT = 3;
+
+    public const PROJECT_LIMIT = 8;
+
+    public const POST_LIMIT = 4;
 
     case Products = 'san-pham';
     case Projects = 'du-an';
@@ -44,13 +46,11 @@ enum HomeFeaturedSection: string
 
     public function selectionLimit(array $saved): int
     {
-        if ($this !== self::Projects) {
-            return self::LIMIT;
-        }
-
-        $eligibleAreas = BusinessArea::published()->whereHas('projects', fn ($projects) => $projects->published())->count();
-
-        return max(self::LIMIT, count($saved), $eligibleAreas);
+        return match ($this) {
+            self::Products => self::LIMIT,
+            self::Projects => max(self::PROJECT_LIMIT, count($saved)),
+            self::Posts => self::POST_LIMIT,
+        };
     }
 
     public function formOptions(array $saved): array
@@ -68,17 +68,20 @@ enum HomeFeaturedSection: string
         return ['items' => $options, 'hasUnavailable' => $missing !== [], 'limit' => $this->selectionLimit($saved)];
     }
 
-    public static function ordered(Builder $query, array $saved, ?Collection $automatic = null): Collection
+    public function homepageQuery(?HomePageSetting $settings): Builder
     {
-        // The first three automatic records suffice to fill any slots left by the selected records.
-        $automatic ??= (clone $query)->limit(self::LIMIT)->get();
-        if ($saved === []) {
-            return $automatic;
+        $query = $this->published();
+        $ids = array_values(array_unique(array_map('intval', $this->saved($settings))));
+        if ($ids !== []) {
+            $cases = [];
+            foreach (array_keys($ids) as $position) {
+                $cases[] = 'WHEN ? THEN '.$position;
+            }
+
+            $key = $query->getModel()->getQualifiedKeyName();
+            $query->orderByRaw('CASE '.$key.' '.implode(' ', $cases).' ELSE '.count($ids).' END', $ids);
         }
 
-        $published = (clone $query)->whereKey($saved)->get()->keyBy('id');
-
-        return collect($saved)->map(fn ($id) => $published->get($id))->filter()
-            ->concat($automatic)->unique('id')->take(self::LIMIT)->values();
+        return $query;
     }
 }

@@ -2,11 +2,6 @@
 
 return [
     'home' => [
-        'banner' => [
-            'banner_badge' => ['Nhãn trên tiêu đề banner', 'Lĩnh vực chủ đạo', 48, 'Chủ đạo'],
-            'banner_quote_label' => ['Nhãn nút báo giá trên banner', 'Nhận báo giá', 48],
-            'banner_products_label' => ['Nhãn liên kết sản phẩm trên banner', 'Xem sản phẩm', 48],
-        ],
         'gioi-thieu' => [
             'about_kicker' => ['Nhãn trên tiêu đề giới thiệu', 'Về chúng tôi', 48],
             'about_heading' => ['Tiêu đề khối giới thiệu', 'Bani Group', 100],
@@ -14,28 +9,26 @@ return [
             'about_youtube_label' => ['Nhãn liên kết YouTube', 'Mở trên YouTube', 48],
         ],
         'san-pham' => [
-            'products_kicker' => ['Nhãn dẫn khối sản phẩm', 'Danh mục vật liệu chủ đạo', 48, 'Danh mục vật liệu'],
-            'products_heading' => ['Tiêu đề khối sản phẩm', 'Sản phẩm bê tông khí chưng áp', 100, 'Sản phẩm bê tông khí'],
-            'products_detail_label' => ['Nhãn xem chi tiết trên thẻ sản phẩm', 'Xem chi tiết', 48],
-            'products_quote_label' => ['Nhãn báo giá trên thẻ sản phẩm', 'Nhận báo giá', 48],
+            'products_heading' => ['Tiêu đề khối sản phẩm', 'Sản phẩm nổi bật', 100],
         ],
         'linh-vuc' => [
-            'areas_kicker' => ['Nhãn dẫn khối lĩnh vực', 'Lĩnh vực hoạt động', 48],
-            'areas_heading' => ['Tiêu đề khối lĩnh vực', 'Hệ sinh thái :brand', 100],
-            'areas_primary_badge' => ['Nhãn lĩnh vực chủ đạo', 'Lĩnh vực kinh doanh chủ đạo', 48, 'Chủ đạo'],
-            'areas_primary_heading' => ['Tiêu đề lĩnh vực chủ đạo', 'Cung cấp Bê tông khí chưng áp ALC & AA', 100, 'Cung cấp Bê tông khí ALC & AA'],
-            'areas_catalogue_label' => ['Nhãn liên kết danh mục vật liệu', 'Khám phá danh mục vật liệu', 48],
+            'areas_heading' => ['Tiêu đề khối lĩnh vực', 'Lĩnh vực kinh doanh', 100],
+        ],
+        'loi-ich' => [
+            'benefits_heading' => ['Tiêu đề khối Ba lợi ích', '3 lợi ích khi lựa chọn Bani Group', 100],
+            'benefits_intro' => ['Đoạn giới thiệu', 'Bani Group cùng bạn xem xét nhu cầu vật liệu, quy cách và kế hoạch cung ứng từ khi chuẩn bị yêu cầu cho công trình.', 500],
+        ],
+        'khach-hang' => [
+            'testimonials_heading' => ['Tiêu đề khối phản hồi', 'Khách hàng nói về chúng tôi', 100],
         ],
         'du-an' => [
-            'projects_kicker' => ['Nhãn dẫn khối dự án', 'Hồ sơ công trình', 48],
-            'projects_heading' => ['Tiêu đề khối dự án', 'Dự án tiêu biểu theo lĩnh vực', 100, 'Dự án theo lĩnh vực'],
+            'projects_heading' => ['Tiêu đề khối dự án', 'Dự án tiêu biểu', 100],
             'projects_empty_label' => ['Nhãn liên kết khi chưa có dự án', 'Xem trang dự án', 48],
         ],
         'tin-tuc' => [
-            'news_kicker' => ['Nhãn dẫn khối tin tức', 'Cập nhật chuyên ngành', 48],
-            'news_heading' => ['Tiêu đề khối tin tức', 'Tin tức & Tài liệu kỹ thuật', 100],
-            'news_article_label' => ['Nhãn liên kết đọc bài', 'Đọc bài viết', 48],
-            'news_empty_label' => ['Nhãn liên kết khi chưa có tin tức', 'Xem trang tin tức', 48],
+            'news_kicker' => ['Nhãn dẫn khối tin tức', '', 48],
+            'news_heading' => ['Tiêu đề khối tin tức', 'Tin tức nổi bật', 100],
+            'news_empty_label' => ['Nhãn liên kết đến trang tin tức', 'Xem tất cả tin tức', 48],
         ],
         'lien-he' => [
             'contact_kicker' => ['Nhãn dẫn khối báo giá', 'Liên hệ :brand', 48],
@@ -44,7 +37,7 @@ return [
             'contact_quote_label' => ['Nhãn nút báo giá cuối trang', 'Nhận báo giá', 48],
         ],
         'cong-ty-thanh-vien' => [
-            'members_heading' => ['Tiêu đề khối công ty thành viên', 'Công ty thành viên', 100],
+            'members_heading' => ['Tiêu đề khối đối tác chiến lược', 'Đối tác chiến lược', 100],
         ],
     ],
     'footer' => [

@@ -48,6 +48,41 @@ class SiteSettingsTest extends TestCase
         $this->get('/lien-he')->assertSee('Chưa cấu hình liên kết')->assertDontSee('configured-default');
     }
 
+    public function test_contact_bar_uses_published_channels_and_the_primary_hotline(): void
+    {
+        $this->app->instance('env', 'local');
+        config([
+            'bani.contact.zalo_url' => null,
+            'bani.contact.facebook_url' => null,
+        ]);
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'Zalo — Chưa cấu hình', 'Facebook — Chưa cấu hình',
+            'Gọi hotline 09 6263 3855',
+        ]);
+
+        $this->app->instance('env', 'testing');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+        $values = ['brand_name' => 'Bani Group', 'public_phone' => '0901 234 567',
+            'second_phone' => '0902 345 678', 'zalo_url' => 'https://zalo.me/oa-test',
+            'facebook_url' => 'https://www.facebook.com/fanpage-test',
+        ];
+        $this->post(self::SETTINGS, $values)->assertStatus(303);
+        $this->app->forgetScopedInstances();
+        $this->get('/lien-he')->assertOk()->assertSeeInOrder([
+            'href="https://zalo.me/oa-test"', 'href="https://www.facebook.com/fanpage-test"',
+            'href="tel:0901234567"',
+        ], false)->assertDontSee('Gọi hotline 0902 345 678');
+
+        $this->post(self::SETTINGS, array_replace($values, ['facebook_url' => '', 'public_phone' => '']))->assertStatus(303);
+        $this->app->forgetScopedInstances();
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertSee('Facebook — Chưa cấu hình')->assertSee('Hotline — Chưa cấu hình');
+        $this->app->instance('env', 'production');
+        $this->get('/')->assertDontSee('Facebook — Chưa cấu hình')
+            ->assertDontSee('Hotline — Chưa cấu hình')->assertDontSee('Gọi hotline 0902 345 678');
+    }
+
     public function test_invalid_phone_preserves_the_attempt_and_the_previous_settings(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -78,12 +113,12 @@ class SiteSettingsTest extends TestCase
             'maps_url' => 'https://maps.app.goo.gl/bani-settings-test', 'maps_embed_url' => 'https://www.google.com/maps/embed?pb=settings-test',
         ]))->assertStatus(303);
         $this->app->forgetScopedInstances();
-        $this->get('/lien-he')->assertSee('Địa chỉ đã đối chiếu')->assertSee('https://maps.app.goo.gl/bani-settings-test')
+        $this->get('/lien-he')->assertSee('Địa chỉ đã đối chiếu')->assertDontSee('href="https://maps.app.goo.gl/bani-settings-test"', false)
             ->assertSee('https://www.google.com/maps/embed?pb=settings-test');
 
         $this->post(self::SETTINGS, $data + ['remove_maps' => '1'])->assertStatus(303);
         $this->app->forgetScopedInstances();
-        $this->get('/lien-he')->assertDontSee('Mở trong Google Maps');
+        $this->get('/lien-he')->assertDontSee('id="contact-map"', false)->assertDontSee('id="footer-map"', false);
         $cleared = $this->get(self::SETTINGS)->viewData('clearedFields');
         $this->assertEqualsCanonicalizing(['maps_url', 'maps_embed_url'], $cleared);
     }

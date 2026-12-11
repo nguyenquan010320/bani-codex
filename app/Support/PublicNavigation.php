@@ -26,10 +26,10 @@ class PublicNavigation
         ['label' => 'Bất động sản', 'slugs' => ['bat-dong-san']],
     ];
 
-    public static function links(): array
+    public static function links(?array $areaLinks = null): array
     {
         return [
-            'areas' => self::areaLinks(),
+            'areas' => $areaLinks ?? self::areaLinks(),
             'catalogue' => self::publishedLinks(self::CATEGORIES, ProductCategory::where('is_active', true), 'catalogue.category', useCategoryNames: true),
         ];
     }

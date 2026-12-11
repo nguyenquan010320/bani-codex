@@ -3,6 +3,7 @@
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InquirySubmissionController;
+use App\Http\Controllers\PublicSearchController;
 use App\Http\Controllers\StaffCategoryController;
 use App\Http\Controllers\StaffContentController;
 use App\Http\Controllers\StaffDashboardController;
@@ -20,8 +21,9 @@ use App\Http\Middleware\RequireStaffRole;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/tim-kiem', PublicSearchController::class)->name('website.search');
 Route::get('/trang-chu/anh/{block}/{file}', [HomeController::class, 'image'])
-    ->whereIn('block', ['banner', 'about'])->whereNumber('file')->name('home.image');
+    ->whereIn('block', ['banner', 'about', 'benefit', 'testimonial'])->whereNumber('file')->name('home.image');
 
 Route::controller(WebsiteController::class)->name('website.')->group(function (): void {
     Route::get('/gioi-thieu', 'about')->name('about');
@@ -71,10 +73,14 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/', 'edit');
                 Route::post('/banner', 'banner')->name('.banner');
                 Route::post('/ve-chung-toi', 'about')->name('.about');
+                Route::post('/loi-ich', 'benefits')->name('.benefits');
+                Route::post('/khach-hang/phan-hoi/{testimonial?}', 'testimonial')->whereNumber('testimonial')->name('.testimonial');
+                Route::post('/khach-hang/phan-hoi/{testimonial}/hien-thi', 'testimonialVisibility')->whereNumber('testimonial')->name('.testimonial.visibility');
+                Route::post('/khach-hang/phan-hoi/{testimonial}/thu-tu', 'testimonialReorder')->whereNumber('testimonial')->name('.testimonial.reorder');
                 Route::post('/noi-bat/{section}', 'featured')->name('.featured');
                 Route::post('/noi-dung/{block}', 'copy')
-                    ->whereIn('block', ['san-pham', 'linh-vuc', 'du-an', 'tin-tuc', 'lien-he', 'cong-ty-thanh-vien'])->name('.copy');
-                Route::get('/anh/{block}/{file}', 'image')->whereIn('block', ['banner', 'about'])
+                    ->whereIn('block', ['san-pham', 'linh-vuc', 'du-an', 'tin-tuc', 'lien-he', 'cong-ty-thanh-vien', 'khach-hang'])->name('.copy');
+                Route::get('/anh/{block}/{file}', 'image')->whereIn('block', ['banner', 'about', 'benefit', 'testimonial'])
                     ->whereNumber('file')->name('.image');
             });
         Route::post('/dang-xuat', [StaffSessionController::class, 'destroy'])->name('logout');
@@ -133,16 +139,19 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
             });
             Route::get('/cau-hinh', [StaffSettingsController::class, 'edit'])->name('settings.edit');
             Route::post('/cau-hinh', [StaffSettingsController::class, 'update'])->name('settings.update');
-            Route::controller(StaffMemberCompanyController::class)->prefix('cong-ty-thanh-vien')->name('members.')->group(function (): void {
-                Route::get('/', 'index')->name('index');
-                Route::get('/tao', 'create')->name('create');
-                Route::post('/', 'store')->name('store');
-                Route::get('/{member}/sua', 'edit')->whereNumber('member')->name('edit');
-                Route::post('/{member}', 'update')->whereNumber('member')->name('update');
-                Route::post('/{member}/hien-thi', 'visibility')->whereNumber('member')->name('visibility');
-                Route::post('/{member}/thu-tu', 'reorder')->whereNumber('member')->name('reorder');
-                Route::get('/{member}/logo/{file}', 'logo')->whereNumber(['member', 'file'])->name('logo');
-            });
+            Route::get('/doi-tac-chien-luoc', [StaffMemberCompanyController::class, 'index'])->name('members.list');
+            foreach (['cong-ty-thanh-vien' => 'members', 'thanh-vien' => 'companies'] as $path => $name) {
+                Route::controller(StaffMemberCompanyController::class)->prefix($path)->name($name.'.')->group(function (): void {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('/tao', 'create')->name('create');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/{member}/sua', 'edit')->whereNumber('member')->name('edit');
+                    Route::post('/{member}', 'update')->whereNumber('member')->name('update');
+                    Route::post('/{member}/hien-thi', 'visibility')->whereNumber('member')->name('visibility');
+                    Route::post('/{member}/thu-tu', 'reorder')->whereNumber('member')->name('reorder');
+                    Route::get('/{member}/logo/{file}', 'logo')->whereNumber(['member', 'file'])->name('logo');
+                });
+            }
             Route::controller(StaffUserController::class)->prefix('nguoi-dung')->name('users.')->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('/tao', 'create')->name('create');

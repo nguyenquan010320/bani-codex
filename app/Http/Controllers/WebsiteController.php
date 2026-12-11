@@ -114,9 +114,10 @@ class WebsiteController extends Controller
     {
         $post = Post::published()->with('coverFile')->where('slug', $slug)->first();
         $article = $post ? $this->presenter->article($post) : PublicReview::cards('posts')->firstWhere('slug', $slug);
-        abort_unless($article, 404);
+        $position = $article ? null : PublicReview::cards('recruitment')->firstWhere('slug', $slug);
+        abort_unless($article || $position, 404);
 
-        return $this->article('Tin tức', $article, [
+        return $this->article($position ? 'Tuyển dụng' : 'Tin tức', $article ?? $position, [
             'activeNav' => 'posts', 'backUrl' => route('website.posts'),
         ]);
     }

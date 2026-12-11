@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const administration = 'Điều hướng quản trị';
-const membersLink = 'Xem mục Công ty thành viên trên trang chủ';
+const membersLink = 'Xem mục Đối tác chiến lược trên trang chủ';
 const testLogo = fileURLToPath(new URL('../../public/brand/bani-group.jpg', import.meta.url));
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -46,8 +46,8 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
     await screenshot(page, testInfo, 'tong-quan-1280');
     await main.getByRole('link', { name: 'Trang chủ', exact: true }).click();
     await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-        'Banner đầu trang', 'Về chúng tôi', 'Sản phẩm bê tông khí chưng áp', 'Hệ sinh thái Bani Group',
-        'Dự án tiêu biểu', 'Tin tức & Tài liệu kỹ thuật', 'Liên hệ tư vấn báo giá', 'Công ty thành viên', 'Chân trang',
+        'Banner đầu trang', 'Về chúng tôi', 'Lĩnh vực kinh doanh', 'Ba lợi ích', 'Dự án tiêu biểu',
+        'Sản phẩm nổi bật', 'Khách hàng nói về chúng tôi', 'Tin tức nổi bật', 'Liên hệ tư vấn báo giá', 'Công ty thành viên', 'Đối tác chiến lược', 'Chân trang',
     ]);
     await expect(main.getByRole('link', { name: /Xem trên website: Tin tức/ })).toHaveAttribute('href', baseURL + '/tin-tuc');
     await screenshot(page, testInfo, 'trang-chu-quan-tri-1280');
@@ -112,7 +112,7 @@ test('Editor sửa quy cách từ Tổng quan và thấy lựa chọn trên báo
     const menu = page.getByRole('navigation', { name: administration });
     const main = page.getByRole('main');
     await expect(menu.getByText('Vận hành', { exact: true })).toHaveCount(0);
-    await expect(main.getByRole('heading', { name: 'Công ty thành viên' })).toHaveCount(0);
+    await expect(main.getByRole('heading', { name: 'Đối tác chiến lược' })).toHaveCount(0);
     await expect(main.getByRole('link', { name: 'Nhóm sản phẩm', exact: true })).toHaveCount(0);
     await menu.getByText('Nội dung website', { exact: true }).click();
     await expect(menu.getByRole('link', { name: 'Sản phẩm', exact: true })).toBeVisible();
@@ -134,7 +134,7 @@ test('Editor sửa quy cách từ Tổng quan và thấy lựa chọn trên báo
     await expect(publicProduct.locator('select[name="product_variant_id"] option:checked')).toHaveText(name + ' (viên)');
     await publicProduct.close();
 
-    for (const path of ['/nhom-san-pham', '/cong-ty-thanh-vien', '/cau-hinh?nhom=email', '/yeu-cau', '/nguoi-dung']) {
+    for (const path of ['/nhom-san-pham', '/thanh-vien', '/doi-tac-chien-luoc', '/cong-ty-thanh-vien', '/cau-hinh?nhom=email', '/yeu-cau', '/nguoi-dung']) {
         expect((await page.goto('/quan-tri' + path)).status(), path).toBe(403);
     }
 });
@@ -150,12 +150,12 @@ test('Sales chỉ thấy Hộp yêu cầu và không mở được các URL ch�
     await menu.getByRole('link', { name: 'Hộp yêu cầu' }).click();
     await expect(page).toHaveURL(/\/quan-tri\/yeu-cau$/);
     for (const path of ['/trang-chu', '/trang-noi-dung/tao', '/san-pham', '/linh-vuc', '/du-an', '/tin-tuc',
-        '/nhom-san-pham', '/cong-ty-thanh-vien', '/cau-hinh?nhom=lien-he', '/cau-hinh?nhom=email', '/nguoi-dung']) {
+        '/nhom-san-pham', '/thanh-vien', '/doi-tac-chien-luoc', '/cong-ty-thanh-vien', '/cau-hinh?nhom=lien-he', '/cau-hinh?nhom=email', '/nguoi-dung']) {
         expect((await page.goto('/quan-tri' + path)).status(), path).toBe(403);
     }
 });
 
-test('Công ty thành viên mở đúng neo ở tab mới và hiển thị logo theo thứ tự đã lưu', async ({ page, baseURL }, testInfo) => {
+test('Đối tác chiến lược mở đúng neo ở tab mới và hiển thị logo theo thứ tự đã lưu', async ({ page, baseURL }, testInfo) => {
     await login(page, 'admin');
     await screenshot(page, testInfo, 'tong-quan-390');
     const menu = page.getByRole('navigation', { name: administration });
@@ -170,7 +170,7 @@ test('Công ty thành viên mở đúng neo ở tab mới và hiển thị logo 
     expect(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
     await screenshot(page, testInfo, 'trang-chu-quan-tri-390');
     await menu.getByText('Nội dung website', { exact: true }).click();
-    await menu.getByRole('link', { name: 'Công ty thành viên', exact: true }).click();
+    await menu.getByRole('link', { name: 'Đối tác chiến lược', exact: true }).click();
     await expect(main.getByText(/Đang ẩn trên website công khai/)).toBeVisible();
     const sample = await linkInNewTab(page, main.getByRole('link', { name: membersLink }));
     await expect(sample).toHaveURL(baseURL + '/#cong-ty-thanh-vien');
@@ -178,15 +178,15 @@ test('Công ty thành viên mở đúng neo ở tab mới và hiển thị logo 
     await sample.close();
 
     for (const name of ['Công ty thử A', 'Công ty thử B', 'Công ty thử C']) {
-        await main.getByRole('link', { name: 'Thêm thành viên' }).click();
-        await main.getByLabel('Tên công ty').fill(name);
+        await main.getByRole('link', { name: 'Thêm đối tác' }).click();
+        await main.getByLabel('Tên đối tác').fill(name);
         await main.getByLabel('Logo (tùy chọn)').setInputFiles(testLogo);
         await main.getByLabel('Hiển thị trên trang chủ').selectOption('1');
-        await main.getByRole('button', { name: 'Thêm thành viên' }).click();
-        await expect(main.getByRole('status')).toHaveText('Đã thêm công ty thành viên.');
+        await main.getByRole('button', { name: 'Thêm đối tác' }).click();
+        await expect(main.getByRole('status')).toHaveText('Đã thêm đối tác.');
     }
     await main.getByRole('button', { name: 'Lên một vị trí cho Công ty thử C' }).click();
-    await expect(main.getByRole('status')).toHaveText('Đã cập nhật thứ tự công ty thành viên.');
+    await expect(main.getByRole('status')).toHaveText('Đã cập nhật thứ tự đối tác.');
     await expect(main.getByText(/Đang ẩn trên website công khai/)).toHaveCount(0);
     await main.getByRole('link', { name: membersLink }).scrollIntoViewIfNeeded();
     await screenshot(page, testInfo, 'cong-ty-thanh-vien-390');
@@ -203,7 +203,7 @@ test('Công ty thành viên mở đúng neo ở tab mới và hiển thị logo 
         const loader = publicHome.locator('[data-page-loader]');
         await expect(loader).toHaveCSS('opacity', '0');
         await expect(loader).toBeHidden();
-        const strip = publicHome.locator('#cong-ty-thanh-vien');
+        const strip = publicHome.locator('#cong-ty-thanh-vien').getByRole('region', { name: 'Đối tác chiến lược' });
         await expect(strip.getByRole('heading')).toBeInViewport();
         expect(await strip.locator('img').evaluateAll(images => images.map(image => image.alt))).toEqual(expected);
         await expect.poll(() => strip.locator('img').evaluateAll(images =>
@@ -215,4 +215,85 @@ test('Công ty thành viên mở đúng neo ở tab mới và hiển thị logo 
         }
         await publicHome.close();
     }
+});
+
+test('Công ty thành viên và Đối tác chiến lược lưu và hiển thị độc lập', async ({ page, browser, baseURL }, testInfo) => {
+    await login(page, 'admin');
+    const main = page.getByRole('main');
+    const menu = page.getByRole('navigation', { name: administration });
+    const companies = ['Công ty thành viên minh họa A', 'Công ty thành viên minh họa B'];
+    const partner = 'Đối tác chiến lược minh họa A';
+
+    await menu.getByText('Nội dung website', { exact: true }).click();
+    await expect(menu.getByRole('link', { name: 'Công ty thành viên', exact: true })).toBeVisible();
+    await menu.getByRole('link', { name: 'Đối tác chiến lược', exact: true }).click();
+    await expect(page).toHaveURL('/quan-tri/doi-tac-chien-luoc');
+    const existingPartners = await main.locator('.member-admin-identity div > a:first-child').allTextContents();
+    const partnerNames = [...existingPartners, partner];
+
+    async function add(itemName, label) {
+        await main.getByRole('link', { name: 'Thêm ' + itemName, exact: true }).click();
+        await main.getByLabel('Tên ' + itemName, { exact: true }).fill(label);
+        await main.getByLabel('Logo (tùy chọn)').setInputFiles(testLogo);
+        await main.getByLabel('Website (tùy chọn)').fill('https://example.test/');
+        await main.getByLabel('Hiển thị trên trang chủ').selectOption('1');
+        await main.getByRole('button', { name: 'Thêm ' + itemName, exact: true }).click();
+        await expect(main.getByRole('status')).toHaveText('Đã thêm ' + itemName + '.');
+    }
+
+    await add('đối tác', partner);
+    await menu.getByText('Nội dung website', { exact: true }).click();
+    await menu.getByRole('link', { name: 'Công ty thành viên', exact: true }).click();
+    await expect(page).toHaveURL('/quan-tri/thanh-vien');
+    await expect(main.getByText('Đang ẩn trên website công khai.', { exact: false })).toBeVisible();
+    for (const company of companies) await add('công ty thành viên', company);
+    await main.getByRole('button', { name: 'Lên một vị trí cho ' + companies[1] }).click();
+    await page.reload();
+    const adminNames = main.locator('.member-admin-identity div > a:first-child');
+    const expected = [companies[1], companies[0]];
+    await expect(adminNames).toHaveText(expected);
+
+    const guest = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+    await guest.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin
+        ? route.continue() : route.abort());
+    try {
+        const home = await guest.newPage();
+        const strip = home.locator('#cong-ty-thanh-vien');
+        const memberStrip = strip.getByRole('region', { name: 'Công ty thành viên', exact: true });
+        const partnerStrip = strip.getByRole('region', { name: 'Đối tác chiến lược', exact: true });
+        const memberRow = main.locator('.member-admin-row').filter({ has: page.getByRole('link', { name: companies[1], exact: true }) });
+
+        await memberRow.getByRole('button', { name: 'Ẩn khỏi trang chủ' }).click();
+        await home.goto('/#cong-ty-thanh-vien');
+        await expect(memberStrip.getByRole('listitem')).toHaveText([companies[0]]);
+        await expect(partnerStrip.getByRole('listitem')).toHaveText(partnerNames);
+        await memberRow.getByRole('button', { name: 'Hiển thị trên trang chủ' }).click();
+        await page.reload();
+        await expect(adminNames).toHaveText(expected);
+        await expect(main.getByRole('link', { name: 'Xem mục Công ty thành viên trên trang chủ' }))
+            .toHaveAttribute('href', baseURL + '/#cong-ty-thanh-vien');
+        await screenshot(page, testInfo, 'quan-tri-cong-ty-thanh-vien-390');
+
+        for (const width of [1280, 390]) {
+            await home.setViewportSize({ width, height: 844 });
+            await home.reload();
+            await expect(home.locator('[data-page-loader]')).toBeHidden();
+            await expect(memberStrip.getByRole('listitem')).toHaveText(expected);
+            await expect(partnerStrip.getByRole('listitem')).toHaveText(partnerNames);
+            await expect(strip.getByText('Bố cục minh họa')).toHaveCount(0);
+            await expect(memberStrip.getByRole('link', { name: companies[0] })).toHaveAttribute('href', 'https://example.test/');
+            await strip.scrollIntoViewIfNeeded();
+            await expect.poll(() => strip.locator('img').evaluateAll(images => images.length >= 3 &&
+                images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
+            expect(await home.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            const path = testInfo.outputPath('hai-dai-logo-' + width + '.png');
+            await strip.screenshot({ path, animations: 'disabled' });
+            await testInfo.attach('Hai dải logo ở ' + width + ' px', { path, contentType: 'image/png' });
+        }
+    } finally {
+        await guest.close();
+    }
+
+    await page.goto('/quan-tri/cong-ty-thanh-vien');
+    await expect(main.locator('.member-admin-identity div > a:first-child')).toHaveText(partnerNames);
 });

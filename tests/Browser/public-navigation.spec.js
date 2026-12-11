@@ -266,44 +266,135 @@ for (const { mode, width, height, mobile } of [
                 await expect(nav).toBeHidden();
             });
 
+            test('Thanh liên hệ mobile nằm trên header và chỉ còn Về đầu trang khi cuộn', async ({ page }, testInfo) => {
+                await page.goto('/');
+                await expect(page.locator('[data-page-loader]')).toBeHidden();
+                await page.evaluate(() => document.fonts.ready);
+                const header = page.locator('.site-header');
+                const hero = page.locator('[data-home-hero]');
+                const dock = page.locator('[data-floating-controls]');
+                const top = dock.getByRole('button', { name: 'Về đầu trang', exact: true });
+                const bar = page.locator('.site-contact-bar--mobile');
+                const links = bar.getByRole('link');
+                await expect(bar).toBeVisible();
+                await expect(page.locator('.site-contact-bar--desktop')).toBeHidden();
+                await expect(dock.locator('.contact-dock__channels')).toBeHidden();
+                await expect(links).toHaveCount(3);
+                await expect(bar.getByText('Chưa cấu hình', { exact: true })).toHaveCount(0);
+                await expect(bar.getByRole('link', { name: /Messenger/ })).toHaveCount(0);
+                await expect(links.nth(0)).toHaveAccessibleName('Facebook — Chưa cấu hình');
+                await expect(links.nth(1)).toHaveAccessibleName('Zalo — Chưa cấu hình');
+                const primaryHotline = page.getByRole('contentinfo').locator('a[href^="tel:"]').first();
+                await expect(primaryHotline).toHaveAttribute('href', /^tel:\+?\d{7,15}$/);
+                await expect(links.nth(2)).toHaveAttribute('href', await primaryHotline.getAttribute('href'));
+                for (const icon of (await links.all()).slice(0, 2)) {
+                    await expect(icon).toHaveAttribute('aria-disabled', 'true');
+                    await expect(icon).not.toHaveAttribute('href');
+                    await expect(icon.locator('img')).toHaveCSS('opacity', '0.65');
+                }
+                const items = await Promise.all((await links.all()).map(link => link.boundingBox()));
+                for (const [index, item] of items.entries()) {
+                    expect(item.y).toBe(items[0].y);
+                    expect(item.width).toBeGreaterThanOrEqual(44);
+                    expect(item.height).toBeGreaterThanOrEqual(44);
+                    if (index) expect(item.x).toBeGreaterThan(items[index - 1].x);
+                }
+                await expect(header.locator('[data-back-to-top], [data-contact-dock]')).toHaveCount(0);
+                await expect(top).toBeHidden();
+                const initial = await header.boundingBox();
+                const barBounds = await bar.boundingBox();
+                expect(barBounds.y).toBe(0);
+                expect(initial.y).toBeCloseTo(barBounds.height, 0);
+                expect((await hero.boundingBox()).y).toBeCloseTo(initial.y + initial.height, 0);
+                await page.screenshot({ path: testInfo.outputPath('trang-chu-390.png') });
+
+                const menu = header.getByRole('button', { name: 'Mở menu điều hướng' });
+                await menu.tap();
+                await expect(header.getByRole('navigation', { name: 'Điều hướng di động' })).toBeVisible();
+                await links.nth(2).tap({ trial: true });
+                await page.screenshot({ path: testInfo.outputPath('menu-trang-chu-390.png') });
+                await menu.tap();
+                expect(await page.locator('#loi-ich .home-benefit').first().evaluate(card => card.offsetWidth)).toBe(358);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+                for (const selector of ['#loi-ich .home-benefit__copy', '#khach-hang .home-testimonial']) {
+                    const cards = await page.locator(selector).all();
+                    expect(cards.length).toBeGreaterThan(0);
+                    for (const card of cards) {
+                        const distance = await card.evaluate(element => Math.round(element.getBoundingClientRect().top - 260));
+                        await page.mouse.move(46, 320);
+                        await page.mouse.wheel(0, distance);
+                        await expect.poll(async () => (await card.boundingBox()).y).toBeCloseTo(260, -1);
+                        await expect(top).toBeInViewport();
+                        await expect(bar).not.toBeInViewport();
+                        await expect(dock.locator('.contact-dock__channels')).toBeHidden();
+                        const button = await top.boundingBox();
+                        expect(button.x + button.width).toBeCloseTo(378, 0);
+                        expect(button.width).toBeGreaterThanOrEqual(44);
+                        expect(button.height).toBeGreaterThanOrEqual(44);
+                        expect(button.y + button.height).toBeCloseTo(height - 12, 0);
+                        await expect(top).toHaveCSS('background-color', /0\.5\)$/);
+                    }
+
+                    await page.screenshot({
+                        path: testInfo.outputPath(selector.split(' ')[0].slice(1) + '-390.png'),
+                    });
+                }
+                await top.tap();
+                await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+                await expect(top).toBeHidden();
+            });
+
             test('trang Liên hệ cân lề, chữ dài xuống dòng và nút gửi bấm được', async ({ page }, testInfo) => {
                 await page.goto('/lien-he');
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
-                const blocks = page.locator('.contact-summary > .quote-summary__heading, .contact-summary__card, .editorial-contact-link, .contact-panel');
+                const blocks = page.locator('.contact-summary > .quote-summary__heading, .contact-summary__card, .editorial-contact-link, .contact-map, .contact-panel');
                 const boxes = await blocks.evaluateAll(elements => elements.map(element => {
                     const r = element.getBoundingClientRect();
                     return { left: r.left, right: document.documentElement.clientWidth - r.right, top: r.top, bottom: r.bottom };
                 }));
-                expect(boxes).toHaveLength(4);
+                expect(boxes).toHaveLength(5);
                 for (const [index, box] of boxes.entries()) {
                     expect(box.left).toBe(16);
                     expect(box.right).toBe(16);
-                    if (index) expect(box.top - boxes[index - 1].bottom).toBe(16);
+                    if (index) expect(box.top).toBeGreaterThan(boxes[index - 1].bottom);
                 }
+                const map = page.locator('#contact-map');
+                await map.scrollIntoViewIfNeeded();
+                await expect(map.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.google\.com\/maps\/embed/);
+                await expect(page.locator('.contact-summary__map')).toHaveCount(0);
                 await page.locator('.contact-section').screenshot({ path: testInfo.outputPath('mobile-lien-he.png') });
                 await page.locator('.contact-summary__company, .contact-summary .company-contact__wide dd').evaluateAll(elements => {
                     for (const element of elements) element.textContent = 'Thông-tin-kiểm-thử-rất-dài-'.repeat(7);
                 });
                 expect(await page.locator('.contact-summary__card').evaluate(card => card.scrollWidth <= card.clientWidth)).toBe(true);
-                const dock = page.locator('[data-floating-controls]');
                 const catalogue = page.getByRole('link', { name: 'Xem sản phẩm để yêu cầu báo giá' });
                 await catalogue.evaluate(link => {
                     const { top } = link.getBoundingClientRect();
                     window.scrollTo({ top: window.scrollY + top - window.innerHeight + 96, behavior: 'instant' });
                 });
-                await expect.poll(async () => {
-                    const cta = await catalogue.boundingBox();
-                    return (await dock.boundingBox()).y + (await dock.boundingBox()).height <= cta.y;
-                }).toBe(true);
                 await catalogue.tap({ trial: true });
 
                 const form = page.locator('#inquiry-form');
                 const usableControls = form.locator('input:not([type="hidden"]), select, textarea, button[type="submit"]');
                 for (const control of await usableControls.all()) {
                     await control.tap({ trial: true });
-                    const box = await control.boundingBox();
-                    expect(box.x + box.width).toBeLessThan((await dock.boundingBox()).x);
                 }
+
+                const note = 'Kiểm thử bố cục và biểu mẫu Liên hệ';
+                const area = form.locator('#field-business-area');
+                await form.locator('#field-name').fill('Khách kiểm thử bố cục');
+                await area.selectOption({ index: 1 });
+                const selection = await area.inputValue();
+                await form.locator('#field-message').fill(note);
+                const send = form.getByRole('button', { name: 'Gửi liên hệ', exact: true });
+                await send.tap();
+                await expect(form.locator('#error-contact')).toBeVisible();
+                await expect(form.locator('#field-message')).toHaveValue(note);
+                await expect(area).toHaveValue(selection);
+                await form.locator('#field-contact').fill('lien-he-layout@example.test');
+                await send.tap();
+                await expect(page.locator('.editorial-code strong')).toHaveText(/^BG-\d+$/);
             });
         } else {
             test('rê vào chữ hoặc mũi tên, di xuống chọn mục vàng và rời vùng để đóng', async ({ page, baseURL }, testInfo) => {
@@ -361,38 +452,48 @@ for (const { mode, width, height, mobile } of [
         }
 
 
-        test('chân trang đặt Fanpage trước Maps, tải bản đồ khi cuộn và giữ cụm nút nổi', async ({ page }, testInfo) => {
+        test('chân trang đặt Fanpage trước Maps, tải bản đồ khi cuộn và giữ nút Về đầu trang', async ({ page }, testInfo) => {
             await page.route('https://www.google.com/maps/embed?**', route => route.fulfill({ body: 'Google Maps fixture' }));
             for (const path of ['/', '/lien-he']) {
                 await page.goto(path);
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
                 const footer = page.getByRole('contentinfo');
                 const map = footer.locator('#footer-map');
-                const link = footer.getByRole('link', { name: 'Mở trong Google Maps', exact: true });
                 const fanpage = footer.getByRole('region', { name: 'Fanpage Facebook' });
                 await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Thông tin liên hệ', 'Fanpage Facebook', 'Google Maps']);
-                const [fanpageBox, mapsBox] = await Promise.all([fanpage.boundingBox(), link.locator('..').boundingBox()]);
+                const mapsGroup = footer.getByRole('heading', { name: 'Google Maps', exact: true }).locator('..');
+                const [fanpageBox, mapsBox] = await Promise.all([fanpage.boundingBox(), mapsGroup.boundingBox()]);
                 if (mobile) {
                     expect(mapsBox.y).toBeGreaterThan(fanpageBox.y + fanpageBox.height);
                 } else {
                     expect(fanpageBox.x + fanpageBox.width).toBeLessThan(mapsBox.x);
                     expect(fanpageBox.y).toBeCloseTo(mapsBox.y, 1);
                 }
-                await expect(link).toHaveAttribute('href', 'https://maps.app.goo.gl/HwCVCSU2NeFNGJm38');
+                await expect(page.getByRole('link', { name: 'Mở trong Google Maps', exact: true })).toHaveCount(0);
+                await expect(footer.getByRole('link', { name: 'Giới thiệu Bani Group', exact: true })).toHaveCount(0);
                 await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Xem bản đồ' })).toHaveCount(0);
                 if (path === '/') {
                     await expect(map).not.toBeInViewport();
                     await expect(map.locator('iframe')).toHaveCount(0);
                 }
                 const dock = page.locator('[data-floating-controls]');
-                const top = dock.getByRole('button', { name: 'Về đầu trang' });
-                const controls = dock.locator('.contact-dock__icon, [data-back-to-top]');
+                const top = page.getByRole('button', { name: 'Về đầu trang', exact: true });
+                const controls = mobile ? top : dock.locator('.contact-dock__icon, [data-back-to-top]');
+                const contactBar = page.locator(mobile ? '.site-contact-bar--mobile' : '.site-contact-bar--desktop');
+                if (mobile) {
+                    await expect(contactBar).toBeVisible();
+                    await expect(dock.locator('.contact-dock__channels')).toBeHidden();
+                } else {
+                    await expect(contactBar).toBeVisible();
+                    await expect(contactBar.locator('a[href^="tel:"]')).toBeVisible();
+                    if (path === '/') await page.screenshot({ path: testInfo.outputPath('trang-chu-1280.png') });
+                }
                 const points = await page.evaluate(() => {
                     const max = document.documentElement.scrollHeight - innerHeight;
                     const middle = Math.ceil(max / 2);
                     return [...new Set([middle, Math.max(middle, max - 250), Math.max(middle, max - 100), max])];
                 });
-                for (const point of points) {
+                for (const point of mobile ? points.slice(1) : points) {
                     await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), point);
                     await expect(top).toBeInViewport();
                     await expect.poll(() => controls.evaluateAll(elements => elements.every(element => {
@@ -403,10 +504,24 @@ for (const { mode, width, height, mobile } of [
                 }
                 await expect(map.locator('iframe')).toBeVisible();
                 await expect(map.locator('iframe')).toHaveCSS('height', '144px');
-                expect((await map.boundingBox()).x + (await map.boundingBox()).width).toBeLessThanOrEqual((await dock.boundingBox()).x);
-                await link.click({ trial: true });
-                if (mobile && path === '/lien-he') {
-                    await page.screenshot({ path: testInfo.outputPath('mobile-footer.png') });
+                const mapBox = await map.boundingBox();
+                if (mobile) {
+                    const button = await top.boundingBox();
+                    expect(button.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
+                    expect(button.y + button.height).toBeCloseTo(height - 12, 0);
+                    expect(await map.locator('iframe').evaluate(frame => {
+                        const box = frame.getBoundingClientRect();
+                        return frame === document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                    })).toBe(true);
+                    for (const link of await footer.locator('a[href^="tel:"], a[href^="mailto:"]').all()) {
+                        await link.tap({ trial: true });
+                    }
+                } else {
+                    expect(mapBox.x + mapBox.width).toBeLessThanOrEqual((await dock.boundingBox()).x);
+                }
+                if (mobile && path === '/') {
+                    await page.mouse.wheel(0, 1800);
+                    await page.screenshot({ path: testInfo.outputPath('chan-trang-390.png') });
                 }
                 if (mobile) await top.tap(); else await top.click();
                 await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);

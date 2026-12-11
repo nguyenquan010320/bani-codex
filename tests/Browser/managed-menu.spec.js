@@ -71,7 +71,8 @@ test('Admin quản lý hai cấp, khách thấy thay đổi trên desktop và mo
                 await guest.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).tap();
                 await drawer.tap();
                 await toggle.tap();
-                await guest.locator('main').tap({ position: { x: 16, y: 30 } });
+                const contactBar = guest.locator('.site-contact-bar--mobile');
+                await contactBar.tap({ position: { x: 8, y: 12 } });
                 await expect(drawer).toHaveAttribute('aria-expanded', 'false');
                 await drawer.tap();
             }

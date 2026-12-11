@@ -52,7 +52,7 @@
                             <div class="product-card__labels">
                                 <span class="product-card__category">{{ $item['categoryName'] }}</span>
                                 @if ($item['isDemo'])
-                                    <span class="product-card__demo">Dữ liệu minh họa</span>
+                                    <span class="product-card__demo">Sản phẩm minh họa</span>
                                 @endif
                             </div>
                             <h2 class="product-card__title"><a class="card-title-link" href="{{ $item['url'] }}">{{ $item['name'] }}</a></h2>
@@ -61,7 +61,7 @@
                             @endif
                         </div>
                         <footer class="product-card__footer">
-                            <a href="{{ $item['url'] }}" class="product-card__cta">
+                            <a href="{{ $item['url'] }}" class="btn btn--outline product-card__cta">
                                 Xem chi tiết<span class="sr-only"> {{ $item['name'] }}</span>
                                 <span class="home-icon" aria-hidden="true">arrow_forward</span>
                             </a>

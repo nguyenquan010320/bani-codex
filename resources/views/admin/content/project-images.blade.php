@@ -1,5 +1,8 @@
 <fieldset class="form-fieldset editor-media">
     <legend class="form-legend">Ảnh dự án</legend>
+    <label class="form-label">Tải ảnh bìa
+        <input class="form-input" type="file" name="project_cover" accept="image/jpeg,image/png,image/webp">
+    </label>
     @if($record?->images->isNotEmpty())
         <div>
             <label class="form-label" for="project-cover-image">Ảnh bìa</label>
@@ -10,7 +13,7 @@
                 @endforeach
             </select>
         </div>
-        <p class="form-hint" id="project-cover-hint">Ảnh bìa dùng trên danh sách dự án. Khi gỡ ảnh bìa, hệ thống dùng ảnh còn lại đầu tiên theo thứ tự đã lưu.</p>
+        <p class="form-hint" id="project-cover-hint">Ảnh bìa mới thay lựa chọn hiện tại khi lưu. Khi gỡ ảnh bìa, hệ thống dùng ảnh còn lại đầu tiên theo thứ tự đã lưu.</p>
         <p class="form-hint" id="project-order-hint">Số nhỏ đứng trước. Ảnh trùng số được xếp theo thứ tự đã tải.</p>
         <div class="editor-gallery">
             @foreach($record->images as $image)
@@ -32,7 +35,7 @@
             @endforeach
         </div>
     @else
-        <p class="form-hint">Chưa có ảnh dự án.</p>
+        <p class="form-hint">Ảnh bìa hiển thị trên danh sách Dự án và Trang chủ. Khi chưa chọn ảnh bìa, hệ thống dùng ảnh đầu tiên.</p>
     @endif
     <label class="form-label">Tải thêm ảnh
         <input class="form-input" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp">

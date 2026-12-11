@@ -36,7 +36,7 @@
             </div>
             <ul id="{{ $submenuId }}" class="public-nav-group__links" hidden>
                 @foreach($children as $child)
-                    <li><a href="{{ $child['url'] }}">{{ $child['label'] }}</a></li>
+                    <li><a href="{{ $child['url'] }}" @if($child['url'] === url()->current()) aria-current="page" @endif>{{ $child['label'] }}</a></li>
                 @endforeach
             </ul>
         </div>

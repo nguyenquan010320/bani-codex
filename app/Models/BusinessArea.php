@@ -26,9 +26,10 @@ class BusinessArea extends Model
         return $this->belongsToMany(Project::class, 'project_business_areas');
     }
 
-    public function scopeWithCoverProject(Builder $query): Builder
+    public function scopeWithCoverProject(Builder $query, bool $withImages = true): Builder
     {
-        return $query->with(['coverFile', 'projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
+        return $query->with(['coverFile', 'projects' => fn ($projects) => $projects->published()->whereHas('images')
+            ->when($withImages, fn ($query) => $query->with('images'))
             ->latest('published_at')->latest('projects.id')->limit(1)]);
     }
 }

@@ -1,3 +1,5 @@
+import { initProjectEditor } from "./project-editor.js";
+
 /**
  * Bani Group — Progressive Enhancement UI Scripts (banigroup.vn)
  * Everything works without JavaScript (standard HTML forms, readable spec blocks,
@@ -11,103 +13,125 @@
     document.documentElement.classList.remove("no-js");
     document.documentElement.classList.add("js-enabled");
 
-    /* 1. Mobile Navigation Drawer Toggle */
-    function initMobileNav() {
-        var toggle = document.querySelector("[data-nav-toggle]");
-        var drawer = document.getElementById("mobile-nav-drawer");
+    /* 1. Public navigation */
+    function initPublicNavigation() {
+        const toggle = document.querySelector("[data-nav-toggle]");
+        const drawer = document.getElementById("mobile-nav-drawer");
         if (!toggle || !drawer) return;
 
-        function setOpen(open) {
+        const header = toggle.closest(".site-header");
+        const searchToggle = header.querySelector("[data-header-search-toggle]");
+        const searchForm = document.getElementById(searchToggle.getAttribute("aria-controls"));
+        const searchInput = searchForm.querySelector('input[type="search"]');
+        let openMenu = null;
+
+        function setDrawerOpen(open) {
             drawer.hidden = !open;
             toggle.setAttribute("aria-expanded", String(open));
         }
 
-        setOpen(false);
-        toggle.addEventListener("click", function () {
-            setOpen(drawer.hidden);
-        });
-
-        document.addEventListener("click", function (event) {
-            if (drawer.hidden || toggle.contains(event.target)) return;
-            if (!drawer.contains(event.target) || event.target.closest("a[href]")) {
-                setOpen(false);
+        function selectMenu(menu) {
+            if (menu === openMenu) return;
+            if (openMenu) {
+                openMenu.button.setAttribute("aria-expanded", "false");
+                openMenu.panel.hidden = true;
+                openMenu.panel.style.removeProperty("inset-inline-start");
             }
+
+            openMenu = menu;
+            if (!menu) return;
+            menu.button.setAttribute("aria-expanded", "true");
+            menu.panel.hidden = false;
+            if (menu.desktop) {
+                const excess = menu.panel.getBoundingClientRect().right - document.documentElement.clientWidth + 8;
+                if (excess > 0) menu.panel.style.insetInlineStart = -excess + "px";
+            }
+        }
+
+        function setSearchOpen(open, restoreFocus = false) {
+            if (open) {
+                selectMenu(null);
+                setDrawerOpen(false);
+            }
+
+            searchForm.hidden = !open;
+            header.toggleAttribute("data-search-open", open);
+            searchToggle.setAttribute("aria-expanded", String(open));
+            if (open) searchInput.focus();
+            if (restoreFocus) searchToggle.focus();
+        }
+
+        setDrawerOpen(false);
+        searchToggle.hidden = false;
+        searchToggle.addEventListener("click", () => setSearchOpen(searchForm.hidden, !searchForm.hidden));
+        toggle.addEventListener("click", () => {
+            setSearchOpen(false);
+            setDrawerOpen(drawer.hidden);
         });
 
-        document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape" && !drawer.hidden) {
-                setOpen(false);
+        for (const group of document.querySelectorAll("[data-public-nav-group]")) {
+            const button = group.querySelector("[data-public-nav-toggle]");
+            const panel = document.getElementById(button.getAttribute("aria-controls"));
+            const menu = { group, button, panel, desktop: Boolean(group.closest(".site-nav")) };
+            let closeTimer;
+
+            button.addEventListener("click", () => {
+                window.clearTimeout(closeTimer);
+                selectMenu(openMenu === menu ? null : menu);
+            });
+            group.addEventListener("keydown", event => {
+                if (event.key !== "Escape" || openMenu !== menu) return;
+                event.preventDefault();
+                event.stopPropagation();
+                selectMenu(null);
+                button.focus();
+            });
+            if (!menu.desktop) continue;
+
+            group.addEventListener("pointerenter", event => {
+                if (event.pointerType !== "mouse") return;
+                window.clearTimeout(closeTimer);
+                selectMenu(menu);
+            });
+            group.addEventListener("pointerleave", event => {
+                if (event.pointerType !== "mouse") return;
+                window.clearTimeout(closeTimer);
+                // Let the pointer cross diagonally into the dropdown.
+                closeTimer = window.setTimeout(() => {
+                    if (openMenu === menu && !panel.querySelector(":focus-visible")) selectMenu(null);
+                }, 150);
+            });
+            group.addEventListener("focusout", event => {
+                if (openMenu === menu && !group.contains(event.relatedTarget)) selectMenu(null);
+            });
+        }
+
+        document.addEventListener("click", event => {
+            const target = event.target;
+            if (!searchForm.hidden && !searchForm.contains(target) && !searchToggle.contains(target)) {
+                setSearchOpen(false);
+            }
+
+            const inDrawer = drawer.contains(target);
+            const followingLink = inDrawer && Boolean(target.closest("a[href]"));
+            if (!drawer.hidden && !toggle.contains(target) && (!inDrawer || followingLink)) {
+                setDrawerOpen(false);
+            }
+            if (openMenu && (followingLink || !openMenu.group.contains(target))) selectMenu(null);
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key !== "Escape") return;
+            if (!searchForm.hidden) {
+                event.preventDefault();
+                setSearchOpen(false, true);
+                return;
+            }
+            if (!drawer.hidden) {
+                setDrawerOpen(false);
                 toggle.focus();
             }
-        });
-    }
-
-    function initPublicSubmenus() {
-        var groups = Array.from(document.querySelectorAll("[data-public-nav-group]"));
-
-        function setExpanded(group, expanded) {
-            var button = group.querySelector("[data-public-nav-toggle]");
-            var panel = document.getElementById(button.getAttribute("aria-controls"));
-            button.setAttribute("aria-expanded", String(expanded));
-            panel.hidden = !expanded;
-            panel.style.removeProperty("inset-inline-start");
-            if (expanded && group.closest(".site-nav")) {
-                var excess = panel.getBoundingClientRect().right - document.documentElement.clientWidth + 8;
-                if (excess > 0) panel.style.insetInlineStart = -excess + "px";
-            }
-        }
-
-        function openGroup(group) {
-            groups.forEach(function (item) { setExpanded(item, item === group); });
-        }
-
-        groups.forEach(function (group) {
-            var button = group.querySelector("[data-public-nav-toggle]");
-            var closeTimer;
-            button.addEventListener("click", function () {
-                window.clearTimeout(closeTimer);
-                openGroup(button.getAttribute("aria-expanded") === "false" ? group : null);
-            });
-            group.addEventListener("keydown", function (event) {
-                if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setExpanded(group, false);
-                    button.focus();
-                }
-            });
-            if (group.closest(".site-nav")) {
-                group.addEventListener("pointerenter", function (event) {
-                    if (event.pointerType !== "mouse") return;
-                    window.clearTimeout(closeTimer);
-                    openGroup(group);
-                });
-                group.addEventListener("pointerleave", function (event) {
-                    if (event.pointerType !== "mouse") return;
-                    // Give the pointer time to cross diagonally into the wider submenu.
-                    closeTimer = window.setTimeout(function () {
-                        if (!group.querySelector(".public-nav-group__links :focus-visible")) {
-                            setExpanded(group, false);
-                        }
-                    }, 150);
-                });
-                group.addEventListener("focusout", function (event) {
-                    if (!group.contains(event.relatedTarget)) setExpanded(group, false);
-                });
-            }
-        });
-
-        document.addEventListener("keydown", function (event) {
-            if (event.key !== "Escape") return;
-            var hoveredButton = document.querySelector('.site-nav [data-public-nav-toggle][aria-expanded="true"]');
-            if (hoveredButton) setExpanded(hoveredButton.closest("[data-public-nav-group]"), false);
-        });
-
-        document.addEventListener("click", function (event) {
-            var mobileLink = event.target.closest(".mobile-nav a[href]");
-            groups.forEach(function (group) {
-                if (mobileLink || !group.contains(event.target)) setExpanded(group, false);
-            });
+            if (openMenu?.desktop) selectMenu(null);
         });
     }
 
@@ -224,42 +248,42 @@
     }
 
     function initContactDock() {
-        var dock = document.querySelector("[data-floating-controls]");
+        const dock = document.querySelector("[data-floating-controls]");
         if (!dock) return;
 
-        var backToTop = dock.querySelector("[data-back-to-top]");
-        var homeLink = document.querySelector(".site-header .brand-mark");
-        var protectedElements = document.querySelectorAll(
+        const backToTop = dock.querySelector("[data-back-to-top]");
+        const header = document.querySelector(".site-header");
+        const homeLink = header.querySelector(".brand-mark");
+        const mobile = window.matchMedia("(max-width: 1023px)");
+        const protectedElements = document.querySelectorAll(
             ".site-header, [data-contact-dock-avoid], main [role=alert]"
         );
-        var frame = 0;
+        let frame = 0;
 
         function placeDock() {
             frame = 0;
-            var scrollRange = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollRange = document.documentElement.scrollHeight - window.innerHeight;
             backToTop.hidden = window.scrollY <= Math.min(240, scrollRange / 3);
-            var gap = 12;
-            var dockRect = dock.getBoundingClientRect();
-            var viewportHeight = window.innerHeight;
-            var bottom = viewportHeight - gap;
-            var obstacles = Array.from(protectedElements, function (element) {
-                return element.getBoundingClientRect();
-            }).filter(function (rect) {
-                return rect.height && rect.top < viewportHeight && rect.bottom > 0
-                    && rect.left < dockRect.right && rect.right > dockRect.left;
-            }).sort(function (first, second) {
-                return second.bottom - first.bottom;
-            });
 
-            obstacles.forEach(function (rect) {
+            if (mobile.matches) return;
+
+            const gap = 12;
+            const dockRect = dock.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            const inLane = rect => rect.width && rect.height && rect.top < viewportHeight && rect.bottom > 0
+                && rect.left < dockRect.right && rect.right > dockRect.left;
+            const obstacles = Array.from(protectedElements, element => element.getBoundingClientRect()).filter(inLane);
+            obstacles.sort((first, second) => second.bottom - first.bottom);
+
+            let bottom = viewportHeight - gap;
+            for (const rect of obstacles) {
                 if (rect.top < bottom && rect.bottom > bottom - dockRect.height) {
                     bottom = rect.top - gap;
                 }
-            });
+            }
 
-            // Keep the controls on screen when there is no space above an obstacle.
-            var offset = bottom - dockRect.height >= gap ? viewportHeight - gap - bottom : 0;
-            dock.style.setProperty("--contact-dock-offset", offset + "px");
+            const fits = bottom - dockRect.height >= gap;
+            dock.style.setProperty("--contact-dock-offset", (fits ? viewportHeight - gap - bottom : 0) + "px");
         }
 
         function schedulePlacement() {
@@ -267,13 +291,15 @@
         }
 
         backToTop.addEventListener("click", function () {
-            var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
             homeLink.focus({ preventScroll: true });
         });
 
         window.addEventListener("scroll", schedulePlacement, { passive: true });
         window.addEventListener("resize", schedulePlacement);
+        document.fonts.ready.then(schedulePlacement);
+        new ResizeObserver(schedulePlacement).observe(header);
         schedulePlacement();
     }
 
@@ -307,6 +333,102 @@
         update();
     }
 
+    function initHomeHero() {
+        const hero = document.querySelector("[data-home-hero]");
+        if (!hero) return;
+        const slides = Array.from(hero.querySelectorAll("[data-hero-slide]"));
+        if (slides.length < 2) return;
+
+        const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let active = 0;
+        let leaving;
+        let timer;
+
+        function setActive(slide, isActive) {
+            slide.toggleAttribute("data-hero-active", isActive);
+            if (isActive) {
+                slide.removeAttribute("aria-hidden");
+            } else {
+                slide.setAttribute("aria-hidden", "true");
+            }
+            slide.inert = !isActive;
+        }
+
+        function schedule() {
+            window.clearTimeout(timer);
+            if (!motion.matches && !document.hidden) {
+                timer = window.setTimeout(advance, 5000);
+            }
+        }
+
+        function advance() {
+            leaving?.removeAttribute("data-hero-leaving");
+            leaving = slides[active];
+            setActive(leaving, false);
+            leaving.setAttribute("data-hero-leaving", "");
+
+            active = (active + 1) % slides.length;
+            setActive(slides[active], true);
+            schedule();
+        }
+
+        motion.addEventListener("change", function () {
+            if (motion.matches) {
+                leaving?.removeAttribute("data-hero-leaving");
+                leaving = undefined;
+                if (active !== 0) {
+                    setActive(slides[active], false);
+                    active = 0;
+                    setActive(slides[active], true);
+                }
+            }
+            schedule();
+        });
+        document.addEventListener("visibilitychange", schedule);
+        schedule();
+    }
+
+    function initHomeOrderForms() {
+        document.querySelectorAll("[data-banner-form], [data-benefit-form]").forEach(function (form) {
+            const kind = form.hasAttribute("data-banner-form") ? "banner" : "benefit";
+            const attribute = name => "data-" + kind + "-" + name;
+            const selector = name => "[" + attribute(name) + "]";
+            const list = form.querySelector(selector(kind === "banner" ? "slides" : "cards"));
+            const announcement = form.querySelector(selector("announcement"));
+
+            function updatePositions() {
+                const entries = Array.from(list.children);
+                entries.forEach(function (entry, index) {
+                    entry.querySelector(selector("position")).textContent = index + 1;
+                    entry.querySelector("[" + attribute("move") + "='up']").disabled = index === 0;
+                    entry.querySelector("[" + attribute("move") + "='down']").disabled = index === entries.length - 1;
+                });
+                return entries;
+            }
+
+            updatePositions();
+            form.querySelectorAll(selector("controls")).forEach(controls => { controls.hidden = false; });
+
+            list.addEventListener("click", function (event) {
+                const button = event.target.closest(selector("move"));
+                if (!button || button.disabled) return;
+
+                const entry = button.closest(selector(kind === "banner" ? "slide" : "card"));
+                if (button.getAttribute(attribute("move")) === "up") {
+                    list.insertBefore(entry, entry.previousElementSibling);
+                } else {
+                    list.insertBefore(entry.nextElementSibling, entry);
+                }
+
+                const entries = updatePositions();
+                const focus = button.disabled ? entry.querySelector(selector("move") + ":not(:disabled)") : button;
+                focus.focus();
+                const label = kind === "banner" ? "Slide" : "Thẻ lợi ích";
+                announcement.textContent = label + " đã chuyển tới vị trí " + (entries.indexOf(entry) + 1) + ".";
+            });
+        });
+    }
+
     function initHomeFeaturedForms() {
         document.querySelectorAll("[data-home-featured]").forEach(function (form) {
             var slots = form.querySelectorAll("[data-home-featured-slot]");
@@ -325,39 +447,45 @@
         });
     }
 
-    function initFooterMap() {
-        var panel = document.getElementById("footer-map");
-        if (!panel) return;
-        var embed = panel.querySelector("template");
+    function initMaps() {
+        var panels = document.querySelectorAll("[data-map-embed]");
+        if (!panels.length) return;
 
-        function mount() {
+        function mount(panel) {
+            var embed = panel.querySelector("template");
             embed.replaceWith(embed.content.cloneNode(true));
         }
 
         if (!("IntersectionObserver" in window)) {
-            mount();
+            panels.forEach(mount);
             return;
         }
 
         var observer = new IntersectionObserver(function (entries) {
-            if (!entries[0].isIntersecting) return;
-            observer.disconnect();
-            mount();
+            entries.forEach(function (entry) {
+                if (!entry.isIntersecting) return;
+                observer.unobserve(entry.target);
+                mount(entry.target);
+            });
         });
-        observer.observe(panel);
+        panels.forEach(function (panel) {
+            observer.observe(panel);
+        });
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-        initMobileNav();
-        initPublicSubmenus();
+        initPublicNavigation();
         initAdminNav();
         initAboutMediaForm();
+        initHomeHero();
+        initHomeOrderForms();
         initHomeFeaturedForms();
+        initProjectEditor();
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();
         initConfirmForms();
         initContactDock();
-        initFooterMap();
+        initMaps();
     });
 })();

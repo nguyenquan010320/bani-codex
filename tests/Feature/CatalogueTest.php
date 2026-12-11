@@ -47,11 +47,14 @@ class CatalogueTest extends TestCase
         $coverUrl = route('catalogue.media', ['slug' => $product->slug, 'kind' => 'cover']);
         $listing = $this->get(route('catalogue.category', $category->slug))->assertOk()
             ->assertSee('1 sản phẩm')
-            ->assertSee('Dữ liệu minh họa')
-            ->assertSee('href="'.$showUrl.'" class="product-card__cta"', false)
+            ->assertSee('Sản phẩm minh họa')
+            ->assertSee('href="'.$showUrl.'" class="btn btn--outline product-card__cta"', false)
             ->assertSee('href="'.$quoteUrl.'" class="btn btn--gold product-card__quote"', false)
             ->assertSee('src="'.$coverUrl.'" alt="'.$cover->alt_text.'"', false);
         $this->assertCurrentPublicMenu($listing, 'Sản phẩm');
+        $this->app->instance('env', 'local');
+        $this->get($showUrl)->assertOk()->assertSee('Sản phẩm minh họa')->assertSee('Ảnh minh họa')
+            ->assertDontSee('product-detail__gallery-extras', false);
 
         $disk->delete($cover->storage_path);
         $this->get('/san-pham')->assertOk()

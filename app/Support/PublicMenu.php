@@ -11,6 +11,8 @@ class PublicMenu
 {
     public const ROOT = 'main';
 
+    private const DEFAULT_CHILD_TARGETS = ['catalogue' => 'category', 'areas' => 'area'];
+
     private const PAGES = [
         'home' => ['Trang chủ', 'home'],
         'about' => ['Giới thiệu', 'website.about'],
@@ -48,22 +50,32 @@ class PublicMenu
 
     public static function configured(): array
     {
-        return PublicMenuSetting::findOrFail(1)->groups ?? self::defaults();
+        return PublicMenuSetting::findOrFail(1)->groups ?? self::defaults(PublicNavigation::links());
     }
 
     public static function change(callable $change): void
     {
         DB::transaction(function () use ($change): void {
             $setting = PublicMenuSetting::query()->lockForUpdate()->findOrFail(1);
-            $setting->groups = $change($setting->groups ?? self::defaults());
+            $setting->groups = $change($setting->groups ?? self::defaults(PublicNavigation::links()));
             $setting->save();
         }, 3);
     }
 
-    public static function forPublic(bool $withRecords = true): array
+    public static function forPublic(bool $withRecords = true, ?array $defaultAreaLinks = null): array
     {
-        $groups = $withRecords ? self::configured() : self::defaults(false);
-        $targets = array_merge(...array_values(self::destinations($withRecords)));
+        $groups = $withRecords ? PublicMenuSetting::findOrFail(1)->groups : null;
+        $targets = array_merge(...array_values(self::destinations($groups !== null)));
+
+        if ($groups === null) {
+            $legacy = $withRecords ? PublicNavigation::links($defaultAreaLinks) : [];
+            $groups = self::defaults($legacy);
+            foreach (self::DEFAULT_CHILD_TARGETS as $parent => $type) {
+                foreach ($legacy[$parent] ?? [] as $entry) {
+                    $targets[$type.':'.$entry['id']] = ['label' => $entry['label'], 'url' => $entry['url']];
+                }
+            }
+        }
         $link = function (array $item) use ($targets): ?array {
             $target = $targets[$item['target']] ?? null;
             if (! $item['visible'] || $target === null) {
@@ -84,15 +96,14 @@ class PublicMenu
         return $menu;
     }
 
-    private static function defaults(bool $withRecords = true): array
+    private static function defaults(array $legacy): array
     {
         $groups = [self::ROOT => []];
         foreach (array_keys(self::PAGES) as $key) {
             $groups[self::ROOT][] = ['id' => $key, 'target' => 'page:'.$key, 'label' => null, 'visible' => true];
         }
-        if ($withRecords) {
-            $legacy = PublicNavigation::links();
-            foreach (['catalogue' => 'category', 'areas' => 'area'] as $parent => $type) {
+        foreach (self::DEFAULT_CHILD_TARGETS as $parent => $type) {
+            if (isset($legacy[$parent])) {
                 $groups[$parent] = array_map(fn (array $entry) => [
                     'id' => $type.'-'.$entry['id'],
                     'target' => $type.':'.$entry['id'],

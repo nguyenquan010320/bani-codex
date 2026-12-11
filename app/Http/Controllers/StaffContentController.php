@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Support\CataloguePresenter;
 use App\Support\ContentSection;
+use App\Support\ProjectArticle;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use App\Support\WebsitePresenter;
@@ -118,6 +119,7 @@ class StaffContentController extends Controller
 
     private function form(ContentSection $section, ?Model $record = null): View
     {
+        $body = old('body', $record?->body);
         if ($record instanceof Project) {
             $record->load(['areas', 'products', 'images']);
         } elseif ($section->hasCoverUpload()) {
@@ -131,6 +133,8 @@ class StaffContentController extends Controller
             } : null,
             'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
             'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
+            'projectBody' => $section === ContentSection::Projects
+                ? $this->catalogue->cleanBody(is_string($body) ? $body : '', projectImages: true) : null,
             'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],
             'products' => $section === ContentSection::Projects ? Product::orderBy('name')->get(['id', 'name']) : [],
         ]);
@@ -167,8 +171,11 @@ class StaffContentController extends Controller
                 'area_ids.*' => ['integer', 'distinct', Rule::exists(BusinessArea::class, 'id')],
                 'product_ids' => ['nullable', 'array', 'max:50'],
                 'product_ids.*' => ['integer', 'distinct', Rule::exists(Product::class, 'id')],
-                'images' => ['nullable', 'array', 'max:8'],
+                'images' => ['nullable', 'array', 'list', 'max:8'],
                 'images.*' => SiteMedia::imageRules(),
+                'project_cover' => SiteMedia::imageRules(),
+                'article_images' => ['sometimes', 'array', 'max:8'],
+                'article_images.*' => SiteMedia::imageRules(),
                 'cover_image_id' => ['nullable', 'integer', 'min:1'],
                 'gallery' => ['sometimes', 'array'],
                 'gallery.*' => ['array:sort_order,caption'],
@@ -188,8 +195,21 @@ class StaffContentController extends Controller
         $uploads = [];
         try {
             if ($section === ContentSection::Projects) {
-                foreach ($request->file('images', []) as $image) {
-                    $uploads[] = SiteMedia::store($image);
+                if (array_key_exists('body', $data) && $data['body'] !== null) {
+                    $data['body'] = $this->catalogue->cleanBody($data['body'], projectImages: true);
+                }
+                $articleFiles = $request->file('article_images', []);
+                foreach (array_keys($articleFiles) as $key) {
+                    if (! ProjectArticle::isPendingImage($key)) {
+                        throw ValidationException::withMessages(['body' => 'Ảnh chèn chưa hợp lệ. Chọn lại ảnh trong bài.']);
+                    }
+                }
+                $projectFiles = $request->file('images', []);
+                if ($projectCover = $request->file('project_cover')) {
+                    $projectFiles['project_cover'] = $projectCover;
+                }
+                foreach (array_filter($projectFiles + $articleFiles) as $key => $image) {
+                    $uploads[$key] = SiteMedia::store($image);
                 }
             }
             $cover = $section->hasCoverUpload() ? $request->file('cover') : null;
@@ -202,7 +222,10 @@ class StaffContentController extends Controller
                 if ($current->published_at && $current->slug !== $data['slug']) {
                     throw ValidationException::withMessages(['slug' => 'Giữ nguyên đường dẫn đã xuất bản.']);
                 }
-                $current->fill(Arr::except($data, ['cover', 'remove_cover', 'images', 'gallery', 'cover_image_id', 'remove_images', 'area_ids', 'product_ids']));
+                $current->fill(Arr::except($data, [
+                    'cover', 'remove_cover', 'images', 'gallery', 'cover_image_id', 'remove_images',
+                    'project_cover', 'article_images', 'area_ids', 'product_ids',
+                ]));
                 $detached = [];
                 if ($section->hasCoverUpload() && (isset($uploads['cover']) || ($data['remove_cover'] ?? false))) {
                     $detached[] = $current->cover_file_id;
@@ -249,22 +272,38 @@ class StaffContentController extends Controller
         if (array_diff([...array_keys($gallery), ...$removeIds], $existingIds)) {
             throw ValidationException::withMessages(['gallery' => 'Bộ ảnh đã thay đổi hoặc có ảnh không thuộc dự án. Tải lại trang rồi thử lại.']);
         }
+        $body = $project->body ?? '';
+        $references = ProjectArticle::imageReferences($body);
+        $pending = array_filter($references, ProjectArticle::isPendingImage(...));
+        $articleUploadKeys = array_filter(array_keys($uploads), ProjectArticle::isPendingImage(...));
+        if (array_diff($pending, $articleUploadKeys) || array_diff($articleUploadKeys, $pending)) {
+            throw ValidationException::withMessages(['body' => 'Chọn lại các tệp ảnh chèn chưa tải trong bài.']);
+        }
+        if (array_diff($references, $pending, array_diff($existingIds, $removeIds))) {
+            throw ValidationException::withMessages(['body' => 'Ảnh trong bài phải thuộc dự án này. Hãy gỡ ảnh khỏi nội dung trước khi gỡ tệp.']);
+        }
 
         $project->images()->detach($removeIds);
         foreach (array_diff_key($gallery, array_flip($removeIds)) as $fileId => $fields) {
             $project->images()->updateExistingPivot($fileId, $fields);
         }
+        $uploadedIds = [];
         if ($uploads !== []) {
             $position = (int) $project->images()->max('project_images.sort_order');
-            foreach ($uploads as $image) {
+            foreach ($uploads as $key => $image) {
                 $media = MediaFile::create($image);
                 $project->images()->attach($media, ['sort_order' => ++$position]);
+                $uploadedIds[$key] = $media->id;
             }
         }
 
-        $newCoverId = $coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null;
-        if ($newCoverId !== $project->cover_file_id) {
-            $project->cover_file_id = $newCoverId;
+        if ($pending !== []) {
+            $project->body = ProjectArticle::replaceImages($body, fn (string $id) =>
+                ProjectArticle::imageMarker(ProjectArticle::isPendingImage($id) ? $uploadedIds[$id] : $id));
+        }
+        $project->cover_file_id = $uploadedIds['project_cover']
+            ?? ($coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null);
+        if ($project->isDirty(['body', 'cover_file_id'])) {
             $project->save();
         }
 
@@ -281,9 +320,6 @@ class StaffContentController extends Controller
             $errors['body'] = 'Nhập nội dung để xuất bản.';
         }
         if ($record instanceof Project) {
-            if (blank($record->bani_scope)) {
-                $errors['bani_scope'] = 'Nhập hạng mục Bani Group đảm nhận.';
-            }
             if (! BusinessArea::published()->whereKey($areaIds)->exists()) {
                 $errors['area_ids'] = 'Chọn ít nhất một lĩnh vực đã xuất bản.';
             }

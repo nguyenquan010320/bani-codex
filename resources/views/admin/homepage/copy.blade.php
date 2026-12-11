@@ -1,4 +1,4 @@
-<form id="sua-{{ $blockKey }}" class="editor-form admin-home-featured" method="POST"
+<form id="{{ $formId ?? 'sua-'.$blockKey }}" class="editor-form admin-home-featured" method="POST"
     action="{{ route('staff.website.home.copy', $blockKey) }}" aria-label="Chữ hiển thị · {{ $blockTitle }}">
     @csrf
     @if(session('homepage_saved') === $blockKey)

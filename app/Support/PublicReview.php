@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Post;
+use App\Models\Project;
 use Illuminate\Support\Collection;
 
 class PublicReview
@@ -19,10 +21,21 @@ class PublicReview
 
         $route = match ($section) {
             'projects' => 'website.projects.show',
-            'posts' => 'website.posts.show',
+            'posts', 'recruitment' => 'website.posts.show',
         };
 
-        return collect(config('bani-home-preview.'.$section))->map(fn (array $entry) => $entry + [
+        $entries = collect(config('bani-home-preview.'.$section));
+        $model = match ($section) {
+            'projects' => Project::class,
+            'recruitment' => Post::class,
+            default => null,
+        };
+        if ($model && $entries->isNotEmpty()) {
+            $reservedSlugs = $model::whereIn('slug', $entries->pluck('slug'))->pluck('slug')->all();
+            $entries = $entries->whereNotIn('slug', $reservedSlugs);
+        }
+
+        return $entries->map(fn (array $entry) => $entry + [
             'isIllustration' => true,
             'label' => $entry['area'] ?? $entry['category'],
             'url' => route($route, $entry['slug']),

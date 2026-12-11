@@ -6,7 +6,7 @@
     <div class="container">
         <div class="admin-page-head">
             <h1 class="admin-page-head__title">{{ $section->label() }}</h1>
-            @if($canCreate)<a class="btn btn--gold" href="{{ $section->route('create') }}">Tạo nội dung</a>@endif
+            @if($canCreate)<a class="btn btn--gold" href="{{ $section->route('create') }}">{{ $section->value === 'projects' ? 'Viết bài dự án' : 'Tạo nội dung' }}</a>@endif
         </div>
         <form method="GET" action="{{ $section->route('index') }}" class="filter-form">
             <label class="form-label">Trạng thái

@@ -10,7 +10,7 @@
         <p class="alert alert--success" role="status">Đã lưu thứ tự nổi bật.</p>
     @endif
     @if($section === \App\Support\HomeFeaturedSection::Projects)
-        <p class="form-hint">Mỗi lĩnh vực dùng dự án phù hợp được ưu tiên cao nhất. Nếu chưa chọn, hệ thống dùng dự án công bố mới nhất của lĩnh vực.</p>
+        <p class="form-hint">Tối đa tám dự án xuất hiện trên Trang chủ. Nếu còn chỗ, hệ thống dùng dự án công bố mới nhất chưa có trong danh sách.</p>
     @else
         <p class="form-hint">Mục đã chọn xuất hiện trước theo thứ tự. Vị trí còn trống được điền tự động từ nội dung công khai.</p>
     @endif

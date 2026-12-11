@@ -11,6 +11,7 @@ class Screen
         'home' => 'public.home',
         'website.areas' => 'public.areas',
         'website.about' => 'public.content.about',
+        'website.search' => 'public.search',
         'website.index' => 'public.content.index',
         'website.article' => 'public.content.article',
         'staff.dashboard' => 'admin.dashboard',

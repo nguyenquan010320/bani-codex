@@ -45,11 +45,11 @@ class SiteProfile
         return PublicMenu::pageUrls();
     }
 
-    public function publicMenu(): array
+    public function publicMenu(?array $defaultAreaLinks = null): array
     {
         if ($this->loadSettings) {
             try {
-                return PublicMenu::forPublic();
+                return PublicMenu::forPublic(defaultAreaLinks: $defaultAreaLinks);
             } catch (QueryException) {
                 // When the database is unavailable, keep the built-in page links.
             }

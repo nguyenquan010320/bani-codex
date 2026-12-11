@@ -62,11 +62,17 @@ class StaffMenuTest extends TestCase
             'target' => 'page:posts', 'visible' => true,
         ])->assertNotFound();
 
+        $project = $area->projects()->create([
+            'title' => 'Dự án từ lĩnh vực đã công bố', 'slug' => 'du-an-mau', 'status' => 'published',
+        ]);
         $parent = ['group' => PublicMenu::ROOT, 'item' => 'areas'];
         $this->post(route('staff.menu.visibility', $parent), ['visible' => false])->assertStatus(303);
         $this->assertNotContains('areas', array_column(PublicMenu::forPublic(), 'id'));
-        $this->get('/')->assertOk()->assertViewHas('projects', fn ($cards) =>
-            $cards->pluck('area')->all() === ['Bê tông khí chưng áp', 'Nội thất & kiến trúc', 'Mỹ thuật', 'Bất động sản']);
+        $this->get('/')->assertOk()
+            ->assertViewHas('areas', fn ($cards) =>
+                $cards->pluck('label')->all() === ['Bê tông khí chưng áp', 'Nội thất & kiến trúc', 'Mỹ thuật', 'Bất động sản'])
+            ->assertViewHas('projects', fn ($cards) =>
+                $cards->pluck('url')->all() === [route('website.projects.show', $project->slug)]);
         $this->post(route('staff.menu.reorder', $parent), ['direction' => 'up'])->assertStatus(303);
         $this->post(route('staff.menu.visibility', $parent), ['visible' => true])->assertStatus(303);
         $this->assertSame('areas', PublicMenu::forPublic()[2]['id']);

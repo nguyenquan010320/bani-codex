@@ -1,43 +1,54 @@
 <form id="sua-banner" class="editor-form admin-home-editor" method="POST" enctype="multipart/form-data"
-    action="{{ route('staff.website.home.banner') }}" aria-labelledby="{{ $headingId }}">
+    action="{{ route('staff.website.home.banner') }}" aria-labelledby="{{ $headingId }}" data-banner-form>
     @csrf
     @if(session('homepage_saved') === 'banner')
         <p class="alert alert--success admin-home-editor__save" role="status">Đã lưu banner.</p>
     @endif
-    <div class="admin-home-editor__fields">
+    @error('homepage')<p class="form-error admin-home-editor__save">{{ $message }}</p>@enderror
+    @error('slide_order')<p class="form-error admin-home-editor__save">{{ $message }}</p>@enderror
+    @error('slide_order.*')<p class="form-error admin-home-editor__save">{{ $message }}</p>@enderror
+    @error('slides')<p class="form-error admin-home-editor__save">{{ $message }}</p>@enderror
+
+    <div class="admin-home-editor__fields admin-home-editor__save">
         @include('admin.settings-field', [
-            'field' => 'banner_title', 'label' => 'Tiêu đề banner', 'max' => 120,
+            'field' => 'banner_title', 'label' => 'Tiêu đề trang chủ cho trình đọc màn hình', 'max' => 120,
             'value' => $homeSettings->banner_title ?? \App\Models\HomePageSetting::BANNER_TITLE,
-            'hint' => $homeSettings->banner_title === null ? 'Đang dùng tiêu đề mặc định.' : 'Để trống để dùng tiêu đề mặc định.',
         ])
-        @include('admin.settings-field', [
-            'field' => 'banner_description', 'label' => 'Mô tả banner', 'type' => 'textarea', 'max' => 500, 'rows' => 4,
-            'value' => $homeSettings->banner_description ?? \App\Models\HomePageSetting::BANNER_DEFAULT_DESCRIPTION,
-            'hint' => $homeSettings->banner_description === null ? 'Đang dùng mô tả mặc định.' : 'Để trống để dùng mô tả mặc định.',
-        ])
-        @isset($copy['banner'])
-            <p class="form-hint">Để trống nhãn muốn dùng mặc định rồi lưu.</p>
-            @include('admin.copy-fields', ['fields' => $copy['banner']])
-        @endisset
+        <p class="form-hint">Dùng ảnh tỷ lệ 3,2:1 cho desktop và 16:9 cho mobile để tránh cắt nội dung. Dùng Lên hoặc Xuống, rồi bấm Lưu banner.</p>
     </div>
-    <fieldset class="form-fieldset admin-home-editor__fields">
-        <legend class="form-legend">Ảnh banner</legend>
-        @if($homeSettings->bannerImage)
-            @include('admin.homepage.current-image', ['block' => 'banner', 'image' => $homeSettings->bannerImage])
-        @else
-            <p class="form-hint">Đang dùng ảnh mặc định từ sản phẩm đã công bố khi có ảnh phù hợp. Bản local dùng ảnh minh họa khi thiếu ảnh.</p>
-        @endif
-        @include('admin.homepage.upload', ['field' => 'banner_image', 'label' => $homeSettings->bannerImage ? 'Tải ảnh banner thay thế' : 'Tải ảnh banner'])
-        @include('admin.settings-field', [
-            'field' => 'banner_image_alt', 'label' => 'Mô tả ảnh banner', 'max' => 255, 'value' => $homeSettings->banner_image_alt,
-            'hint' => 'Mô tả ảnh tải lên cho người dùng trình đọc màn hình.',
-        ])
-        @if($homeSettings->bannerImage)
-            <label class="editor-check">
-                <input type="checkbox" name="remove_banner_image" value="1" @checked(old('remove_banner_image'))>
-                <span>Gỡ ảnh đã tải và trở về ảnh mặc định</span>
-            </label>
-        @endif
-    </fieldset>
+
+    @php
+        $order = collect(old('slide_order'))->filter(fn ($slot) => is_string($slot) && isset($bannerSlides[$slot]))
+            ->merge(array_keys($bannerSlides))->unique()->values();
+    @endphp
+    <div class="admin-banner-slides admin-home-editor__save" data-banner-slides>
+        @foreach($order as $slot)
+            @php($slide = $bannerSlides[$slot])
+            <fieldset class="form-fieldset admin-home-editor__fields" data-banner-slide="{{ $slot }}">
+                <legend class="form-legend">Slide <span data-banner-position>{{ $loop->iteration }}</span> · {{ $slide['label'] }}</legend>
+                <input type="hidden" name="slide_order[]" value="{{ $slot }}">
+                <div class="row-wrap admin-banner-slides__actions" data-banner-controls hidden>
+                    <button type="button" class="btn btn--outline" data-banner-move="up"
+                        aria-label="Đưa slide {{ $slide['label'] }} lên">Lên</button>
+                    <button type="button" class="btn btn--outline" data-banner-move="down"
+                        aria-label="Đưa slide {{ $slide['label'] }} xuống">Xuống</button>
+                </div>
+                <div class="admin-banner-slides__media">
+                    @foreach(\App\Support\HomeBanner::DEVICES as $device => $label)
+                        @include('admin.homepage.banner-image', ['variant' => $slide[$device]])
+                    @endforeach
+                </div>
+                @php($altId = 'banner-'.$slot.'-alt')
+                <div>
+                    <label class="form-label" for="{{ $altId }}">Mô tả ảnh slide {{ $slide['label'] }}</label>
+                    <input class="form-input" id="{{ $altId }}" name="slides[{{ $slot }}][alt]" maxlength="255"
+                        value="{{ old('slides.'.$slot.'.alt', $slide['customAlt']) }}" placeholder="{{ \App\Support\HomeBanner::defaultAlt($slot) }}"
+                        @error('slides.'.$slot.'.alt') aria-invalid="true" aria-describedby="{{ $altId }}-error" @enderror>
+                    @error('slides.'.$slot.'.alt')<p class="form-error" id="{{ $altId }}-error">{{ $message }}</p>@enderror
+                </div>
+            </fieldset>
+        @endforeach
+    </div>
+    <p class="sr-only" role="status" data-banner-announcement></p>
     <div class="admin-home-editor__save"><button class="btn btn--gold">Lưu banner</button></div>
 </form>

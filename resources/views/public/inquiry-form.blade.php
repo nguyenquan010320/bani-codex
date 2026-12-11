@@ -51,11 +51,14 @@
 @section('content')
 <section class="{{ $isQuote ? 'quote-section' : 'editorial-section contact-section' }}" data-quote-form-root>
     <div class="container">
-        <div class="{{ $isQuote ? 'quote-layout' : 'quote-layout contact-layout' }}">
-            @if ($isQuote)
+        @unless($isQuote)
+            @include('public.contact-summary')
+        @endunless
+        <div class="{{ $isQuote ? 'quote-layout' : 'contact-layout' }}">
+            @if($isQuote)
                 @include('public.quote-summary')
-            @else
-                @include('public.contact-summary')
+            @elseif($contactInfo['maps_embed_url'])
+                @include('public.partials.contact-map')
             @endif
             <div class="{{ $isQuote ? 'quote-panel' : 'quote-panel contact-panel' }}"
                 @unless($isQuote) id="gui-tin-nhan-hop-tac" tabindex="-1" @endunless>

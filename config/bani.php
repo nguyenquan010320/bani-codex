@@ -5,6 +5,11 @@ $mapsUrl = env('BANI_MAPS_URL') ?: $verifiedMapsUrl;
 
 return [
     'company_slogan' => ['KIẾN TẠO KHÔNG GIAN', 'NÂNG TẦM GIÁ TRỊ'],
+    'home_banners' => [
+        'aac' => 'Bani Group cung ứng tấm panel ALC và gạch bê tông khí chưng áp cho công trình',
+        'interior' => 'Thiết kế, thi công nội và ngoại thất Bani Group',
+        'art' => 'Tranh sơn mài, phù điêu và tượng của Bani Group',
+    ],
     'company_intro' => 'Bani Group hoạt động trong bốn lĩnh vực, với trọng tâm là cung cấp bê tông khí chưng áp cho công trình. Bên cạnh vật liệu xây dựng, công ty còn hoạt động trong lĩnh vực bất động sản, nội thất và mỹ thuật.',
     'contact' => [
         'company_name' => env('BANI_COMPANY_NAME') ?: 'CÔNG TY TNHH TƯ VẤN ĐẦU TƯ VÀ THƯƠNG MẠI BANIGROUP',
@@ -21,6 +26,12 @@ return [
         'zalo_url' => env('BANI_ZALO_URL'),
         'messenger_url' => env('BANI_MESSENGER_URL'),
     ],
+    // Approved member companies. Entries have a name and optional logo and website URL.
+    'member_companies' => [],
+    // Approved website feedback only. Entries have quote, name and optional role and avatar.
+    'testimonials' => [],
+    // Approved vacancies only. Entries have a title, an application URL and an optional image.
+    'recruitment' => [],
     'inquiry_mail_to' => env('BANI_INQUIRY_MAIL_TO'),
     'inquiry_mail_retry_after' => 60,
     'display_timezone' => 'Asia/Ho_Chi_Minh',

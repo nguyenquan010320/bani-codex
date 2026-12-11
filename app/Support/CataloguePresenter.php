@@ -42,6 +42,7 @@ class CataloguePresenter
     {
         return $this->card($product, $preview) + [
             'id' => $product->id,
+            'slug' => $product->slug,
             'category' => $this->category($product->category),
             'bodyHtml' => $product->body === null ? null : $this->cleanBody($product->body),
             'unit' => $product->unit,
@@ -60,7 +61,7 @@ class CataloguePresenter
         ])->all();
     }
 
-    public function cleanBody(string $body): string
+    public function cleanBody(string $body, bool $projectImages = false): string
     {
         $config = (new HtmlSanitizerConfig)
             ->withMaxInputLength(400_000)
@@ -72,6 +73,10 @@ class CataloguePresenter
 
         foreach (['p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $element) {
             $config = $config->allowElement($element);
+        }
+
+        if ($projectImages) {
+            $config = $config->allowElement('figure', ['data-project-image']);
         }
 
         return (new HtmlSanitizer($config))->sanitize($body);

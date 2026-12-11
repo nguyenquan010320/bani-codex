@@ -16,9 +16,10 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
     const site = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
     await site.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const guest = await site.newPage();
+    const publicBanner = guest.locator('.home-hero');
     const admin = await browser.newPage({ baseURL });
     const productTitle = 'Bê tông khí chưng áp cho công trình bền vững';
-    const quote = 'Gửi yêu cầu tư vấn vật liệu';
+    const bannerTitle = 'Bani Group cung cấp vật liệu cho công trình';
     const about = 'Tìm hiểu về doanh nghiệp';
     const footerLine = 'Kiến tạo không gian bền vững';
     const footerLineTwo = 'Cùng công trình Việt vươn xa';
@@ -31,13 +32,14 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         const products = page.locator('#sua-san-pham');
         const intro = page.locator('#sua-ve-chung-toi');
         const contact = page.locator('#sua-lien-he');
-        const bannerLabel = banner.getByLabel('Nhãn nút báo giá trên banner');
+        const bannerField = banner.getByLabel('Tiêu đề trang chủ cho trình đọc màn hình');
         const aboutLabel = intro.getByLabel('Nhãn nút Xem thêm');
         const contactLabel = contact.getByLabel('Nhãn nút báo giá cuối trang');
-        await expect(bannerLabel).toHaveValue('Nhận báo giá');
-        await bannerLabel.fill(quote);
+        await guest.goto('/');
+        await expect(bannerField).toHaveValue(await publicBanner.getByRole('heading', { level: 1 }).innerText());
+        await bannerField.fill(bannerTitle);
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
-        await expect(banner.getByRole('status')).toBeVisible();
+        await expect(banner.getByText('Đã lưu banner.', { exact: true })).toBeVisible();
         await products.getByLabel('Tiêu đề khối sản phẩm').fill(productTitle);
         await products.getByRole('button', { name: 'Lưu chữ hiển thị' }).click();
         await expect(products.getByRole('status')).toBeVisible();
@@ -52,7 +54,7 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
 
         await page.reload();
         await expect(products.getByLabel('Tiêu đề khối sản phẩm')).toHaveValue(productTitle);
-        await expect(bannerLabel).toHaveValue(quote);
+        await expect(bannerField).toHaveValue(bannerTitle);
         expect((await page.goto(footerAdmin)).status()).toBe(403);
 
         await login(admin, 'admin');
@@ -74,11 +76,11 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
 
         await guest.goto('/');
         const footer = guest.locator('.company-footer');
-        const publicBanner = guest.locator('.home-hero');
         const mainCopy = guest.locator('#lien-he');
         await expect(guest.locator('#home-products-title')).toHaveText(productTitle);
-        await expect(publicBanner.getByRole('link', { name: quote })).toHaveAttribute('href', origin + '/lien-he');
-        await expect(publicBanner.getByRole('link', { name: 'Xem sản phẩm' })).toHaveAttribute('href', '#san-pham');
+        await expect(publicBanner.getByRole('heading', { level: 1 })).toHaveText(bannerTitle);
+        await expect(publicBanner.getByRole('link')).toHaveCount(0);
+        await expect(guest.locator('.site-header__actions .btn--gold')).toHaveAttribute('href', origin + '/lien-he');
         await expect(guest.locator('#gioi-thieu').getByRole('link', { name: about })).toHaveAttribute('href', origin + '/gioi-thieu');
         await expect(mainCopy.getByRole('link', { name: longText })).toHaveAttribute('href', origin + '/lien-he');
         await expect(mainCopy.getByText('Gửi thông tin để nhận tư vấn cho từng hạng mục.')).toBeVisible();
@@ -93,17 +95,18 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
             await testInfo.attach('Trang chủ ' + width, { path: image, contentType: 'image/png' });
         }
 
-        await footer.getByRole('link', { name: 'Tìm hiểu Bani Group' }).click();
+        await expect(footer.getByRole('link', { name: 'Tìm hiểu Bani Group' })).toHaveCount(0);
+        await guest.locator('#gioi-thieu').getByRole('link', { name: about }).click();
         await expect(guest).toHaveURL(origin + '/gioi-thieu');
         await expect(footer.getByText(footerLineTwo)).toBeVisible();
-        await expect(footer.getByRole('link', { name: 'Chỉ đường tới Bani Group' })).toHaveAttribute('href', 'https://maps.app.goo.gl/HwCVCSU2NeFNGJm38');
+        await expect(footer.getByRole('link', { name: 'Chỉ đường tới Bani Group' })).toHaveCount(0);
         await expect(footer.getByRole('link', { name: 'Theo dõi Bani Group' })).toHaveAttribute('href', 'https://www.facebook.com/bani-thu');
         expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
 
         await page.goto(homeAdmin);
-        await bannerLabel.clear();
+        await bannerField.clear();
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
-        await expect(banner.getByRole('status')).toBeVisible();
+        await expect(banner.getByText('Đã lưu banner.', { exact: true })).toBeVisible();
         await products.getByLabel('Tiêu đề khối sản phẩm').clear();
         await products.getByRole('button', { name: 'Lưu chữ hiển thị' }).click();
         await expect(products.getByRole('status')).toBeVisible();
@@ -113,10 +116,11 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         await admin.getByRole('button', { name: 'Lưu cấu hình' }).click();
         await expect(admin.getByRole('status')).toBeVisible();
         await guest.goto('/');
-        await expect(publicBanner.getByRole('link', { name: 'Nhận báo giá' })).toBeVisible();
-        await expect(guest.getByRole('heading', { name: 'Sản phẩm bê tông khí', exact: true })).toBeVisible();
+        await expect(publicBanner.getByRole('link')).toHaveCount(0);
+        await expect(publicBanner.getByRole('heading', { level: 1 })).toHaveText('Bê tông khí chưng áp cho công trình');
+        await expect(guest.getByRole('heading', { name: 'Sản phẩm nổi bật', exact: true })).toBeVisible();
         await expect(footer.getByText('KIẾN TẠO KHÔNG GIAN', { exact: true })).toBeVisible();
-        await expect(footer.getByRole('link', { name: 'Giới thiệu Bani Group' })).toBeVisible();
+        await expect(footer.getByRole('link', { name: 'Giới thiệu Bani Group' })).toHaveCount(0);
     } finally {
         await admin.close();
         await site.close();

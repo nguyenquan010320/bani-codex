@@ -22,21 +22,21 @@ class HomeFeaturedItemsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'editor']));
 
         foreach ([
-            [HomeFeaturedSection::Products, $products, 'products', 'name'],
-            [HomeFeaturedSection::Posts, $posts, 'posts', 'title'],
-        ] as [$section, $records, $viewKey, $label]) {
-            $this->assertOrder($viewKey, $label, [$records[3], $records[2], $records[1]]);
+            [HomeFeaturedSection::Products, $products, 'products', 'name', 3],
+            [HomeFeaturedSection::Posts, $posts, 'posts', 'title', 4],
+        ] as [$section, $records, $viewKey, $label, $limit]) {
+            $this->assertOrder($viewKey, $label, array_slice(array_reverse($records), 0, $limit));
             $this->post(route('staff.website.home.featured', $section->value), [
                 $section->field() => [$records[1]->id, $records[0]->id, null],
             ])->assertRedirect(route('staff.website.home').'#noi-bat-'.$section->value)
                 ->assertSessionHas('homepage_featured_saved', $section->value);
             $this->assertSame([$records[1]->id, $records[0]->id], $section->saved(HomePageSetting::current()));
             $this->get(route('staff.website.home'))->assertOk()->assertSee('Đã lưu thứ tự nổi bật.');
-            $this->assertOrder($viewKey, $label, [$records[1], $records[0], $records[3]]);
+            $this->assertOrder($viewKey, $label, array_slice([$records[1], $records[0], $records[3], $records[2]], 0, $limit));
         }
 
         $this->post(route('staff.website.home.featured', 'tin-tuc'), ['featured_tin_tuc' => []])->assertStatus(303);
-        $this->assertOrder('posts', 'title', [$posts[3], $posts[2], $posts[1]]);
+        $this->assertOrder('posts', 'title', [$posts[3], $posts[2], $posts[1], $posts[0]]);
         $this->assertSame([$products[1]->id, $products[0]->id], HomeFeaturedSection::Products->saved(HomePageSetting::current()));
     }
 
@@ -57,7 +57,7 @@ class HomeFeaturedItemsTest extends TestCase
         $posts[0]->update(['status' => 'hidden']);
         $posts[1]->delete();
         $this->assertOrder('products', 'name', [$products[3], $products[2], $products[1]]);
-        $this->assertOrder('projects', 'title', [$projects[3]]);
+        $this->assertOrder('projects', 'title', [$projects[3], $projects[2], $projects[1]]);
         $this->assertOrder('posts', 'title', [$posts[3], $posts[2]]);
         $this->get(route('staff.website.home'))->assertOk()
             ->assertSee($products[0]->name.' · Không còn công khai')
@@ -92,49 +92,66 @@ class HomeFeaturedItemsTest extends TestCase
         $this->assertNull(HomePageSetting::current()->featured_items);
     }
 
-    public function test_project_cards_follow_the_area_menu_and_keep_empty_areas(): void
+    public function test_home_news_allows_four_pinned_posts_and_excludes_a_fifth(): void
     {
-        $menu = [
-            'be-tong-khi-chung-ap' => 'Bê tông khí chưng áp',
-            'noi-that' => 'Nội thất & kiến trúc',
-            'my-thuat' => 'Mỹ thuật',
-            'bat-dong-san' => 'Bất động sản',
-        ];
-        $areas = $projects = [];
-        foreach ($menu + ['linh-vuc-5' => 'Lĩnh vực 5', 'linh-vuc-6' => 'Lĩnh vực 6'] as $slug => $label) {
-            $area = BusinessArea::create([
-                'name' => $slug === 'noi-that' ? 'Nội thất' : $label,
-                'slug' => $slug, 'status' => 'published', 'sort_order' => 10 - count($areas),
-            ]);
-            $areas[$slug] = $area;
-            $projects[$slug] = $area->projects()->create([
-                'title' => 'Dự án '.$label, 'slug' => 'du-an-'.$slug,
-                'status' => $slug === 'bat-dong-san' ? 'draft' : 'published', 'published_at' => now()->subDay(),
+        [, , $posts] = $this->createPublicRecords();
+        $latest = Post::create([
+            'title' => 'Tin mới nhất', 'slug' => 'tin-moi-nhat', 'status' => 'published', 'published_at' => now()->addDay(),
+        ]);
+        $this->assertOrder('posts', 'title', [$latest, $posts[3], $posts[2], $posts[1]]);
+
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+        $url = route('staff.website.home.featured', 'tin-tuc');
+        $selected = [$posts[0], $posts[2], $posts[3], $posts[1]];
+        $ids = array_column($selected, 'id');
+        $this->post($url, ['featured_tin_tuc' => [...$ids, $latest->id]])->assertSessionHasErrors('featured_tin_tuc');
+        $this->post($url, ['featured_tin_tuc' => $ids])->assertStatus(303);
+        $this->assertOrder('posts', 'title', $selected);
+    }
+
+    public function test_home_projects_prioritize_saved_projects_and_fill_up_to_eight_public_cards(): void
+    {
+        [, $projects, , $interior] = $this->createPublicRecords();
+        $recent = [];
+        foreach (range(5, 1) as $day) {
+            $recent[] = $interior->projects()->create([
+                'title' => 'Dự án Nội thất mới '.$day, 'slug' => 'du-an-noi-that-moi-'.$day,
+                'status' => 'published', 'published_at' => now()->addDays($day),
             ]);
         }
-        $newestInterior = $areas['noi-that']->projects()->create([
-            'title' => 'Dự án Nội thất mới nhất', 'slug' => 'du-an-noi-that-moi', 'status' => 'published', 'published_at' => now(),
-        ]);
-        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $newestInterior, $projects['my-thuat'], null]);
-        $this->get('/')->assertOk()->assertSee('Chưa có dự án được công bố')
-            ->assertViewHas('areas', fn ($cards) => $cards->keys()->all() === array_keys($menu))
-            ->assertViewHas('projects', fn ($cards) => $cards->pluck('area')->all() === array_values($menu)
-                && $cards->pluck('url')->all() === array_map(
-                    fn (string $slug) => route('website.projects', ['linh_vuc' => $slug]), array_keys($menu)
-                ));
+        $this->assertOrder('projects', 'title', [...$recent, $projects[3], $projects[2], $projects[1]]);
 
         $this->actingAs(User::factory()->create(['role' => 'editor']))
             ->post(route('staff.website.home.featured', 'du-an'), [
-                'featured_du_an' => [$projects['linh-vuc-5']->id, $projects['noi-that']->id],
+                'featured_du_an' => [$projects[0]->id, $projects[3]->id, $projects[1]->id, $projects[2]->id],
             ])->assertStatus(303);
-        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $projects['noi-that'], $projects['my-thuat'], null]);
-        $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($projects['noi-that']->title)
-            ->assertDontSee($projects['linh-vuc-5']->title);
-        $this->get('/du-an?linh_vuc=linh-vuc-5')->assertOk()->assertSee($projects['linh-vuc-5']->title);
+        $this->assertOrder('projects', 'title', [$projects[0], $projects[3], $projects[1], $projects[2], ...array_slice($recent, 0, 4)]);
 
-        $projects['noi-that']->update(['status' => 'hidden']);
-        $projects['my-thuat']->update(['status' => 'hidden']);
-        $this->assertOrder('projects', 'title', [$projects['be-tong-khi-chung-ap'], $newestInterior, null, null]);
+        $projects[3]->update(['status' => 'hidden']);
+        $this->assertOrder('projects', 'title', [$projects[0], $projects[1], $projects[2], ...$recent]);
+        $this->get('/')->assertOk()->assertViewHas('projects', fn ($cards) =>
+            $cards->first()['url'] === route('website.projects.show', $projects[0]->slug)
+        );
+        $this->get('/du-an?linh_vuc=noi-that')->assertOk()->assertSee($projects[0]->title)
+            ->assertDontSee($projects[1]->title);
+    }
+
+    public function test_home_projects_show_a_short_list_and_a_single_empty_state(): void
+    {
+        [, $projects] = $this->createPublicRecords();
+        foreach (array_slice($projects, 1) as $project) {
+            $project->update(['status' => 'draft']);
+        }
+        $this->assertOrder('projects', 'title', [$projects[0]]);
+        $this->get('/')->assertOk()->assertSee('Chưa có ảnh dự án')
+            ->assertSee(route('website.projects.show', $projects[0]->slug))
+            ->assertDontSee('Chưa có dự án được công bố');
+
+        $projects[0]->update(['status' => 'hidden']);
+        $this->assertOrder('projects', 'title', []);
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'Lĩnh vực kinh doanh', '3 lợi ích khi lựa chọn Bani Group', 'Dự án tiêu biểu', 'Chưa có dự án được công bố',
+        ])->assertSee(route('website.projects'));
     }
 
     private function createPublicRecords(): array

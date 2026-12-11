@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Inquiry;
-use App\Models\MemberCompany;
 use App\Models\Product;
+use App\Support\CompanyDirectory;
 use App\Support\Screen;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,7 +25,10 @@ class StaffDashboardController extends Controller
 
         return Screen::render('staff.dashboard', [
             'counts' => $counts,
-            'membersPublic' => $user->hasRole('admin') && MemberCompany::visible()->exists(),
+            'directoryVisibility' => $user->hasRole('admin') ? [
+                CompanyDirectory::Members->value => CompanyDirectory::Members->hasPublicEntries(),
+                CompanyDirectory::Partners->value => CompanyDirectory::Partners->hasPublicEntries(),
+            ] : [],
         ]);
     }
 }
