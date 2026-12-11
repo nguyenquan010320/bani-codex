@@ -69,10 +69,11 @@ class HomeController extends Controller
         $posts = HomeFeaturedSection::Posts->homepageQuery($homeSettings)->with('coverFile')
             ->latest('published_at')->latest('id')->limit(HomeFeaturedSection::POST_LIMIT)->get()
             ->map(fn (Post $post) => $website->post($post));
+        $homeExamples = PublicReview::homeExamplesEnabled();
         $testimonials = HomeTestimonials::publicCards();
-        $testimonialsAreIllustrative = $review && $testimonials === [];
+        $testimonialsAreIllustrative = $homeExamples && $testimonials === [];
         $recruitment = config('bani.recruitment', []);
-        $recruitmentIsIllustrative = $review && $recruitment === [];
+        $recruitmentIsIllustrative = $homeExamples && $recruitment === [];
 
         return Screen::render('home', [
             'homeSettings' => $homeSettings,

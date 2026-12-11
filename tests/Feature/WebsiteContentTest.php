@@ -336,6 +336,37 @@ class WebsiteContentTest extends TestCase
         }
     }
 
+    public function test_staging_shows_only_the_two_home_examples_and_their_recruitment_pages(): void
+    {
+        $this->app->instance('env', 'production');
+        $staging = 'https://staging.banigroup.vn';
+        $main = 'https://banigroup.vn';
+        $samplePath = '/tin-tuc/minh-hoa-tuyen-dung-tu-van-vat-lieu-xay-dung';
+
+        config(['app.url' => $staging]);
+        $this->get($staging)->assertOk()
+            ->assertSee('id="home-testimonials-title"', false)
+            ->assertSee('id="home-recruitment-title"', false)
+            ->assertSee('Người nhận xét mẫu A')->assertSee('Nội dung minh họa')
+            ->assertSee($samplePath, false)
+            ->assertDontSee('Công ty minh họa A')->assertDontSee('Đơn vị minh họa A');
+        $this->get($staging.$samplePath)->assertOk()->assertSee('Tuyển dụng')->assertSee('Nội dung minh họa');
+        $this->get($staging.'/tin-tuc')->assertOk()->assertDontSee($samplePath, false);
+        $this->get($main)->assertOk()->assertDontSee('home-testimonials-title', false)->assertDontSee('home-recruitment-title', false);
+        $this->get($main.$samplePath)->assertNotFound();
+
+        config(['app.url' => $main]);
+        $this->get($staging.$samplePath)->assertNotFound();
+
+        config([
+            'app.url' => $staging,
+            'bani.testimonials' => [['quote' => 'Nội dung đã duyệt.', 'name' => 'Khách hàng thử']],
+            'bani.recruitment' => [['title' => 'Vị trí đã duyệt', 'url' => '/tin-tuc/vi-tri-da-duyet']],
+        ]);
+        $this->get($staging)->assertOk()->assertSee('Khách hàng thử')->assertSee('Vị trí đã duyệt')
+            ->assertDontSee('Người nhận xét mẫu A')->assertDontSee($samplePath, false);
+    }
+
     public function test_about_uses_the_company_overview_until_the_official_page_is_published(): void
     {
         $page = Page::create([

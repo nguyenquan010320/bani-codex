@@ -14,6 +14,13 @@ class PublicReview
         return app()->isLocal();
     }
 
+    public static function homeExamplesEnabled(): bool
+    {
+        return self::enabled()
+            || (rtrim((string) config('app.url'), '/') === 'https://staging.banigroup.vn'
+                && request()->getHost() === 'staging.banigroup.vn');
+    }
+
     public static function isPublishedSample(string $slug, string $title, ?string $summary): bool
     {
         return Str::startsWith($slug, 'minh-hoa-')
@@ -23,7 +30,8 @@ class PublicReview
 
     public static function cards(string $section): Collection
     {
-        if (! self::enabled()) {
+        $enabled = $section === 'recruitment' ? self::homeExamplesEnabled() : self::enabled();
+        if (! $enabled) {
             return collect();
         }
 
