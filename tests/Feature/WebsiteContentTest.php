@@ -270,6 +270,24 @@ class WebsiteContentTest extends TestCase
         $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertDontSee($projectPath, false);
     }
 
+    public function test_published_samples_keep_their_labels_outside_local_preview(): void
+    {
+        $this->app->instance('env', 'production');
+        $area = BusinessArea::create(['name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'status' => 'published']);
+        $project = Project::create([
+            'title' => 'Minh họa cách bố trí vách ngăn', 'slug' => 'minh-hoa-vach-ngan', 'status' => 'published',
+        ]);
+        $project->areas()->attach($area);
+        $post = Post::create([
+            'title' => 'Ghi chú về vật liệu', 'slug' => 'minh-hoa-ghi-chu',
+            'summary' => 'Nội dung minh họa · Gợi ý chọn vật liệu.', 'status' => 'published',
+        ]);
+
+        $this->get(route('website.projects.show', $project->slug))->assertOk()->assertSee('Nội dung minh họa');
+        $this->get(route('website.posts.show', $post->slug))->assertOk()->assertSee('Nội dung minh họa');
+        $this->get('/')->assertOk()->assertSee('Nội dung minh họa')->assertSee($post->title);
+    }
+
     public function test_home_recruitment_uses_approved_links_or_local_examples(): void
     {
         $sampleSlug = 'minh-hoa-tuyen-dung-tu-van-vat-lieu-xay-dung';

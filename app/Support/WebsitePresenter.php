@@ -45,7 +45,7 @@ class WebsitePresenter
             return $this->area($area) + ['cover' => [
                 'url' => route('website.projects.media', ['slug' => $project->slug, 'file' => $cover->id]),
                 'alt' => $cover->alt_text ?? '',
-                'isIllustration' => Str::startsWith($project->slug, 'minh-hoa-'),
+                'isIllustration' => PublicReview::isPublishedSample($project->slug, $project->title, $project->summary),
             ]];
         }
 
@@ -97,7 +97,7 @@ class WebsitePresenter
             'title' => $project->title,
             'summary' => $project->summary,
             'url' => route('website.projects.show', $project->slug),
-            'isIllustration' => Str::startsWith($project->slug, 'minh-hoa-'),
+            'isIllustration' => PublicReview::isPublishedSample($project->slug, $project->title, $project->summary),
             'cover' => $coverId !== null ? $images->get($coverId) : null,
             'coverId' => $coverId,
             'images' => $images,
@@ -110,7 +110,7 @@ class WebsitePresenter
             'title' => $post->title,
             'summary' => $post->summary,
             'url' => route('website.posts.show', $post->slug),
-            'isIllustration' => Str::startsWith($post->slug, 'minh-hoa-'),
+            'isIllustration' => PublicReview::isPublishedSample($post->slug, $post->title, $post->summary),
             'date' => $post->published_at?->copy()->tz(config('bani.display_timezone'))->format('d/m/Y'),
             'cover' => $post->coverFile && Storage::disk('local')->exists($post->coverFile->storage_path) ? [
                 'url' => $preview
