@@ -59,4 +59,29 @@ class ArticleMediaTest extends TestCase
         $this->assertDatabaseCount('article_images', 0);
         $disk->assertMissing($file->storage_path);
     }
+
+    public function test_images_rejected_by_the_server_limit_explain_it_once_in_vietnamese(): void
+    {
+        Storage::fake('local');
+        config(['app.locale' => 'vi']);
+        app()->setLocale('vi');
+        $tooLarge = fn () => new UploadedFile(
+            public_path('illustrations/stitch-aac-closeup.jpg'), 'anh-docs.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true,
+        );
+
+        $page = $this->actingAs(User::factory()->create(['role' => 'editor']))
+            ->from('/quan-tri/linh-vuc/tao')
+            ->followingRedirects()
+            ->post('/quan-tri/linh-vuc', [
+                'name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'sort_order' => 0, 'summary' => 'Mô tả',
+                'body' => '<p>Dán từ Docs.</p><figure data-project-image="new-1"></figure><figure data-project-image="new-2"></figure>',
+                'article_images' => ['new-1' => $tooLarge(), 'new-2' => $tooLarge()],
+            ])
+            ->assertDontSee('validation.uploaded')
+            ->assertSeeText('Không tải được tệp lên: máy chủ chỉ nhận tệp tối đa');
+
+        // Both images fail the same way; the summary says so once.
+        $this->assertSame(1, substr_count($page->getContent(), '<li>Không tải được tệp lên'));
+        $this->assertDatabaseCount('business_areas', 0);
+    }
 }
