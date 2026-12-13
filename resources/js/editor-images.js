@@ -7,7 +7,7 @@ export function makeButton(label, action) {
     return control;
 }
 
-export function editorImages(editor, verifyFile) {
+export function editorImages(editor, readFile) {
     const form = editor.querySelector('textarea').form;
     const existing = editor.querySelector('[data-editor-existing]');
     const gallery = new Map(Array.from(existing?.options ?? [], option => [option.value, option]));
@@ -61,10 +61,11 @@ export function editorImages(editor, verifyFile) {
         form.append(picker);
         picker.addEventListener('cancel', () => picker.remove(), { once: true });
         picker.addEventListener('change', async () => {
-            const [file] = picker.files;
+            let [file] = picker.files;
             picker.remove();
             if (!file) return;
-            if (verifyFile && !await verifyFile(file).catch(() => false)) {
+            if (readFile) file = await readFile(file).catch(() => null);
+            if (!file) {
                 const error = editor.querySelector('[data-image-error]');
                 error.hidden = false;
                 error.textContent = 'Không đọc được ảnh. Vui lòng chọn JPG, PNG hoặc WebP tối đa 5 MB.';

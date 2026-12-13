@@ -33,17 +33,22 @@ function embeddedFile({ src, word, file }, number) {
     return new File([bytes], 'anh-bai-viet-' + number + '.' + type.split('/')[1], { type });
 }
 
-export async function verifyImage(file) {
-    if (!file || file.size > maxBytes || !/^image\/(png|jpeg|webp)$/.test(file.type)) return false;
+// Returns the file typed by its actual bytes, or null when it is not a readable
+// JPEG, PNG or WebP. Downloads often keep a .jpg/.png name for WebP content.
+export async function readableImage(file) {
+    if (!file || file.size > maxBytes) return null;
     const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
     const header = String.fromCharCode(...head);
     const mime = header.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
         : header.startsWith('\xff\xd8\xff') ? 'image/jpeg'
         : header.startsWith('RIFF') && header.endsWith('WEBP') ? 'image/webp' : null;
-    if (mime !== file.type) return false;
+    if (!mime) return null;
     const bitmap = await createImageBitmap(file);
     bitmap.close();
-    return true;
+    if (mime === file.type) return file;
+    const extension = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+    const name = (file.name || 'anh').replace(/\.[^.]*$/, '') + '.' + extension;
+    return new File([file], name, { type: mime, lastModified: file.lastModified });
 }
 
 export function pastedImages(data, library) {
@@ -79,8 +84,8 @@ export function pastedImages(data, library) {
                 const { key } = picture;
                 try {
                     if (index < 8) {
-                        const file = embeddedFile(picture, index + 1);
-                        if (await verifyImage(file)) {
+                        const file = await readableImage(embeddedFile(picture, index + 1));
+                        if (file) {
                             library.attach(key, file);
                             return;
                         }

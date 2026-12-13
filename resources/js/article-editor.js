@@ -3,7 +3,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
 import { TableKit } from '@tiptap/extension-table';
 import { editorImages, makeButton } from './editor-images.js';
-import { verifyImage } from './clipboard-images.js';
+import { readableImage } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
 
 // Keep the existing private media references in the HTML. Only the editor
@@ -184,7 +184,7 @@ export function initArticleEditor(root) {
     const source = root.querySelector('textarea');
     const mount = root.querySelector('[data-article-mount]');
     const size = root.querySelector('[data-size]');
-    const library = editorImages(root, verifyImage);
+    const library = editorImages(root, readableImage);
     const limits = {
         min: +size.dataset.min, max: +size.dataset.max,
         colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
