@@ -480,7 +480,12 @@ import { initProjectEditor } from "./project-editor.js";
         initHomeHero();
         initHomeOrderForms();
         initHomeFeaturedForms();
-        initProjectEditor();
+        const article = document.querySelector("[data-editor-captions]");
+        if (article) {
+            import("./article-editor.js").then(({ initArticleEditor }) => initArticleEditor(article));
+        } else {
+            initProjectEditor();
+        }
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();

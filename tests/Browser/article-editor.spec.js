@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test, articleField } from './support/article.js';
 
 const caption = 'Ảnh minh họa bố cục bài viết';
 const imagePath = 'public/illustrations/stitch-aac-closeup.jpg';
@@ -16,10 +17,6 @@ for (const article of [
         const guest = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
         const publicPage = await guest.newPage();
         try {
-            await page.goto('/quan-tri/dang-nhap');
-            await page.locator('[name=email]').fill('editor@bani.test');
-            await page.locator('[name=password]').fill(process.env.BANI_BROWSER_TOKEN);
-            await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
             const create = await page.goto(article.admin+'/tao');
             if (about && create.status() === 404) {
                 await page.goto(article.admin);
@@ -37,12 +34,15 @@ for (const article of [
             if (product) {
                 await form.locator('[name=category_id]').selectOption({ index: 1 });
             }
-            const content = page.getByRole('textbox', { name: 'Nội dung chi tiết' });
+            const content = articleField(page);
             const button = name => page.getByRole('button', { name, exact: true });
-            await content.fill('Mở đầu bài viết');
-            await content.press('Home');
-            await content.press('Shift+End');
+            await content.click();
+            await content.press('Control+a');
+            await page.keyboard.insertText('Mở đầu bài viết');
+            await page.keyboard.press('Shift+Home');
+            await expect.poll(() => page.evaluate(() => getSelection().toString())).toBe('Mở đầu bài viết');
             for (const format of ['Đậm','Nghiêng','Gạch chân']) await button(format).click();
+            await expect(content.locator('strong em u')).toHaveText('Mở đầu bài viết');
             await content.press('End');
             await content.press('Shift+Enter');
             await page.keyboard.insertText('Dòng tiếp theo trong đoạn');

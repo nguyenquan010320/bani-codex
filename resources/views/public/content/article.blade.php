@@ -41,7 +41,7 @@
                     <h2 class="editorial-heading">{{ !empty($article['isIllustration']) ? 'Hạng mục minh họa' : 'Hạng mục Bani Group đảm nhận' }}</h2>
                     <p class="editorial-article__scope">{{ $article['scope'] }}</p>
                 @endif
-                <div class="prose">{!! $article['bodyHtml'] !!}</div>
+                <div class="prose{{ !empty($article['usesArticleEditor']) ? ' article-prose' : '' }}">{!! $article['bodyHtml'] !!}</div>
             </div>
         </article>
 

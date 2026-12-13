@@ -61,17 +61,17 @@ class CataloguePresenter
         ])->all();
     }
 
-    public function editorBody(string $body): string
+    public function editorBody(string $body, bool $textStyles = true): string
     {
         if (filled($body) && ! preg_match('/<\/?[a-z][^>]*>/i', $body)) {
             $paragraphs = preg_split('/\R(?:[\t ]*\R)+/u', $body) ?: [$body];
             $body = implode('', array_map(fn (string $paragraph) => '<p>'.nl2br(e($paragraph), false).'</p>', $paragraphs));
         }
 
-        return $this->cleanBody($body, projectImages: true);
+        return $this->cleanBody($body, projectImages: true, textStyles: $textStyles);
     }
 
-    public function cleanBody(string $body, bool $projectImages = false): string
+    public function cleanBody(string $body, bool $projectImages = false, bool $textStyles = false): string
     {
         $config = (new HtmlSanitizerConfig)
             ->withMaxInputLength(400_000)
@@ -79,10 +79,15 @@ class CataloguePresenter
             ->allowRelativeLinks()
             ->allowElement('a', ['href', 'title'])
             ->dropElement('script')
+            ->blockElement('span')
             ->dropElement('style');
 
-        foreach (['p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $element) {
+        foreach (['p', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $element) {
             $config = $config->allowElement($element);
+        }
+
+        if ($textStyles) {
+            $config = $config->allowElement('span', ['style'])->withAttributeSanitizer(new ArticleStyle);
         }
 
         if ($projectImages) {

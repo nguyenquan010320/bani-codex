@@ -17,7 +17,7 @@ class WebsitePresenter
     public function aboutSummary(string $body): string
     {
         $html = $this->catalogue->cleanBody($body);
-        $html = preg_replace('~</(?:p|h[23]|li|blockquote|t[dh])>|<br\s*/?>~i', ' ', $html);
+        $html = preg_replace('~</(?:p|h[1-6]|li|blockquote|t[dh])>|<br\s*/?>~i', ' ', $html);
         $text = Str::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         return $text !== '' ? Str::limit($text, 240, '…', preserveWords: true) : config('bani.company_intro');
@@ -155,6 +155,7 @@ class WebsitePresenter
 
         return $data + [
             'bodyHtml' => $body,
+            'usesArticleEditor' => $record instanceof BusinessArea,
             'previewStatus' => $preview ? $record->status : null,
         ];
     }

@@ -1,3 +1,5 @@
+import { editorImages, makeButton } from './editor-images.js';
+
 export function initProjectEditor() {
     const editor = document.querySelector('[data-project-editor]');
     if (!editor) return;
@@ -5,28 +7,19 @@ export function initProjectEditor() {
     const source = editor.querySelector('textarea');
     const form = source.form;
     const surface = editor.querySelector('[data-project-editor-surface]');
-    const withCaptions = editor.hasAttribute('data-editor-captions');
-    const existing = editor.querySelector('[data-editor-existing]');
-    const gallery = new Map(Array.from(existing?.options ?? [], option => [option.value, option]));
-    const uploads = new Map();
+    const { existing, gallery, uploads, chooseFile, keep } = editorImages(editor);
     const markers = (root = surface) => Array.from(root.querySelectorAll('figure[data-project-image]'));
     let insertionPoint;
-    let nextUpload = 1;
 
     function sync() {
         const copy = surface.cloneNode(true);
         const usedKeys = new Set();
         for (const figure of markers(copy)) {
             usedKeys.add(figure.dataset.projectImage);
-            const caption = figure.querySelector('[data-editor-caption]')?.value.trim();
-            if (caption) figure.dataset.articleCaption = caption;
-            else if (withCaptions && figure.querySelector('[data-editor-caption]')) delete figure.dataset.articleCaption;
             figure.removeAttribute('contenteditable');
             figure.replaceChildren();
         }
-        for (const [key, upload] of uploads) {
-            upload.input.disabled = !usedKeys.has(key);
-        }
+        keep(usedKeys);
         source.value = copy.innerHTML;
     }
 
@@ -53,41 +46,22 @@ export function initProjectEditor() {
             image.src = src;
             image.alt = saved?.textContent.trim() ?? currentUpload.input.files[0].name;
             const caption = document.createElement('figcaption');
-            if (withCaptions) {
-                const label = document.createElement('label');
-                label.textContent = 'Chú thích ảnh';
-                const field = document.createElement('input');
-                field.className = 'form-input';
-                field.type = 'text';
-                field.maxLength = 255;
-                field.value = figure.dataset.articleCaption || '';
-                field.setAttribute('data-editor-caption', '');
-                field.addEventListener('input', () => { figure.dataset.articleCaption = field.value; });
-                label.append(field);
-                caption.append(label);
-            } else {
-                caption.textContent = saved?.dataset.caption || image.alt;
-            }
+            caption.textContent = saved?.dataset.caption || image.alt;
             figure.replaceChildren(image, caption);
         } else {
             const note = document.createElement('figcaption');
             note.textContent = 'Cần chọn lại tệp ảnh cho vị trí này.';
             figure.replaceChildren(note);
-            figure.append(makeButton('Chọn lại ảnh', () => chooseFile(figure)));
+            figure.append(makeButton('Chọn lại ảnh', () => chooseFile(newKey => {
+                figure.dataset.projectImage = newKey;
+                paintFigure(figure);
+                sync();
+            }, key)));
         }
         figure.append(makeButton('Gỡ ảnh khỏi bài', () => {
             figure.remove();
             sync();
         }));
-    }
-
-    function makeButton(label, action) {
-        const control = document.createElement('button');
-        control.type = 'button';
-        control.className = 'btn btn--outline btn--sm';
-        control.textContent = label;
-        control.addEventListener('click', action);
-        return control;
     }
 
     function insertImage(key) {
@@ -99,43 +73,6 @@ export function initProjectEditor() {
         const inserted = markers().findLast(marker => marker.dataset.projectImage === key && !marker.hasChildNodes());
         if (inserted) paintFigure(inserted);
         sync();
-    }
-
-    function chooseFile(figure = null) {
-        let key = figure?.dataset.projectImage;
-        if (!key?.startsWith('new-')) {
-            do {
-                key = 'new-' + nextUpload++;
-            } while (markers().some(marker => marker.dataset.projectImage === key));
-        }
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/jpeg,image/png,image/webp';
-        input.name = 'article_images[' + key + ']';
-        input.hidden = true;
-        form.append(input);
-        input.addEventListener('cancel', () => input.remove(), { once: true });
-        input.addEventListener('change', () => {
-            const [file] = input.files;
-            if (!file) {
-                input.remove();
-                return;
-            }
-            const previous = uploads.get(key);
-            if (previous) {
-                previous.input.remove();
-                URL.revokeObjectURL(previous.src);
-            }
-            uploads.set(key, { input, src: URL.createObjectURL(file) });
-            if (figure) {
-                figure.dataset.projectImage = key;
-                paintFigure(figure);
-                sync();
-            } else {
-                insertImage(key);
-            }
-        }, { once: true });
-        input.click();
     }
 
     const initial = editor.querySelector('[data-project-editor-body]');
@@ -174,6 +111,6 @@ export function initProjectEditor() {
             sync();
         });
     }
-    editor.querySelector('[data-editor-upload]').addEventListener('click', () => chooseFile());
+    editor.querySelector('[data-editor-upload]').addEventListener('click', () => chooseFile(insertImage));
     editor.querySelector('[data-editor-insert]')?.addEventListener('click', () => insertImage(existing.value));
 }

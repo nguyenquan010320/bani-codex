@@ -136,7 +136,7 @@ class StaffContentController extends Controller
             'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
             'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
             'editorBody' => $section === ContentSection::Projects || $section->hasArticleImages()
-                ? $this->catalogue->editorBody(is_string($body) ? $body : '') : null,
+                ? $this->catalogue->editorBody(is_string($body) ? $body : '', $section->hasArticleImages()) : null,
             'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],
             'products' => $section === ContentSection::Projects ? Product::orderBy('name')->get(['id', 'name']) : [],
         ]);

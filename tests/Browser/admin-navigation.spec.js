@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { articleField, typeArticle } from './support/article.js';
 import { fileURLToPath } from 'node:url';
 
 const administration = 'Điều hướng quản trị';
@@ -54,9 +55,9 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
     await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
     const aboutDraft = 'Bani Group giới thiệu nội dung kiểm thử trước khi xuất bản.';
     const aboutPublished = 'Bani Group kiểm thử cập nhật nội dung từ mục Trang chủ.';
-    const body = page.getByRole('textbox', { name: 'Nội dung chi tiết' });
+    const body = articleField(page);
     await page.getByLabel('Tiêu đề').fill('Giới thiệu Bani Group kiểm thử');
-    await body.fill(aboutDraft);
+    await typeArticle(page, aboutDraft);
     await page.getByRole('button', { name: 'Lưu nháp' }).click();
     await expect(page.getByRole('link', { name: 'Xem trước', exact: true })).toBeVisible();
     await expect(main.getByRole('link', { name: 'Xem trên website', exact: true })).toHaveCount(0);
@@ -78,7 +79,7 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
         await adminNav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
         await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
         await expect(body).toHaveText(aboutDraft);
-        await body.fill(aboutPublished);
+        await typeArticle(page, aboutPublished);
         await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
         await publicPage.goto('/gioi-thieu');
         await expect(publicPage.getByText(aboutPublished, { exact: true })).toBeVisible();

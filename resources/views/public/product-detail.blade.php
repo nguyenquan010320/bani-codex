@@ -51,7 +51,7 @@
             @if($product['bodyHtml'])
                 <section class="product-detail__description" aria-labelledby="product-description-title">
                     <h2 id="product-description-title">Thông tin sản phẩm</h2>
-                    <div class="prose">{!! $product['bodyHtml'] !!}</div>
+                    <div class="prose article-prose">{!! $product['bodyHtml'] !!}</div>
                 </section>
             @endif
 

@@ -7,10 +7,15 @@
     <textarea class="form-textarea" id="project-body" name="body" rows="8">{{ $editorBody }}</textarea>
     <template data-project-editor-body>{!! $editorBody !!}</template>
     <div data-project-editor-controls hidden>
+        @if($withCaptions)
+            @include('admin.content.text-toolbar')
+        @endif
         <div class="project-editor__toolbar" role="group" aria-label="Định dạng nội dung">
-            <button class="btn btn--outline btn--sm" type="button" data-edit-command="bold">Đậm</button>
-            <button class="btn btn--outline btn--sm" type="button" data-edit-command="italic">Nghiêng</button>
-            <button class="btn btn--outline btn--sm" type="button" data-edit-command="underline">Gạch chân</button>
+            @unless($withCaptions)
+                <button class="btn btn--outline btn--sm" type="button" data-edit-command="bold">Đậm</button>
+                <button class="btn btn--outline btn--sm" type="button" data-edit-command="italic">Nghiêng</button>
+                <button class="btn btn--outline btn--sm" type="button" data-edit-command="underline">Gạch chân</button>
+            @endunless
             <button class="btn btn--outline btn--sm" type="button" data-edit-command="formatBlock" data-edit-value="p">Đoạn văn</button>
             <button class="btn btn--outline btn--sm" type="button" data-edit-command="formatBlock" data-edit-value="h2">Tiêu đề phụ</button>
             <button class="btn btn--outline btn--sm" type="button" data-edit-command="insertUnorderedList">Danh sách gạch đầu dòng</button>
@@ -30,10 +35,23 @@
                 <button class="btn btn--outline btn--sm" type="button" data-editor-insert>Chèn ảnh đã tải</button>
             @endif
         </div>
-        <div class="project-editor__surface prose" contenteditable="true" role="textbox" aria-multiline="true"
-            aria-labelledby="project-body-label" aria-describedby="project-body-hint{{ $errors->has('body') ? ' project-body-error' : '' }}"
-            @if($errors->has('body')) aria-invalid="true" @endif data-project-editor-surface></div>
-        <p class="form-hint" id="project-body-hint">Enter tạo đoạn mới. Shift+Enter xuống dòng trong cùng đoạn. Đặt con trỏ tại vị trí chèn ảnh. JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.</p>
+        @if($withCaptions)
+            <p data-image-error role="alert" class="form-error" hidden></p>
+            <div data-article-mount @if($errors->has('body')) data-invalid @endif></div>
+        @else
+            <div class="project-editor__surface prose" contenteditable="true" role="textbox" aria-multiline="true"
+                aria-labelledby="project-body-label" aria-describedby="project-body-hint{{ $errors->has('body') ? ' project-body-error' : '' }}"
+                @if($errors->has('body')) aria-invalid="true" @endif data-project-editor-surface></div>
+        @endif
+        <p class="form-hint" id="project-body-hint">
+            Enter tạo đoạn mới. Shift+Enter xuống dòng trong cùng đoạn.
+            @if($withCaptions)
+                Dán bài kèm ảnh hoặc chọn Chèn ảnh mới. Tối đa 8 ảnh mới mỗi lần lưu.
+            @else
+                Đặt con trỏ tại vị trí chèn ảnh.
+            @endif
+            JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.
+        </p>
     </div>
     @error('body')<p class="form-error" id="project-body-error">{{ $message }}</p>@enderror
 </div>
