@@ -31,7 +31,7 @@ test('Editor viết bài dự án, chèn ảnh, xem trước, công bố và ẩ
         await picker.setFiles('public/illustrations/stitch-aac-installation.jpg');
         await expect(content.locator('figure img')).toBeVisible();
         await content.press('Control+End');
-        await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+        await page.getByRole('button', { name: 'Danh sách gạch đầu dòng', exact: true }).click();
         await page.keyboard.insertText('Xác định vị trí vách ngăn');
         await content.press('Enter');
         await page.keyboard.insertText('Ghi nhận các điểm tiếp giáp');

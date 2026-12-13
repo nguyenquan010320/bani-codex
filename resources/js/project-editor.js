@@ -5,6 +5,7 @@ export function initProjectEditor() {
     const source = editor.querySelector('textarea');
     const form = source.form;
     const surface = editor.querySelector('[data-project-editor-surface]');
+    const withCaptions = editor.hasAttribute('data-editor-captions');
     const existing = editor.querySelector('[data-editor-existing]');
     const gallery = new Map(Array.from(existing?.options ?? [], option => [option.value, option]));
     const uploads = new Map();
@@ -17,6 +18,9 @@ export function initProjectEditor() {
         const usedKeys = new Set();
         for (const figure of markers(copy)) {
             usedKeys.add(figure.dataset.projectImage);
+            const caption = figure.querySelector('[data-editor-caption]')?.value.trim();
+            if (caption) figure.dataset.articleCaption = caption;
+            else if (withCaptions && figure.querySelector('[data-editor-caption]')) delete figure.dataset.articleCaption;
             figure.removeAttribute('contenteditable');
             figure.replaceChildren();
         }
@@ -49,7 +53,21 @@ export function initProjectEditor() {
             image.src = src;
             image.alt = saved?.textContent.trim() ?? currentUpload.input.files[0].name;
             const caption = document.createElement('figcaption');
-            caption.textContent = saved?.dataset.caption || image.alt;
+            if (withCaptions) {
+                const label = document.createElement('label');
+                label.textContent = 'Chú thích ảnh';
+                const field = document.createElement('input');
+                field.className = 'form-input';
+                field.type = 'text';
+                field.maxLength = 255;
+                field.value = figure.dataset.articleCaption || '';
+                field.setAttribute('data-editor-caption', '');
+                field.addEventListener('input', () => { figure.dataset.articleCaption = field.value; });
+                label.append(field);
+                caption.append(label);
+            } else {
+                caption.textContent = saved?.dataset.caption || image.alt;
+            }
             figure.replaceChildren(image, caption);
         } else {
             const note = document.createElement('figcaption');
@@ -122,6 +140,11 @@ export function initProjectEditor() {
 
     const initial = editor.querySelector('[data-project-editor-body]');
     surface.replaceChildren(initial.content.cloneNode(true));
+    if (!surface.hasChildNodes()) {
+        const paragraph = document.createElement('p');
+        paragraph.append(document.createElement('br'));
+        surface.append(paragraph);
+    }
     markers().forEach(paintFigure);
     source.hidden = true;
     editor.querySelector('[data-project-editor-controls]').hidden = false;
@@ -131,7 +154,10 @@ export function initProjectEditor() {
             insertionPoint = selection.getRangeAt(0).cloneRange();
         }
     });
-    surface.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
+    surface.addEventListener('focus', () => {
+        document.execCommand('defaultParagraphSeparator', false, 'p');
+        document.execCommand('styleWithCSS', false, false);
+    });
     surface.addEventListener('paste', event => {
         event.preventDefault();
         document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
@@ -141,6 +167,7 @@ export function initProjectEditor() {
     form.addEventListener('submit', sync);
 
     for (const button of editor.querySelectorAll('[data-edit-command]')) {
+        button.addEventListener('mousedown', event => event.preventDefault());
         button.addEventListener('click', () => {
             placeCursor();
             document.execCommand(button.dataset.editCommand, false, button.dataset.editValue ?? null);

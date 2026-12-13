@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasArticleImages;
 use App\Models\Concerns\PublishesContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class BusinessArea extends Model
 {
+    use HasArticleImages;
     use PublishesContent;
 
     protected $fillable = ['name', 'slug', 'summary', 'body', 'sort_order', 'status', 'published_at'];

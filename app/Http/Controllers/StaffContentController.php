@@ -7,6 +7,7 @@ use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\Project;
+use App\Support\ArticleMedia;
 use App\Support\CataloguePresenter;
 use App\Support\ContentSection;
 use App\Support\ProjectArticle;
@@ -93,7 +94,8 @@ class StaffContentController extends Controller
             default => null,
         };
 
-        return SiteMedia::image($media);
+        return SiteMedia::image($media ?? ($section->hasArticleImages()
+            ? $record->articleImages()->whereKey($file)->first() : null));
     }
 
     public function publish(int $id, string $contentKey): RedirectResponse
@@ -133,8 +135,8 @@ class StaffContentController extends Controller
             } : null,
             'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
             'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
-            'projectBody' => $section === ContentSection::Projects
-                ? $this->catalogue->cleanBody(is_string($body) ? $body : '', projectImages: true) : null,
+            'editorBody' => $section === ContentSection::Projects || $section->hasArticleImages()
+                ? $this->catalogue->editorBody(is_string($body) ? $body : '') : null,
             'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],
             'products' => $section === ContentSection::Projects ? Product::orderBy('name')->get(['id', 'name']) : [],
         ]);
@@ -186,6 +188,11 @@ class StaffContentController extends Controller
             ],
             default => [],
         };
+        if ($section->hasArticleImages()) {
+            $rules['body'][] = 'required_with:article_images';
+            $rules += ArticleMedia::rules();
+        }
+
         $data = $request->validate($rules, [
             'cover.prohibited' => 'Chọn gỡ ảnh đại diện hoặc tải ảnh thay thế cho lần lưu này.',
             'gallery.*.sort_order.*' => 'Thứ tự ảnh phải là số nguyên không âm.',
@@ -210,6 +217,12 @@ class StaffContentController extends Controller
                 }
                 foreach (array_filter($projectFiles + $articleFiles) as $key => $image) {
                     $uploads[$key] = SiteMedia::store($image);
+                }
+            }
+            if ($section->hasArticleImages()) {
+                ArticleMedia::store($request->file('article_images', []), $uploads);
+                if (isset($data['body'])) {
+                    $data['body'] = $this->catalogue->editorBody($data['body']);
                 }
             }
             $cover = $section->hasCoverUpload() ? $request->file('cover') : null;
@@ -240,6 +253,8 @@ class StaffContentController extends Controller
                     $current->areas()->sync($data['area_ids'] ?? []);
                     $current->products()->sync($data['product_ids'] ?? []);
                     $detached = $this->saveProjectImages($current, $data, $uploads);
+                } elseif ($section->hasArticleImages() && array_key_exists('body', $data)) {
+                    $detached = [...$detached, ...ArticleMedia::sync($current, $uploads)];
                 }
 
                 return [$current, $detached];
@@ -298,8 +313,7 @@ class StaffContentController extends Controller
         }
 
         if ($pending !== []) {
-            $project->body = ProjectArticle::replaceImages($body, fn (string $id) =>
-                ProjectArticle::imageMarker(ProjectArticle::isPendingImage($id) ? $uploadedIds[$id] : $id));
+            $project->body = ProjectArticle::replaceImages($body, fn (string $id) => ProjectArticle::imageMarker(ProjectArticle::isPendingImage($id) ? $uploadedIds[$id] : $id));
         }
         $project->cover_file_id = $uploadedIds['project_cover']
             ?? ($coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null);

@@ -85,8 +85,8 @@
                     <p class="form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Thay hoặc gỡ ảnh có hiệu lực khi lưu.</p>
                 </fieldset>
             @endif
-            @if($section->value === 'projects')
-                @include('admin.content.project-editor')
+            @if($editorBody !== null)
+                @include('admin.content.article-editor', ['editorRecord' => $record, 'withCaptions' => $section->hasArticleImages()])
             @else
                 <label class="form-label">Nội dung
                     <textarea class="form-textarea" name="body" rows="8">{{ old('body', $record?->body) }}</textarea>

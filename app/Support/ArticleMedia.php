@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\BusinessArea;
+use App\Models\MediaFile;
+use App\Models\Page;
+use App\Models\Product;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+class ArticleMedia
+{
+    public static function rules(): array
+    {
+        return [
+            'article_images' => ['sometimes', 'array', 'max:8'],
+            'article_images.*' => SiteMedia::imageRules(),
+        ];
+    }
+
+    public static function store(array $files, array &$uploads): void
+    {
+        foreach (array_filter($files) as $key => $image) {
+            if (! ProjectArticle::isPendingImage($key)) {
+                throw ValidationException::withMessages(['body' => 'Chọn lại ảnh chèn trong bài.']);
+            }
+
+            $uploads[$key] = SiteMedia::store($image);
+        }
+    }
+
+    public static function sync(Page|BusinessArea|Product $record, array $uploads): array
+    {
+        $body = $record->body ?? '';
+        $references = ProjectArticle::imageReferences($body);
+        $pending = array_filter($references, ProjectArticle::isPendingImage(...));
+        $files = Arr::where($uploads, fn (array $image, string $key) => ProjectArticle::isPendingImage($key));
+        $images = $record->articleImages();
+        $existing = $images->pluck('media_files.id')->all();
+
+        if (array_diff($pending, array_keys($files)) || array_diff(array_keys($files), $pending)) {
+            throw ValidationException::withMessages(['body' => 'Chọn lại tệp cho các vị trí ảnh chèn chưa được tải.']);
+        }
+        if (array_diff($references, $pending, $existing)) {
+            throw ValidationException::withMessages(['body' => 'Ảnh chèn phải thuộc nội dung này. Hãy tải lại trang rồi thử lại.']);
+        }
+
+        $detached = array_diff($existing, $references);
+        $images->detach($detached);
+        $uploaded = [];
+        foreach ($files as $key => $metadata) {
+            $file = MediaFile::create($metadata);
+            $images->attach($file->id);
+            $uploaded[$key] = $file->id;
+        }
+        if ($uploaded !== []) {
+            $record->update(['body' => ProjectArticle::replaceImages($body, fn (string $id, string $caption) => ProjectArticle::imageMarker($uploaded[$id] ?? $id, $caption))]);
+        }
+
+        return $detached;
+    }
+
+    public static function render(Page|BusinessArea|Product $record, string $body, bool $preview = false): string
+    {
+        $references = array_filter(ProjectArticle::imageReferences($body), fn (string $id) => ! ProjectArticle::isPendingImage($id));
+        if ($references === []) {
+            return ProjectArticle::replaceImages($body, fn () => '');
+        }
+
+        $images = $record->articleImages()->whereKey($references)->get()->keyBy('id');
+        $disk = Storage::disk('local');
+
+        return ProjectArticle::replaceImages($body, function (string $id, string $caption) use ($record, $preview, $images, $disk): string {
+            $file = $images->get($id);
+            if (! $file || ! $disk->exists($file->storage_path)) {
+                return '';
+            }
+
+            return view('public.content.project-figure', ['image' => [
+                'url' => self::url($record, $file->id, $preview),
+                'alt' => $file->alt_text ?: ($caption !== '' ? $caption : ($record->title ?? $record->name)),
+                'caption' => $caption,
+            ]])->render();
+        });
+    }
+
+    public static function url(Page|BusinessArea|Product $record, int $file, bool $preview): string
+    {
+        return match (true) {
+            $record instanceof Product => $preview
+                ? route('staff.products.article-media', ['product' => $record->id, 'file' => $file])
+                : route('catalogue.article-media', ['slug' => $record->slug, 'file' => $file]),
+            $record instanceof Page => $preview
+                ? ContentSection::Pages->route('media', ['id' => $record->id, 'file' => $file])
+                : route('website.about.article-media', $file),
+            default => $preview
+                ? ContentSection::Areas->route('media', ['id' => $record->id, 'file' => $file])
+                : route('website.areas.article-media', ['slug' => $record->slug, 'file' => $file]),
+        };
+    }
+}

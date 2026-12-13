@@ -122,6 +122,20 @@ class WebsiteController extends Controller
         ]);
     }
 
+    public function aboutArticleImage(int $file): StreamedResponse
+    {
+        $page = Page::published()->where('slug', Page::ABOUT_SLUG)->firstOrFail();
+
+        return SiteMedia::image($page->articleImages()->whereKey($file)->first());
+    }
+
+    public function areaArticleImage(string $slug, int $file): StreamedResponse
+    {
+        $area = BusinessArea::published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($area->articleImages()->whereKey($file)->first());
+    }
+
     public function areaImage(string $slug): StreamedResponse
     {
         return SiteMedia::image(BusinessArea::published()->where('slug', $slug)->firstOrFail()->coverFile);

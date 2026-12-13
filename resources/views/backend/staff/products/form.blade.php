@@ -25,7 +25,7 @@
             </label>
         </p>
         <p><label>Mô tả ngắn <textarea name="summary">{{ old('summary', $product?->summary) }}</textarea></label></p>
-        <p><label>Giới thiệu <textarea name="body">{{ old('body', $product?->body) }}</textarea></label></p>
+        @include('admin.content.article-editor', ['editorRecord' => $product, 'withCaptions' => true])
         <p><label>Đơn vị <input name="unit" maxlength="40" value="{{ old('unit', $product?->unit) }}"></label></p>
         <div class="product-edit-files">
             <fieldset class="form-fieldset product-edit-file">

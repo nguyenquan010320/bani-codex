@@ -44,7 +44,7 @@ class CataloguePresenter
             'id' => $product->id,
             'slug' => $product->slug,
             'category' => $this->category($product->category),
-            'bodyHtml' => $product->body === null ? null : $this->cleanBody($product->body),
+            'bodyHtml' => $product->body === null ? null : ArticleMedia::render($product, $this->editorBody($product->body), $preview),
             'unit' => $product->unit,
             'catalogueUrl' => $product->catalogueFile && Storage::disk('local')->exists($product->catalogueFile->storage_path)
                 ? $this->mediaUrl($product, 'catalogue', $preview) : null,
@@ -61,6 +61,16 @@ class CataloguePresenter
         ])->all();
     }
 
+    public function editorBody(string $body): string
+    {
+        if (filled($body) && ! preg_match('/<\/?[a-z][^>]*>/i', $body)) {
+            $paragraphs = preg_split('/\R(?:[\t ]*\R)+/u', $body) ?: [$body];
+            $body = implode('', array_map(fn (string $paragraph) => '<p>'.nl2br(e($paragraph), false).'</p>', $paragraphs));
+        }
+
+        return $this->cleanBody($body, projectImages: true);
+    }
+
     public function cleanBody(string $body, bool $projectImages = false): string
     {
         $config = (new HtmlSanitizerConfig)
@@ -71,12 +81,12 @@ class CataloguePresenter
             ->dropElement('script')
             ->dropElement('style');
 
-        foreach (['p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $element) {
+        foreach (['p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'blockquote', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $element) {
             $config = $config->allowElement($element);
         }
 
         if ($projectImages) {
-            $config = $config->allowElement('figure', ['data-project-image']);
+            $config = $config->allowElement('figure', ['data-project-image', 'data-article-caption']);
         }
 
         return (new HtmlSanitizer($config))->sanitize($body);

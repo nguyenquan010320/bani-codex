@@ -1,0 +1,39 @@
+@php
+    $withCaptions = $withCaptions ?? false;
+    $editorImages = $withCaptions ? $editorRecord?->articleImages : $editorRecord?->images;
+@endphp
+<div class="project-editor" data-project-editor @if($withCaptions) data-editor-captions @endif>
+    <label class="form-label" id="project-body-label" for="project-body">Nội dung chi tiết</label>
+    <textarea class="form-textarea" id="project-body" name="body" rows="8">{{ $editorBody }}</textarea>
+    <template data-project-editor-body>{!! $editorBody !!}</template>
+    <div data-project-editor-controls hidden>
+        <div class="project-editor__toolbar" role="group" aria-label="Định dạng nội dung">
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="bold">Đậm</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="italic">Nghiêng</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="underline">Gạch chân</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="formatBlock" data-edit-value="p">Đoạn văn</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="formatBlock" data-edit-value="h2">Tiêu đề phụ</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="insertUnorderedList">Danh sách gạch đầu dòng</button>
+            <button class="btn btn--outline btn--sm" type="button" data-edit-command="insertOrderedList">Danh sách đánh số</button>
+        </div>
+        <div class="project-editor__toolbar">
+            <button class="btn btn--outline btn--sm" type="button" data-editor-upload>Chèn ảnh mới</button>
+            @if($editorImages?->isNotEmpty())
+                <label class="form-label" for="project-editor-existing">Ảnh đã tải</label>
+                <select class="form-select" id="project-editor-existing" data-editor-existing>
+                    @foreach($editorImages as $image)
+                        <option value="{{ $image->id }}"
+                            data-src="{{ $withCaptions ? \App\Support\ArticleMedia::url($editorRecord, $image->id, true) : $section->route('media', ['id' => $editorRecord->id, 'file' => $image->id]) }}"
+                            data-caption="{{ $image->pivot->caption ?? '' }}">{{ $image->original_name }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn--outline btn--sm" type="button" data-editor-insert>Chèn ảnh đã tải</button>
+            @endif
+        </div>
+        <div class="project-editor__surface prose" contenteditable="true" role="textbox" aria-multiline="true"
+            aria-labelledby="project-body-label" aria-describedby="project-body-hint{{ $errors->has('body') ? ' project-body-error' : '' }}"
+            @if($errors->has('body')) aria-invalid="true" @endif data-project-editor-surface></div>
+        <p class="form-hint" id="project-body-hint">Enter tạo đoạn mới. Shift+Enter xuống dòng trong cùng đoạn. Đặt con trỏ tại vị trí chèn ảnh. JPG, PNG hoặc WebP, tối đa 5 MB mỗi ảnh.</p>
+    </div>
+    @error('body')<p class="form-error" id="project-body-error">{{ $message }}</p>@enderror
+</div>

@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BusinessArea;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ArticleMediaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_article_image_ownership_and_failed_edits_preserve_files(): void
+    {
+        $disk = Storage::fake('local');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $sales = User::factory()->create(['role' => 'sales']);
+        $fields = [
+            'name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'sort_order' => 0,
+            'summary' => 'Mô tả', 'body' => '<p>Nội dung có <u>gạch chân</u>.</p>'
+                .'<figure data-project-image="new-1" data-article-caption="Ảnh &lt;b&gt;minh họa&lt;/b&gt;"></figure>',
+        ];
+
+        $this->actingAs($editor)->post('/quan-tri/linh-vuc', $fields + [
+            'article_images' => ['new-1' => new UploadedFile(
+                public_path('illustrations/stitch-aac-closeup.jpg'), 'anh.jpg', 'image/jpeg', null, true,
+            )],
+        ])->assertStatus(303);
+        $area = BusinessArea::sole();
+        $file = $area->articleImages()->sole();
+        $edit = "/quan-tri/linh-vuc/{$area->id}";
+        $public = "/linh-vuc/linh-vuc-thu/anh-noi-dung/{$file->id}";
+
+        $this->get($edit.'/anh/'.$file->id)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get($edit.'/xem-truoc')->assertOk()->assertSee('Ảnh &lt;b&gt;minh họa&lt;/b&gt;', false);
+        $this->get($public)->assertNotFound();
+        $this->actingAs($sales)->get($edit.'/anh/'.$file->id)->assertForbidden();
+        $this->actingAs($editor)->post($edit.'/xuat-ban')->assertStatus(303);
+        $this->get($public)->assertOk();
+        $this->get('/linh-vuc/linh-vuc-thu')->assertSee('<u>gạch chân</u>', false);
+
+        $this->post('/quan-tri/linh-vuc', array_replace($fields, [
+            'slug' => 'linh-vuc-khac', 'body' => $area->body,
+        ]))->assertSessionHasErrors('body');
+        $this->assertDatabaseCount('article_images', 1);
+
+        $this->post($edit, array_replace($fields, [
+            'body' => '<p>Thay đổi chưa lưu.</p><figure data-project-image="new-2"></figure>',
+        ]))->assertSessionHasErrors('body');
+        $this->get($public)->assertOk();
+        $disk->assertExists($file->storage_path);
+
+        $this->post($edit.'/an')->assertStatus(303);
+        $this->get($public)->assertNotFound();
+        $this->post($edit, array_replace($fields, ['body' => '<p>Đã gỡ ảnh trong bài.</p>']))->assertStatus(303);
+        $this->assertDatabaseCount('article_images', 0);
+        $disk->assertMissing($file->storage_path);
+    }
+}

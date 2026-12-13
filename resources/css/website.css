@@ -68,6 +68,10 @@
 .editor-form .editor-gallery__image { display: grid; align-content: start; gap: .5rem; margin: 0; padding: .75rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 .editor-form .editor-gallery__image > label { margin: 0; }
 
+.project-editor {
+    min-width: 0;
+}
+
 .project-editor [hidden] {
     display: none;
 }
@@ -102,6 +106,15 @@
     padding: 12px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
+}
+
+.project-editor__surface:focus-visible {
+    outline: 2px solid var(--color-focus, #086348);
+    outline-offset: 2px;
+}
+
+.project-editor__surface figure figcaption:has([data-editor-caption]) {
+    width: min(100%, 360px);
 }
 
 .project-editor__surface figure img {

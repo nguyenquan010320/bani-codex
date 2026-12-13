@@ -54,7 +54,7 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
     await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
     const aboutDraft = 'Bani Group giới thiệu nội dung kiểm thử trước khi xuất bản.';
     const aboutPublished = 'Bani Group kiểm thử cập nhật nội dung từ mục Trang chủ.';
-    const body = page.locator('textarea[name="body"]');
+    const body = page.getByRole('textbox', { name: 'Nội dung chi tiết' });
     await page.getByLabel('Tiêu đề').fill('Giới thiệu Bani Group kiểm thử');
     await body.fill(aboutDraft);
     await page.getByRole('button', { name: 'Lưu nháp' }).click();
@@ -77,7 +77,7 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
         await adminNav.getByText('Nội dung website', { exact: true }).click();
         await adminNav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
         await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
-        await expect(body).toHaveValue(aboutDraft);
+        await expect(body).toHaveText(aboutDraft);
         await body.fill(aboutPublished);
         await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
         await publicPage.goto('/gioi-thieu');

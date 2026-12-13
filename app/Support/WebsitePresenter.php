@@ -123,7 +123,9 @@ class WebsitePresenter
 
     public function article(BusinessArea|Project|Post|Page $record, bool $preview = false): array
     {
-        $body = $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
+        $body = $record instanceof Page || $record instanceof BusinessArea
+            ? ArticleMedia::render($record, $this->catalogue->editorBody($record->body ?? ''), $preview)
+            : $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
         $data = match (true) {
             $record instanceof BusinessArea => $this->area($record) + array_filter(['cover' => $this->areaCover($record, $preview)]),
             $record instanceof Project => $this->project($record, $preview),

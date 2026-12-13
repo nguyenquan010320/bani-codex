@@ -27,9 +27,11 @@ Route::get('/trang-chu/anh/{block}/{file}', [HomeController::class, 'image'])
 
 Route::controller(WebsiteController::class)->name('website.')->group(function (): void {
     Route::get('/gioi-thieu', 'about')->name('about');
+    Route::get('/gioi-thieu/anh-noi-dung/{file}', 'aboutArticleImage')->whereNumber('file')->name('about.article-media');
     Route::get('/linh-vuc', 'areas')->name('areas');
     Route::get('/linh-vuc/{slug}', 'area')->name('areas.show');
     Route::get('/linh-vuc/{slug}/anh', 'areaImage')->name('areas.media');
+    Route::get('/linh-vuc/{slug}/anh-noi-dung/{file}', 'areaArticleImage')->whereNumber('file')->name('areas.article-media');
     Route::get('/du-an', 'projects')->name('projects');
     Route::get('/du-an/{slug}', 'project')->name('projects.show');
     Route::get('/du-an/{slug}/anh/{file}', 'projectImage')->whereNumber('file')->name('projects.media');
@@ -43,6 +45,7 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
 Route::get('/san-pham', [CatalogueController::class, 'index'])->name('catalogue.index');
 Route::get('/san-pham/nhom/{slug}', [CatalogueController::class, 'index'])->name('catalogue.category');
 Route::get('/san-pham/{slug}', [CatalogueController::class, 'show'])->name('catalogue.show');
+Route::get('/san-pham/{slug}/anh-noi-dung/{file}', [CatalogueController::class, 'articleImage'])->whereNumber('file')->name('catalogue.article-media');
 Route::get('/san-pham/{slug}/tep/{kind}', [CatalogueController::class, 'media'])
     ->whereIn('kind', ['cover', 'catalogue'])->name('catalogue.media');
 
@@ -107,6 +110,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/{product}/sua', 'edit')->whereNumber('product')->name('edit');
                 Route::post('/{product}', 'update')->whereNumber('product')->name('update');
                 Route::get('/{product}/xem-truoc', 'preview')->whereNumber('product')->name('preview');
+                Route::get('/{product}/anh-noi-dung/{file}', 'articleImage')->whereNumber(['product', 'file'])->name('article-media');
                 Route::get('/{product}/tep/{kind}', 'media')->whereNumber('product')->whereIn('kind', ['cover', 'catalogue'])->name('media');
                 Route::post('/{product}/xuat-ban', 'publish')->whereNumber('product')->name('publish');
                 Route::post('/{product}/an', 'hide')->whereNumber('product')->name('hide');
