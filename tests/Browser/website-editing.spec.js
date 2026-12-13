@@ -69,7 +69,7 @@ for (const { role, letter, width, category } of [
             const variant = 'Quy cách thử ' + letter;
             const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
             await page.locator('[name=name]').fill(name);
-            await page.locator('[name=body]').fill(body);
+            await page.getByRole('textbox', { name: 'Nội dung chi tiết' }).fill(body);
             await page.locator('[name=category_id]').selectOption({ label: category });
             await page.locator('[name=cover]').setInputFiles(cover);
             await page.locator('[name=catalogue]').setInputFiles({ name: 'catalogue-thu.pdf', mimeType: 'application/pdf', buffer: pdf });
@@ -79,7 +79,7 @@ for (const { role, letter, width, category } of [
             await save(page, 'Lưu nháp', 'Đã lưu sản phẩm.');
             await page.reload();
             await expect(page.locator('[name=name]')).toHaveValue(name);
-            await expect(page.locator('[name=body]')).toHaveValue(body);
+            await expect(page.getByRole('textbox', { name: 'Nội dung chi tiết' })).toHaveText(body);
             await expect(page.locator('[name=category_id] option:checked')).toHaveText(category);
             await expect(page.locator('#variants input[name$="[label]"]')).toHaveValue(variant);
             await expect(page.getByText('catalogue-thu.pdf', { exact: true })).toBeVisible();
@@ -180,7 +180,7 @@ test('Trang chủ hiển thị công trình thật theo ngày công bố và tra
                 await page.locator('[name=name]').fill(name);
                 await page.locator('[name=slug]').fill(slug);
                 await page.locator('[name=summary]').fill('Lĩnh vực thử để kiểm tra nội dung Trang chủ.');
-                await page.locator('[name=body]').fill('Nội dung dùng riêng cho kiểm thử.');
+                await page.getByRole('textbox', { name: 'Nội dung chi tiết' }).fill('Nội dung dùng riêng cho kiểm thử.');
                 await save(page, 'Lưu nháp', 'Đã lưu nội dung.');
                 await save(page, 'Xuất bản', 'Đã xuất bản.');
             }
