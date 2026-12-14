@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BusinessArea;
 use App\Models\MediaFile;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Product;
 use App\Models\Project;
 use App\Support\ArticleMedia;
@@ -38,7 +39,7 @@ class StaffContentController extends Controller
         $section = ContentSection::from($contentKey);
         $status = $request->query('status');
         abort_unless($status === null || in_array($status, Product::STATUSES, true), 404);
-        $records = $section->model()::query()->when($status, fn ($query) => $query->where('status', $status))
+        $records = $section->query()->when($status, fn ($query) => $query->where('status', $status))
             ->latest('id')->paginate(20)->withQueryString();
 
         return Screen::render('staff.content.index', compact('section', 'status', 'records') + [
@@ -58,7 +59,7 @@ class StaffContentController extends Controller
     {
         $section = ContentSection::from($contentKey);
 
-        return $this->form($section, $section->model()::findOrFail($id));
+        return $this->form($section, $section->query()->findOrFail($id));
     }
 
     public function store(Request $request, string $contentKey): RedirectResponse|JsonResponse
@@ -70,7 +71,7 @@ class StaffContentController extends Controller
     {
         $section = ContentSection::from($contentKey);
 
-        return $this->save($request, $section, $section->model()::findOrFail($id));
+        return $this->save($request, $section, $section->query()->findOrFail($id));
     }
 
     public function preview(int $id, string $contentKey): View
@@ -78,7 +79,7 @@ class StaffContentController extends Controller
         $section = ContentSection::from($contentKey);
         $record = $section === ContentSection::Areas
             ? BusinessArea::withCoverProject()->findOrFail($id)
-            : $section->model()::findOrFail($id);
+            : $section->query()->findOrFail($id);
 
         return Screen::render($record instanceof Page ? 'website.about' : 'website.article', [
             'section' => $section->label(),
@@ -90,7 +91,7 @@ class StaffContentController extends Controller
     public function media(int $id, int $file, string $contentKey): StreamedResponse
     {
         $section = ContentSection::from($contentKey);
-        $record = $section->model()::findOrFail($id);
+        $record = $section->query()->findOrFail($id);
         $media = match (true) {
             $record instanceof Project => $record->images()->whereKey($file)->first(),
             $section->hasCoverUpload() && (int) $record->cover_file_id === $file => $record->coverFile,
@@ -105,7 +106,7 @@ class StaffContentController extends Controller
     {
         $section = ContentSection::from($contentKey);
         DB::transaction(function () use ($section, $id): void {
-            $record = $section->model()::lockForUpdate()->findOrFail($id);
+            $record = $section->query()->lockForUpdate()->findOrFail($id);
             $areaIds = $record instanceof Project ? $record->areas()->pluck('business_areas.id')->all() : [];
             $this->checkPublishable($record, $areaIds);
             $record->update(['status' => 'published', 'published_at' => $record->published_at ?? now()]);
@@ -117,7 +118,7 @@ class StaffContentController extends Controller
     public function hide(int $id, string $contentKey): RedirectResponse
     {
         $section = ContentSection::from($contentKey);
-        $section->model()::whereKey($id)->where('status', 'published')->update(['status' => 'hidden']);
+        $section->query()->whereKey($id)->where('status', 'published')->update(['status' => 'hidden']);
 
         return redirect($section->route('edit', $id), 303)->with('status', 'Đã ẩn nội dung.');
     }
@@ -240,8 +241,12 @@ class StaffContentController extends Controller
                 $uploads['cover'] = SiteMedia::store($cover);
             }
 
-            [$saved, $detached] = DB::transaction(function () use ($section, $model, $record, $data, $uploads): array {
-                $current = $record ? $model::lockForUpdate()->findOrFail($record->id) : new $model;
+            [$saved, $detached] = DB::transaction(function () use ($section, $record, $data, $uploads): array {
+                $query = $section->query();
+                $current = $record ? $query->lockForUpdate()->findOrFail($record->id) : $query->make();
+                if (! $record && $section === ContentSection::Recruitment) {
+                    $current->kind = Post::RECRUITMENT;
+                }
                 if ($current->published_at && $current->slug !== $data['slug']) {
                     throw ValidationException::withMessages(['slug' => 'Giữ nguyên đường dẫn đã xuất bản.']);
                 }

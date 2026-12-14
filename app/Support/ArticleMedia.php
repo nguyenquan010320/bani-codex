@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\BusinessArea;
 use App\Models\MediaFile;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,7 +45,7 @@ class ArticleMedia
         }
     }
 
-    public static function sync(Page|BusinessArea|Product $record, array $uploads): array
+    public static function sync(Page|BusinessArea|Product|Post $record, array $uploads): array
     {
         $body = $record->body ?? '';
         $references = ProjectArticle::imageReferences($body);
@@ -106,7 +107,7 @@ class ArticleMedia
         }
     }
 
-    public static function render(Page|BusinessArea|Product $record, string $body, bool $preview = false): string
+    public static function render(Page|BusinessArea|Product|Post $record, string $body, bool $preview = false): string
     {
         $body = str_replace(['<table>', '</table>'], ['<div class="article-table-wrap"><table>', '</table></div>'], $body);
         $references = array_filter(ProjectArticle::imageReferences($body), fn (string $id) => ! ProjectArticle::isPendingImage($id));
@@ -131,7 +132,7 @@ class ArticleMedia
         });
     }
 
-    public static function url(Page|BusinessArea|Product $record, int $file, bool $preview): string
+    public static function url(Page|BusinessArea|Product|Post $record, int $file, bool $preview): string
     {
         return match (true) {
             $record instanceof Product => $preview
@@ -140,6 +141,9 @@ class ArticleMedia
             $record instanceof Page => $preview
                 ? ContentSection::Pages->route('media', ['id' => $record->id, 'file' => $file])
                 : route('website.about.article-media', $file),
+            $record instanceof Post => $preview
+                ? ContentSection::Recruitment->route('media', ['id' => $record->id, 'file' => $file])
+                : route('website.recruitment.article-media', ['slug' => $record->slug, 'file' => $file]),
             default => $preview
                 ? ContentSection::Areas->route('media', ['id' => $record->id, 'file' => $file])
                 : route('website.areas.article-media', ['slug' => $record->slug, 'file' => $file]),

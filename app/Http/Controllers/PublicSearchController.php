@@ -48,6 +48,7 @@ class PublicSearchController extends Controller
         foreach (self::CONTENT as $kind => $content) {
             $column = $content['column'];
             $sources[] = $content['model']::published()
+                ->when($kind === 'post', fn ($source) => $source->ofKind(Post::NEWS))
                 ->where(fn ($source) => $source
                     ->whereRaw("{$lower}({$column}) LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("{$lower}(summary) LIKE ? ESCAPE '!'", [$pattern]))

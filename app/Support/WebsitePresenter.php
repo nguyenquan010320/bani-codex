@@ -106,16 +106,18 @@ class WebsitePresenter
 
     public function post(Post $post, bool $preview = false): array
     {
+        $section = $post->kind === Post::RECRUITMENT ? ContentSection::Recruitment : ContentSection::Posts;
+
         return [
             'title' => $post->title,
             'summary' => $post->summary,
-            'url' => route('website.posts.show', $post->slug),
+            'url' => route('website.'.$section->value.'.show', $post->slug),
             'isIllustration' => PublicReview::isPublishedSample($post->slug, $post->title, $post->summary),
             'date' => $post->published_at?->copy()->tz(config('bani.display_timezone'))->format('d/m/Y'),
             'cover' => $post->coverFile && Storage::disk('local')->exists($post->coverFile->storage_path) ? [
                 'url' => $preview
-                    ? route('staff.content.posts.media', ['id' => $post->id, 'file' => $post->coverFile->id])
-                    : route('website.posts.media', $post->slug),
+                    ? $section->route('media', ['id' => $post->id, 'file' => $post->coverFile->id])
+                    : route('website.'.$section->value.'.media', $post->slug),
                 'alt' => $post->coverFile->alt_text ?: $post->title,
             ] : null,
         ];
@@ -123,7 +125,9 @@ class WebsitePresenter
 
     public function article(BusinessArea|Project|Post|Page $record, bool $preview = false): array
     {
-        $body = $record instanceof Page || $record instanceof BusinessArea
+        $usesArticleEditor = $record instanceof Page || $record instanceof BusinessArea
+            || ($record instanceof Post && $record->kind === Post::RECRUITMENT);
+        $body = $usesArticleEditor
             ? ArticleMedia::render($record, $this->catalogue->editorBody($record->body ?? ''), $preview)
             : $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
         $data = match (true) {
@@ -159,7 +163,7 @@ class WebsitePresenter
 
         return $data + [
             'bodyHtml' => $body,
-            'usesArticleEditor' => $record instanceof BusinessArea,
+            'usesArticleEditor' => $usesArticleEditor,
             'previewStatus' => $preview ? $record->status : null,
         ];
     }

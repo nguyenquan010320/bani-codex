@@ -23,7 +23,7 @@
         </div>
 
         @if($recruitment !== [])
-            <aside class="home-recruitment" aria-labelledby="home-recruitment-title">
+            <aside class="home-recruitment" id="tuyen-dung" aria-labelledby="home-recruitment-title">
                 <h2 class="home-section-ribbon" id="home-recruitment-title">Tuyển dụng</h2>
                 @if($recruitmentIsIllustrative)
                     <p class="home-recruitment__note">Nội dung minh họa</p>
@@ -35,9 +35,10 @@
                                 <a class="home-recruitment__link home-article-link home-linked-card" href="{{ $position['url'] }}">
                             @endif
                             <div class="home-recruitment__content">
-                                @if(!empty($position['image']))
+                                @php($image = $position['cover']['url'] ?? (isset($position['image']) ? asset($position['image']) : null))
+                                @if($image)
                                     <div class="home-media">
-                                        <img src="{{ asset($position['image']) }}" alt="" width="72" height="72" loading="lazy">
+                                        <img src="{{ $image }}" alt="" width="72" height="72" loading="lazy">
                                     </div>
                                 @endif
                                 <span class="home-recruitment__title" data-contact-dock-avoid>{{ $position['title'] }}</span>
@@ -48,6 +49,11 @@
                         </li>
                     @endforeach
                 </ul>
+                @if($hasRecruitmentPosts)
+                    <a class="home-arrow home-news__all" href="{{ route('website.recruitment') }}" data-contact-dock-avoid>
+                        <span>Xem tất cả vị trí tuyển dụng</span> <span aria-hidden="true">→</span>
+                    </a>
+                @endif
             </aside>
         @endif
     </div>

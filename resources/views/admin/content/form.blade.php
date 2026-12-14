@@ -9,6 +9,7 @@
             <h1 class="admin-page-head__title">{{ match ($section->value) {
                 'projects' => $record ? 'Sửa bài dự án' : 'Viết bài dự án',
                 'pages' => $record ? 'Sửa Giới thiệu' : 'Tạo Giới thiệu',
+                'recruitment' => $record ? 'Sửa bài tuyển dụng' : 'Viết bài tuyển dụng',
                 default => $record ? 'Sửa nội dung' : 'Tạo nội dung',
             } }}</h1>
             @if($record)

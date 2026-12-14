@@ -31,7 +31,7 @@ enum HomeFeaturedSection: string
 
     public function published(): Builder
     {
-        return $this->model()::published();
+        return $this === self::Posts ? ContentSection::Posts->query()->published() : $this->model()::published();
     }
 
     public function field(): string
@@ -59,7 +59,8 @@ enum HomeFeaturedSection: string
         $options = $this->published()->orderBy($label)->orderBy('id')->pluck($label, 'id')->all();
         $missing = array_diff($saved, array_keys($options));
         if ($missing !== []) {
-            $old = $this->model()::whereKey($missing)->pluck($label, 'id');
+            $query = $this === self::Posts ? ContentSection::Posts->query() : $this->model()::query();
+            $old = $query->whereKey($missing)->pluck($label, 'id');
             foreach ($missing as $id) {
                 $options[$id] = $old->has($id) ? $old[$id].' · Không còn công khai' : "Mục #$id · Đã bị xóa";
             }

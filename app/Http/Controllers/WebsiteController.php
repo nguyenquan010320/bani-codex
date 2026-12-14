@@ -104,7 +104,7 @@ class WebsiteController extends Controller
 
     public function posts(): View
     {
-        $items = Post::published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
+        $items = Post::ofKind(Post::NEWS)->published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
             ->through(fn (Post $post) => $this->presenter->post($post));
 
         return $this->listing('Tin tức & Tài liệu kỹ thuật', $items, 'Chưa có bài viết được công bố.', 'posts');
@@ -112,7 +112,7 @@ class WebsiteController extends Controller
 
     public function post(string $slug): View
     {
-        $post = Post::published()->with('coverFile')->where('slug', $slug)->first();
+        $post = Post::ofKind(Post::NEWS)->published()->with('coverFile')->where('slug', $slug)->first();
         $article = $post ? $this->presenter->article($post) : PublicReview::cards('posts')->firstWhere('slug', $slug);
         $position = $article ? null : PublicReview::cards('recruitment')->firstWhere('slug', $slug);
         abort_unless($article || $position, 404);
@@ -120,6 +120,33 @@ class WebsiteController extends Controller
         return $this->article($position ? 'Tuyển dụng' : 'Tin tức', $article ?? $position, [
             'activeNav' => 'posts', 'backUrl' => route('website.posts'),
         ]);
+    }
+
+    public function recruitment(): View
+    {
+        $items = Post::ofKind(Post::RECRUITMENT)->published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
+            ->through(fn (Post $post) => $this->presenter->post($post));
+
+        return $this->listing('Tuyển dụng', $items, 'Hiện chưa có vị trí tuyển dụng được công bố.', 'recruitment');
+    }
+
+    public function position(string $slug): View
+    {
+        $post = Post::ofKind(Post::RECRUITMENT)->published()->with('coverFile')->where('slug', $slug)->firstOrFail();
+
+        return $this->article('Tuyển dụng', $this->presenter->article($post), ['backUrl' => route('website.recruitment')]);
+    }
+
+    public function positionImage(string $slug): StreamedResponse
+    {
+        return SiteMedia::image(Post::ofKind(Post::RECRUITMENT)->published()->where('slug', $slug)->firstOrFail()->coverFile);
+    }
+
+    public function positionArticleImage(string $slug, int $file): StreamedResponse
+    {
+        $post = Post::ofKind(Post::RECRUITMENT)->published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($post->articleImages()->whereKey($file)->first());
     }
 
     public function aboutArticleImage(int $file): StreamedResponse
@@ -150,7 +177,7 @@ class WebsiteController extends Controller
 
     public function postImage(string $slug): StreamedResponse
     {
-        return SiteMedia::image(Post::published()->where('slug', $slug)->firstOrFail()->coverFile);
+        return SiteMedia::image(Post::ofKind(Post::NEWS)->published()->where('slug', $slug)->firstOrFail()->coverFile);
     }
 
     public function logo(int $file): StreamedResponse

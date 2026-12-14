@@ -72,7 +72,10 @@ class HomeController extends Controller
         $homeExamples = PublicReview::homeExamplesEnabled();
         $testimonials = HomeTestimonials::publicCards();
         $testimonialsAreIllustrative = $homeExamples && $testimonials === [];
-        $recruitment = config('bani.recruitment', []);
+        $positions = Post::ofKind(Post::RECRUITMENT)->published()->with('coverFile')
+            ->latest('published_at')->latest('id')->limit(3)->get()
+            ->map(fn (Post $post) => $website->post($post))->all();
+        $recruitment = $positions ?: config('bani.recruitment', []);
         $recruitmentIsIllustrative = $homeExamples && $recruitment === [];
 
         return Screen::render('home', [
@@ -97,6 +100,7 @@ class HomeController extends Controller
             'testimonialsAreIllustrative' => $testimonialsAreIllustrative,
             'recruitment' => $recruitmentIsIllustrative ? PublicReview::cards('recruitment')->all() : $recruitment,
             'recruitmentIsIllustrative' => $recruitmentIsIllustrative,
+            'hasRecruitmentPosts' => $positions !== [],
             'posts' => $posts->isNotEmpty() ? $posts : PublicReview::cards('posts'),
         ]);
     }

@@ -39,6 +39,10 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/tin-tuc', 'posts')->name('posts');
     Route::get('/tin-tuc/{slug}', 'post')->name('posts.show');
     Route::get('/tin-tuc/{slug}/anh', 'postImage')->name('posts.media');
+    Route::get('/tuyen-dung', 'recruitment')->name('recruitment');
+    Route::get('/tuyen-dung/{slug}', 'position')->name('recruitment.show');
+    Route::get('/tuyen-dung/{slug}/anh', 'positionImage')->name('recruitment.media');
+    Route::get('/tuyen-dung/{slug}/anh-noi-dung/{file}', 'positionArticleImage')->whereNumber('file')->name('recruitment.article-media');
     Route::get('/thuong-hieu/logo/{file}', 'logo')->whereNumber('file')->name('logo');
     Route::get('/cong-ty-thanh-vien/{member}/logo/{file}', 'memberLogo')->whereNumber(['member', 'file'])->name('members.logo');
 });
@@ -127,7 +131,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::delete('/{product}', 'destroy')->whereNumber('product')->name('destroy');
             });
 
-        foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'trang-noi-dung' => 'pages'] as $path => $section) {
+        foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'tuyen-dung' => 'recruitment', 'trang-noi-dung' => 'pages'] as $path => $section) {
             Route::controller(StaffContentController::class)->prefix($path)->name('content.'.$section.'.')
                 ->middleware(RequireStaffRole::class.':admin,editor')->group(function () use ($section): void {
                     Route::get('/', 'index')->defaults('contentKey', $section)->name('index');

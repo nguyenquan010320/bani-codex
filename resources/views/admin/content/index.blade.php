@@ -6,7 +6,13 @@
     <div class="container">
         <div class="admin-page-head">
             <h1 class="admin-page-head__title">{{ $section->label() }}</h1>
-            @if($canCreate)<a class="btn btn--gold" href="{{ $section->route('create') }}">{{ $section->value === 'projects' ? 'Viết bài dự án' : 'Tạo nội dung' }}</a>@endif
+            @if($canCreate)
+                <a class="btn btn--gold" href="{{ $section->route('create') }}">{{ match ($section->value) {
+                    'projects' => 'Viết bài dự án',
+                    'recruitment' => 'Viết bài tuyển dụng',
+                    default => 'Tạo nội dung',
+                } }}</a>
+            @endif
         </div>
         @include('partials.staff-feedback')
         <form method="GET" action="{{ $section->route('index') }}" class="filter-form">
