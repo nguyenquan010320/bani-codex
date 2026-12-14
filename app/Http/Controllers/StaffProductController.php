@@ -10,6 +10,7 @@ use App\Support\CataloguePresenter;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -51,12 +52,12 @@ class StaffProductController extends Controller
         return $this->form($product);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         return $this->save($request);
     }
 
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(Request $request, Product $product): RedirectResponse|JsonResponse
     {
         return $this->save($request, $product);
     }
@@ -141,7 +142,7 @@ class StaffProductController extends Controller
         ]);
     }
 
-    private function save(Request $request, ?Product $product = null): RedirectResponse
+    private function save(Request $request, ?Product $product = null): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'category_id' => ['required', 'integer', Rule::exists(ProductCategory::class, 'id')],
@@ -248,7 +249,9 @@ class StaffProductController extends Controller
             SiteMedia::deleteIfUnused($fileId);
         }
 
-        return redirect()->route('staff.products.edit', $saved, 303)->with('status', 'Đã lưu sản phẩm.');
+        $redirect = redirect()->route('staff.products.edit', $saved, 303)->with('status', 'Đã lưu sản phẩm.');
+
+        return ArticleMedia::saveResponse($request, $redirect);
     }
 
     private function uniqueSlug(string $name): string

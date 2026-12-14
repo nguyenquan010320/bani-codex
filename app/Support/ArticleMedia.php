@@ -6,6 +6,9 @@ use App\Models\BusinessArea;
 use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +16,13 @@ use Illuminate\Validation\ValidationException;
 class ArticleMedia
 {
     public const MAX_NEW_IMAGES = 20;
+
+    public static function saveResponse(Request $request, RedirectResponse $redirect): RedirectResponse|JsonResponse
+    {
+        return $request->expectsJson()
+            ? response()->json(['redirect' => $redirect->getTargetUrl()])
+            : $redirect;
+    }
 
     public static function rules(): array
     {
@@ -50,12 +60,18 @@ class ArticleMedia
             }
             throw ValidationException::withMessages(['body' => 'Chọn lại tệp cho các vị trí ảnh chèn chưa được tải.']);
         }
-        if (array_diff($references, $pending, $existing)) {
-            throw ValidationException::withMessages(['body' => 'Ảnh chèn phải thuộc nội dung này. Hãy tải lại trang rồi thử lại.']);
+        $added = array_values(array_diff($references, $pending, $existing));
+        if ($added !== []) {
+            $eligible = MediaFile::inArticleLibrary()->whereKey($added)->get(['id', 'storage_path']);
+            $disk = Storage::disk('local');
+            if ($eligible->count() !== count($added) || $eligible->contains(fn (MediaFile $file) => ! $disk->exists($file->storage_path))) {
+                throw ValidationException::withMessages(['body' => 'Ảnh chèn phải thuộc bài này hoặc có trong Thư viện ảnh. Hãy chọn lại ảnh chưa có quyền sử dụng hoặc đã mất tệp.']);
+            }
         }
 
         $detached = array_diff($existing, $references);
         $images->detach($detached);
+        $images->attach($added);
         $uploaded = [];
         foreach ($files as $key => $metadata) {
             $file = MediaFile::create($metadata);

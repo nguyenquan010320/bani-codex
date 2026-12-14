@@ -93,9 +93,9 @@ for (const section of ['trang-noi-dung', 'linh-vuc', 'san-pham']) {
         await expect(editor).toContainText('Chưa tải được ảnh 2');
         const save = form.getByRole('button', { name: /Lưu (nháp|thay đổi)/ });
         await save.click();
-        await expect(form.getByRole('alert')).toContainText('ảnh còn thiếu');
+        await expect(form.getByRole('alert')).toContainText('Ảnh còn thiếu ở vị trí 2');
         const chooser = page.waitForEvent('filechooser');
-        await button(page, 'Chọn lại ảnh').click();
+        await button(page, 'Tải ảnh thay thế').click();
         await (await chooser).setFiles(other);
         await expect(editor.locator('figure img')).toHaveCount(2);
 

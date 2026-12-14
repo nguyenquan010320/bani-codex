@@ -40,6 +40,13 @@ class StaffNavigation
                 ],
             ];
 
+            $website['image-library'] = [
+                'label' => 'Thư viện ảnh',
+                'url' => route('staff.image-library.index'),
+                'routes' => 'staff.image-library.*',
+                'description' => 'Tải và dùng lại ảnh trong các bài viết.',
+            ];
+
             if ($admin) {
                 $website['products']['secondary'] = [
                     'label' => 'Nhóm sản phẩm',

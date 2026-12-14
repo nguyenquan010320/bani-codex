@@ -6,10 +6,12 @@ import { TableKit } from '@tiptap/extension-table';
 import { editorImages, makeButton } from './editor-images.js';
 import { maxImageBytes, readableImage } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
+import { articleLibrary } from './image-library.js';
+import { postEditorForm } from './editor-request.js';
 
 // Keep the existing private media references in the HTML. Only the editor
 // view needs the upload preview, caption input and remove button.
-function articleImage(library) {
+function articleImage(library, chooseLibraryImage) {
     return Node.create({
         name: 'articleImage',
         group: 'block',
@@ -28,6 +30,7 @@ function articleImage(library) {
                 const pos = getPos();
                 if (pos === undefined) return;
                 const current = view.state.doc.nodeAt(pos);
+                if (current?.type !== node.type || current.attrs.key !== key) return;
                 view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...current.attrs, ...attrs }));
             }
             function deleteNode() {
@@ -43,23 +46,33 @@ function articleImage(library) {
             const description = document.createElement('figcaption');
             const preview = document.createElement('div');
             preview.setAttribute('aria-live', 'polite');
+            function showMissing(message, loading = false) {
+                preview.classList.add('article-missing');
+                preview.textContent = message;
+                if (loading) return;
+                const actions = document.createElement('div');
+                actions.className = 'article-image-replacements';
+                actions.append(
+                    makeButton('Chọn ảnh từ thư viện', () => chooseLibraryImage(newKey => updateAttributes({ key: newKey }))),
+                    makeButton('Tải ảnh thay thế', () => library.chooseFile(newKey => {
+                        if (newKey !== key) updateAttributes({ key: newKey });
+                    }, key, reason => showMissing('Ảnh thay thế chưa dùng được. ' + reason))),
+                );
+                preview.append(actions);
+            }
             function paint() {
                 const upload = library.uploads.get(key);
-                preview.classList.toggle('article-missing', !saved && !upload);
                 if (saved || upload) {
                     const image = document.createElement('img');
                     image.src = saved?.dataset.src ?? upload.src;
                     image.alt = saved?.textContent.trim() ?? upload.input.files[0].name;
+                    image.addEventListener('error', () => showMissing('Không mở được ảnh tại vị trí này. Chọn ảnh từ thư viện hoặc tải ảnh thay thế.'), { once: true });
+                    preview.classList.remove('article-missing');
                     preview.replaceChildren(image);
                     return;
                 }
-                const message = library.messages.get(key) || 'Cần chọn lại tệp ảnh cho vị trí này.';
-                preview.replaceChildren(message);
-                if (!message.startsWith('Đang đọc')) {
-                    preview.append(makeButton('Chọn lại ảnh', () => library.chooseFile(newKey => {
-                        if (newKey !== key) updateAttributes({ key: newKey });
-                    }, key)));
-                }
+                const message = library.messages.get(key) || 'Chưa có tệp ảnh tại vị trí này. Chọn ảnh từ thư viện hoặc tải ảnh thay thế.';
+                showMissing(message, message.startsWith('Đang đọc'));
             }
             paint();
             library.events.addEventListener(key, paint);
@@ -189,6 +202,13 @@ export function initArticleEditor(root) {
     const maxFileUploads = Number(root.dataset.maxFileUploads);
     const serverFileBytes = Number(root.dataset.serverFileBytes);
     const library = editorImages(root, readableImage);
+    const openLibrary = articleLibrary(root.querySelector('[data-editor-library-dialog]'));
+    const chooseLibraryImage = callback => openLibrary(item => {
+        const option = new Option(item.name, String(item.id));
+        option.dataset.src = item.url;
+        library.gallery.set(option.value, option);
+        callback(option.value);
+    });
     const limits = {
         min: +size.dataset.min, max: +size.dataset.max,
         colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
@@ -204,7 +224,7 @@ export function initArticleEditor(root) {
                 code: false, codeBlock: false, horizontalRule: false, strike: false,
                 link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { rel: null, target: null } },
             }),
-            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library),
+            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library, chooseLibraryImage),
         ],
         enablePasteRules: false,
         editorProps: {
@@ -233,6 +253,7 @@ export function initArticleEditor(root) {
         }
     }
     root.querySelector('[data-editor-upload]').addEventListener('click', () => library.chooseFile(insert));
+    root.querySelector('[data-editor-library]').addEventListener('click', () => chooseLibraryImage(insert));
     root.querySelector('[data-editor-insert]')?.addEventListener('click', () => insert(library.existing.value));
 
     function sync() {
@@ -245,8 +266,12 @@ export function initArticleEditor(root) {
     }
 
     const error = root.querySelector('[data-image-error]');
+    const form = source.form;
+    let saving = false;
     editor.on('update', () => { error.hidden = true; });
-    source.form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (saving) return;
         sync();
         const figures = Array.from(mount.querySelectorAll('figure[data-project-image]'));
         const pending = figures.filter(figure => !figure.querySelector('img'));
@@ -261,7 +286,8 @@ export function initArticleEditor(root) {
             message = 'Mỗi lần lưu chỉ nhận tối đa ' + maxNewImages + ' ảnh mới trong bài. Hãy gỡ bớt ảnh, lưu rồi chèn tiếp.';
             target = fresh[maxNewImages];
         } else if (pending.length) {
-            message = 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.';
+            const positions = pending.map(figure => figures.indexOf(figure) + 1).join(', ');
+            message = 'Ảnh còn thiếu ở vị trí ' + positions + '. Nếu ảnh đang đọc, hãy đợi. Nếu ảnh lỗi, chọn ảnh từ thư viện, tải ảnh thay thế hoặc gỡ ảnh khỏi bài.';
             target = pending[0];
         } else if (maxFileUploads > 0 && files.length > maxFileUploads) {
             message = 'Máy chủ chỉ nhận tối đa ' + maxFileUploads + ' tệp mỗi lần lưu, tính cả ảnh đại diện và catalogue. Hãy gỡ bớt ảnh mới hoặc bỏ chọn tệp đính kèm, lưu rồi chèn tiếp.';
@@ -272,11 +298,37 @@ export function initArticleEditor(root) {
             const limit = new Intl.NumberFormat('vi-VN').format(serverFileBytes / (1024 * 1024));
             message = 'Máy chủ chỉ nhận tệp tối đa ' + limit + ' MB. Hãy giảm dung lượng hoặc chọn tệp khác rồi lưu lại.';
         }
-        if (!message) return;
-        event.preventDefault();
-        error.hidden = false;
-        error.textContent = message;
-        (target ?? error).scrollIntoView({ block: 'center' });
+        if (message) {
+            error.hidden = false;
+            error.textContent = message;
+            (target ?? error).scrollIntoView({ block: 'center' });
+            return;
+        }
+
+        const payload = new FormData(form);
+        const button = event.submitter;
+        const oldLabel = button?.textContent;
+        saving = true;
+        form.inert = true;
+        error.hidden = true;
+        if (button) button.textContent = 'Đang lưu…';
+        try {
+            const result = await postEditorForm(form.action, payload, 'Chưa lưu được bài. Hãy thử lại.', field => {
+                if (!field.startsWith('article_images.')) return field === 'cover' ? 'Ảnh đại diện' : '';
+                const key = field.slice('article_images.'.length);
+                const position = figures.findIndex(figure => figure.dataset.projectImage === key);
+                return position === -1 ? '' : 'Ảnh ở vị trí ' + (position + 1);
+            });
+            if (!result.redirect) throw new Error('Không nhận được xác nhận lưu bài. Kiểm tra lại kết nối rồi thử lại.');
+            window.location.assign(result.redirect);
+        } catch (failure) {
+            form.inert = false;
+            saving = false;
+            if (button) button.textContent = oldLabel;
+            error.hidden = false;
+            error.textContent = failure.message;
+            error.scrollIntoView({ block: 'center' });
+        }
     }, true);
     source.hidden = true;
     root.querySelector('[data-project-editor-controls]').hidden = false;

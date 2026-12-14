@@ -9,6 +9,7 @@ use App\Http\Controllers\StaffContentController;
 use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\StaffHomePageController;
 use App\Http\Controllers\StaffInquiryController;
+use App\Http\Controllers\StaffImageLibraryController;
 use App\Http\Controllers\StaffMemberCompanyController;
 use App\Http\Controllers\StaffMenuController;
 use App\Http\Controllers\StaffProductController;
@@ -100,6 +101,14 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
 
                 Route::post('/{inquiry}/ghi-chu', 'note')->whereNumber('inquiry')->name('note');
                 Route::post('/{inquiry}/gui-lai-thong-bao', 'retry')->whereNumber('inquiry')->name('retryNotification');
+            });
+
+        Route::controller(StaffImageLibraryController::class)->prefix('thu-vien-anh')->name('image-library.')
+            ->middleware(RequireStaffRole::class.':admin,editor')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/danh-sach', 'items')->name('items');
+                Route::post('/tai-len', 'upload')->name('upload');
+                Route::get('/anh/{file}', 'image')->whereNumber('file')->name('image');
             });
 
         Route::controller(StaffProductController::class)->prefix('san-pham')->name('products.')

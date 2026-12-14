@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\MediaFile;
+use App\Support\Screen;
+use App\Support\SiteMedia;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+class StaffImageLibraryController extends Controller
+{
+    private const EXTENSIONS = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    public function index(): View
+    {
+        return Screen::render('staff.image-library');
+    }
+
+    public function items(Request $request): JsonResponse
+    {
+        $fields = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $search = trim($fields['q'] ?? '');
+        $items = MediaFile::inArticleLibrary()
+            ->when($search !== '', fn ($query) => $query->where('original_name', 'like', '%'.$search.'%'))
+            ->latest('id')->paginate(24);
+
+        return response()->json([
+            'items' => $items->getCollection()->map($this->describe(...))->values(),
+            'page' => $items->currentPage(),
+            'lastPage' => $items->lastPage(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function upload(Request $request): JsonResponse
+    {
+        // One file per request allows independent results and retries.
+        $request->validate(['image' => ['required', 'file', 'max:'.SiteMedia::MAX_IMAGE_KB]], [
+            'image.required' => 'Chọn tệp ảnh để tải lên.',
+            'image.file' => 'Không đọc được tệp ảnh. Hãy chọn lại.',
+            'image.max' => 'Ảnh vượt quá 5 MB. Hãy giảm dung lượng hoặc chọn tệp khác.',
+            'image.uploaded' => 'Máy chủ không nhận được ảnh. Kiểm tra giới hạn dung lượng rồi chọn lại.',
+        ]);
+        $image = $request->file('image');
+        $type = $image->getMimeType();
+        $extension = self::EXTENSIONS[$type] ?? null;
+
+        if (! $extension || (@getimagesize($image->getPathname())['mime'] ?? null) !== $type) {
+            throw ValidationException::withMessages(['image' => 'Tệp không phải ảnh JPEG, PNG hoặc WebP hợp lệ. Hãy chọn ảnh khác.']);
+        }
+
+        $metadata = SiteMedia::store($image);
+        try {
+            $basename = pathinfo($image->getClientOriginalName(), PATHINFO_FILENAME);
+            $file = MediaFile::create(array_replace($metadata, [
+                'original_name' => Str::limit($basename ?: 'anh', 250, '').'.'.$extension,
+                'in_article_library' => true,
+            ]));
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($metadata['storage_path']);
+            throw $exception;
+        }
+
+        return response()->json($this->describe($file), 201);
+    }
+
+    public function image(int $file): StreamedResponse
+    {
+        return SiteMedia::image(MediaFile::inArticleLibrary()->findOrFail($file));
+    }
+
+    private function describe(MediaFile $file): array
+    {
+        return [
+            'id' => $file->id,
+            'name' => $file->original_name,
+            'url' => route('staff.image-library.image', $file),
+        ];
+    }
+}

@@ -53,7 +53,7 @@ export function editorImages(editor, readFile) {
         if (error) error.hidden = true;
     }
 
-    function chooseFile(callback, key) {
+    function chooseFile(callback, key, onError) {
         const picker = document.createElement('input');
         picker.type = 'file';
         picker.accept = 'image/jpeg,image/png,image/webp';
@@ -66,9 +66,14 @@ export function editorImages(editor, readFile) {
             if (!file) return;
             if (readFile) file = await readFile(file).catch(() => null);
             if (!file) {
+                const message = 'Không đọc được ảnh. Vui lòng chọn JPG, PNG hoặc WebP tối đa 5 MB.';
+                if (onError) {
+                    onError(message);
+                    return;
+                }
                 const error = editor.querySelector('[data-image-error]');
                 error.hidden = false;
-                error.textContent = 'Không đọc được ảnh. Vui lòng chọn JPG, PNG hoặc WebP tối đa 5 MB.';
+                error.textContent = message;
                 error.scrollIntoView({ block: 'center' });
                 return;
             }

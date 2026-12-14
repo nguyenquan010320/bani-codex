@@ -486,6 +486,10 @@ import { initProjectEditor } from "./project-editor.js";
         } else {
             initProjectEditor();
         }
+        const imageLibrary = document.querySelector("[data-image-library]:not(dialog [data-image-library])");
+        if (imageLibrary) {
+            import("./image-library.js").then(({ initImageLibrary }) => initImageLibrary(imageLibrary).load());
+        }
         initQuoteSummary();
         initErrorSummaryFocus();
         initSubmitLock();

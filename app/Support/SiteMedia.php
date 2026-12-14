@@ -13,9 +13,11 @@ use Throwable;
 
 class SiteMedia
 {
+    public const MAX_IMAGE_KB = 5120;
+
     public static function imageRules(): array
     {
-        return ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        return ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE_KB];
     }
 
     public static function store(UploadedFile $file): array
@@ -50,7 +52,7 @@ class SiteMedia
         try {
             $file = MediaFile::find($fileId);
             // Restrictive foreign keys protect references from every section.
-            if ($file?->delete()) {
+            if ($file && ! $file->in_article_library && $file->delete()) {
                 Storage::disk('local')->delete($file->storage_path);
                 ResponsiveCover::forget($file);
             }

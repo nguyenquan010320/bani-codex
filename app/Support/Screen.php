@@ -15,6 +15,7 @@ class Screen
         'website.index' => 'public.content.index',
         'website.article' => 'public.content.article',
         'staff.dashboard' => 'admin.dashboard',
+        'staff.image-library' => 'admin.image-library',
         'staff.website.home' => 'admin.website-home',
         'staff.content.index' => 'admin.content.index',
         'staff.content.form' => 'admin.content.form',

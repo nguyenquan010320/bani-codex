@@ -16,6 +16,7 @@ use App\Support\SiteMedia;
 use App\Support\WebsitePresenter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -60,12 +61,12 @@ class StaffContentController extends Controller
         return $this->form($section, $section->model()::findOrFail($id));
     }
 
-    public function store(Request $request, string $contentKey): RedirectResponse
+    public function store(Request $request, string $contentKey): RedirectResponse|JsonResponse
     {
         return $this->save($request, ContentSection::from($contentKey));
     }
 
-    public function update(Request $request, int $id, string $contentKey): RedirectResponse
+    public function update(Request $request, int $id, string $contentKey): RedirectResponse|JsonResponse
     {
         $section = ContentSection::from($contentKey);
 
@@ -144,7 +145,7 @@ class StaffContentController extends Controller
         ]);
     }
 
-    private function save(Request $request, ContentSection $section, ?Model $record = null): RedirectResponse
+    private function save(Request $request, ContentSection $section, ?Model $record = null): RedirectResponse|JsonResponse
     {
         $titleField = $section->titleField();
         $model = $section->model();
@@ -274,7 +275,9 @@ class StaffContentController extends Controller
             SiteMedia::deleteIfUnused($fileId);
         }
 
-        return redirect($section->route('edit', $saved->id), 303)->with('status', 'Đã lưu nội dung.');
+        $redirect = redirect($section->route('edit', $saved->id), 303)->with('status', 'Đã lưu nội dung.');
+
+        return $section->hasArticleImages() ? ArticleMedia::saveResponse($request, $redirect) : $redirect;
     }
 
     private function saveProjectImages(Project $project, array $data, array $uploads): array

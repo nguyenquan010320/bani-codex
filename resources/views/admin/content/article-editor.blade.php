@@ -29,6 +29,9 @@
         </div>
         <div class="project-editor__toolbar">
             <button class="btn btn--outline btn--sm" type="button" data-editor-upload>Chèn ảnh mới</button>
+            @if($withCaptions)
+                <button class="btn btn--outline btn--sm" type="button" data-editor-library>Chèn ảnh từ thư viện</button>
+            @endif
             @if($editorImages?->isNotEmpty())
                 <label class="form-label" for="project-editor-existing">Ảnh đã tải</label>
                 <select class="form-select" id="project-editor-existing" data-editor-existing>
@@ -44,6 +47,13 @@
         @if($withCaptions)
             <p data-image-error role="alert" class="form-error" hidden></p>
             <div data-article-mount @if($errors->has('body')) data-invalid @endif></div>
+            <dialog class="image-library-dialog" aria-labelledby="article-library-title" data-editor-library-dialog>
+                <div class="image-library-dialog__head">
+                    <h2 id="article-library-title">Thư viện ảnh</h2>
+                    <button class="btn btn--outline btn--sm" type="button" data-library-close>Đóng</button>
+                </div>
+                @include('admin.content.image-library-panel')
+            </dialog>
         @else
             <div class="project-editor__surface prose" contenteditable="true" role="textbox" aria-multiline="true"
                 aria-labelledby="project-body-label" aria-describedby="project-body-hint{{ $errors->has('body') ? ' project-body-error' : '' }}"
