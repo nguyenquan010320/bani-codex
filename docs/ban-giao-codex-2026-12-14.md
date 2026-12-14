@@ -34,11 +34,11 @@ Test nằm trong `tests/Feature/ArticleMediaTest.php`.
 |---|---|---|---|
 | `upload_max_filesize` | 2M | 8M | — |
 | `post_max_size` | 8M | 128M (lúc đầu nâng lên 64M, sau đó lên 128M) | 128M |
-| `memory_limit` | 128M | 128M | 512M |
+| `memory_limit` | 128M | 256M | 512M |
 | `max_file_uploads` | 20 | 20 | không có trong cPanel |
-| `max_input_time` | 60 | 60 | — |
+| `max_input_time` | 60 | 180 | ô nhập tự do |
 
-Muốn khôi phục, bấm "Reset to default" cạnh từng dòng. `post_max_size` hiện bằng `memory_limit` (128M), trong khi cPanel khuyên `post_max_size` nhỏ hơn. PHP ghi tệp tải lên ra thư mục tạm chứ không giữ trong RAM, nên mức này vẫn chạy được. Nếu gặp lỗi khi lưu bài nhiều ảnh lớn, hãy nâng `memory_limit` lên 256M và `max_input_time` lên 180.
+Muốn khôi phục, bấm "Reset to default" cạnh từng dòng. Với các mức này, một lần lưu nhận tối đa 128 MB, tức 20 ảnh mỗi ảnh tối đa 5 MB. `memory_limit` lớn hơn `post_max_size` như cPanel khuyên. Máy chủ chờ nhận dữ liệu tối đa 180 giây, đủ cho mạng chậm. `max_execution_time` vẫn là 30 giây; thời gian nhận dữ liệu không tính vào giới hạn này.
 
 ## 4. Cách đã triển khai
 
