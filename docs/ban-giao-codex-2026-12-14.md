@@ -33,12 +33,12 @@ Test nằm trong `tests/Feature/ArticleMediaTest.php`.
 | Thiết lập | Cũ | Mới | Mức cao nhất cPanel cho chọn |
 |---|---|---|---|
 | `upload_max_filesize` | 2M | 8M | — |
-| `post_max_size` | 8M | 64M | 128M |
+| `post_max_size` | 8M | 128M (64M ngày 13/12, 128M ngày 14/12) | 128M |
 | `memory_limit` | 128M | 128M | 512M |
 | `max_file_uploads` | 20 | 20 | không có trong cPanel |
 | `max_input_time` | 60 | 60 | — |
 
-Muốn khôi phục, bấm "Reset to default" cạnh từng dòng. Nếu người dùng gặp lỗi 419 khi lưu nhiều ảnh lớn (tổng trên 64 MB), có thể nâng `post_max_size` lên 128M, `memory_limit` lên 256M và `max_input_time` lên 180. Chủ site muốn giữ 64M cho đến khi thật sự gặp lỗi.
+Muốn khôi phục, bấm "Reset to default" cạnh từng dòng. `post_max_size` hiện bằng `memory_limit` (128M), trong khi cPanel khuyên `post_max_size` nhỏ hơn. PHP ghi tệp tải lên ra thư mục tạm chứ không giữ trong RAM, nên mức này vẫn chạy được. Nếu gặp lỗi khi lưu bài nhiều ảnh lớn, hãy nâng `memory_limit` lên 256M và `max_input_time` lên 180.
 
 ## 4. Cách đã triển khai
 
