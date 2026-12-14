@@ -33,7 +33,7 @@ Test nằm trong `tests/Feature/ArticleMediaTest.php`.
 | Thiết lập | Cũ | Mới | Mức cao nhất cPanel cho chọn |
 |---|---|---|---|
 | `upload_max_filesize` | 2M | 8M | — |
-| `post_max_size` | 8M | 128M (64M ngày 13/12, 128M ngày 14/12) | 128M |
+| `post_max_size` | 8M | 128M (lúc đầu nâng lên 64M, sau đó lên 128M) | 128M |
 | `memory_limit` | 128M | 128M | 512M |
 | `max_file_uploads` | 20 | 20 | không có trong cPanel |
 | `max_input_time` | 60 | 60 | — |
