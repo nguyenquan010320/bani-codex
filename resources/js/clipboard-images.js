@@ -1,4 +1,5 @@
 const maxBytes = 5 * 1024 * 1024;
+export const maxNewImages = 20;
 
 // Word may expose file:/// locations in HTML but include the corresponding
 // PNG/JPEG bytes in RTF. Ignore WMF fallbacks, never read local/remote URLs.
@@ -83,7 +84,7 @@ export function pastedImages(data, library) {
             setTimeout(async () => {
                 const { key } = picture;
                 try {
-                    if (index < 8) {
+                    if (index < maxNewImages) {
                         const file = await readableImage(embeddedFile(picture, index + 1));
                         if (file) {
                             library.attach(key, file);
@@ -93,7 +94,7 @@ export function pastedImages(data, library) {
                 } catch {
                     // An unavailable clipboard item must not discard its siblings.
                 }
-                const reason = index >= 8 ? 'Tối đa 8 ảnh mới mỗi lần lưu.' : 'Thiếu dữ liệu hoặc tệp không hợp lệ.';
+                const reason = index >= maxNewImages ? `Tối đa ${maxNewImages} ảnh mới mỗi lần lưu.` : 'Thiếu dữ liệu hoặc tệp không hợp lệ.';
                 library.report(key, 'Chưa tải được ảnh ' + (index + 1) + '. ' + reason);
             }, 0);
         });

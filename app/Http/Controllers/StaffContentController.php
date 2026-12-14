@@ -176,7 +176,7 @@ class StaffContentController extends Controller
                 'images' => ['nullable', 'array', 'list', 'max:8'],
                 'images.*' => SiteMedia::imageRules(),
                 'project_cover' => SiteMedia::imageRules(),
-                'article_images' => ['sometimes', 'array', 'max:8'],
+                'article_images' => ['sometimes', 'array', 'max:'.ArticleMedia::MAX_NEW_IMAGES],
                 'article_images.*' => SiteMedia::imageRules(),
                 'cover_image_id' => ['nullable', 'integer', 'min:1'],
                 'gallery' => ['sometimes', 'array'],

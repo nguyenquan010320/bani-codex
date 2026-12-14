@@ -46,7 +46,7 @@
         <p class="form-hint" id="project-body-hint">
             Enter tạo đoạn mới. Shift+Enter xuống dòng trong cùng đoạn.
             @if($withCaptions)
-                Dán bài kèm ảnh hoặc chọn Chèn ảnh mới. Tối đa 8 ảnh mới mỗi lần lưu.
+                Dán bài kèm ảnh hoặc chọn Chèn ảnh mới. Tối đa {{ \App\Support\ArticleMedia::MAX_NEW_IMAGES }} ảnh mới mỗi lần lưu.
             @else
                 Đặt con trỏ tại vị trí chèn ảnh.
             @endif

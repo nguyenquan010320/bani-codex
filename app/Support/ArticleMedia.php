@@ -12,10 +12,12 @@ use Illuminate\Validation\ValidationException;
 
 class ArticleMedia
 {
+    public const MAX_NEW_IMAGES = 20;
+
     public static function rules(): array
     {
         return [
-            'article_images' => ['sometimes', 'array', 'max:8'],
+            'article_images' => ['sometimes', 'array', 'max:'.self::MAX_NEW_IMAGES],
             'article_images.*' => SiteMedia::imageRules(),
         ];
     }
@@ -41,6 +43,11 @@ class ArticleMedia
         $existing = $images->pluck('media_files.id')->all();
 
         if (array_diff($pending, array_keys($files)) || array_diff(array_keys($files), $pending)) {
+            // PHP silently drops every file past max_file_uploads, which reads as missing images.
+            $limit = (int) ini_get('max_file_uploads');
+            if ($limit > 0 && count(Arr::flatten(request()->allFiles())) >= $limit) {
+                throw ValidationException::withMessages(['body' => "Máy chủ chỉ nhận tối đa {$limit} tệp mỗi lần lưu, tính cả ảnh đại diện và ảnh dự án. Hãy gỡ bớt ảnh mới, lưu lại, rồi chèn tiếp phần còn lại."]);
+            }
             throw ValidationException::withMessages(['body' => 'Chọn lại tệp cho các vị trí ảnh chèn chưa được tải.']);
         }
         if (array_diff($references, $pending, $existing)) {

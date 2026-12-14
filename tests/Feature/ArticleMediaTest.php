@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BusinessArea;
 use App\Models\User;
+use App\Support\ArticleMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -105,11 +106,22 @@ class ArticleMediaTest extends TestCase
             ->assertDontSee('validation.')
             ->assertSeeText('Mỗi ảnh trong bài có dung lượng tối đa 5 MB.');
 
-        $nine = collect(range(1, 9))->mapWithKeys(fn ($i) => ['new-'.$i => $jpeg("anh-$i.jpg")])->all();
-        $post($nine)
+        $tooMany = collect(range(1, ArticleMedia::MAX_NEW_IMAGES + 1))->mapWithKeys(fn ($i) => ['new-'.$i => $jpeg("anh-$i.jpg")])->all();
+        $post($tooMany)
             ->assertDontSee('validation.')
-            ->assertSeeText('Mỗi lần lưu chỉ nhận tối đa 8 ảnh mới trong bài.');
+            ->assertSeeText('Mỗi lần lưu chỉ nhận tối đa 20 ảnh mới trong bài.');
+
+        // PHP keeps only the first max_file_uploads files and drops the rest without an error.
+        $limit = (int) ini_get('max_file_uploads');
+        $kept = collect(range(1, $limit))->mapWithKeys(fn ($i) => ['new-'.$i => $jpeg("anh-$i.jpg")])->all();
+        $this->actingAs($editor)->from('/quan-tri/linh-vuc/tao')->followingRedirects()
+            ->post('/quan-tri/linh-vuc', $fields + [
+                'body' => collect(range(1, $limit + 1))->map(fn ($i) => '<figure data-project-image="new-'.$i.'"></figure>')->join(''),
+                'article_images' => $kept,
+            ])
+            ->assertSeeText("Máy chủ chỉ nhận tối đa {$limit} tệp mỗi lần lưu");
 
         $this->assertDatabaseCount('business_areas', 0);
+        $this->assertDatabaseCount('media_files', 0);
     }
 }

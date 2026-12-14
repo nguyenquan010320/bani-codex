@@ -3,7 +3,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
 import { TableKit } from '@tiptap/extension-table';
 import { editorImages, makeButton } from './editor-images.js';
-import { readableImage } from './clipboard-images.js';
+import { maxNewImages, readableImage } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
 
 // Keep the existing private media references in the HTML. Only the editor
@@ -237,11 +237,11 @@ export function initArticleEditor(root) {
         const figures = Array.from(mount.querySelectorAll('figure[data-project-image]'));
         const pending = figures.filter(figure => !figure.querySelector('img'));
         const fresh = figures.filter(figure => figure.dataset.projectImage.startsWith('new-'));
-        if (!pending.length && fresh.length <= 8) return;
+        if (!pending.length && fresh.length <= maxNewImages) return;
         event.preventDefault();
         error.hidden = false;
-        error.textContent = pending.length ? 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.' : 'Chỉ tải tối đa 8 ảnh mới mỗi lần lưu.';
-        (pending[0] ?? fresh[8]).scrollIntoView({ block: 'center' });
+        error.textContent = pending.length ? 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.' : `Chỉ tải tối đa ${maxNewImages} ảnh mới mỗi lần lưu.`;
+        (pending[0] ?? fresh[maxNewImages]).scrollIntoView({ block: 'center' });
     }, true);
     source.hidden = true;
     root.querySelector('[data-project-editor-controls]').hidden = false;
