@@ -51,10 +51,12 @@ final class HomeBanner
         return config('bani.home_banners.'.$slot) ?? 'Bani Group · '.self::SLOTS[$slot];
     }
 
-    public static function image(?HomePageSetting $settings, int $file): ?MediaFile
+    public static function image(int $file): ?MediaFile
     {
         if (! self::managed()) {
-            return $settings?->bannerImage?->id === $file ? $settings->bannerImage : null;
+            $image = HomePageSetting::current()?->bannerImage;
+
+            return $image?->id === $file ? $image : null;
         }
 
         return HomeBannerSlide::where('desktop_image_id', $file)->orWhere('mobile_image_id', $file)->exists()

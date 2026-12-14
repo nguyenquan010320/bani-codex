@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MediaFile;
+use App\Support\ResponsiveCover;
 use App\Support\Screen;
 use App\Support\SiteMedia;
 use Illuminate\Database\QueryException;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -83,6 +85,13 @@ class StaffImageLibraryController extends Controller
         return SiteMedia::image(MediaFile::inArticleLibrary()->findOrFail($file));
     }
 
+    public function thumbnail(Request $request, int $file): BinaryFileResponse|StreamedResponse
+    {
+        $image = MediaFile::inArticleLibrary()->findOrFail($file);
+
+        return ResponsiveCover::response($request, $image, 240) ?? SiteMedia::image($image);
+    }
+
     public function destroy(int $file): JsonResponse
     {
         $image = MediaFile::inArticleLibrary()->findOrFail($file);
@@ -115,6 +124,7 @@ class StaffImageLibraryController extends Controller
             'id' => $file->id,
             'name' => $file->original_name,
             'url' => route('staff.image-library.image', $file),
+            'thumbnailUrl' => route('staff.image-library.thumbnail', $file),
             'deleteUrl' => route('staff.image-library.destroy', $file),
             'uses' => (int) $file->article_uses,
         ];

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BusinessArea;
 use App\Models\MediaFile;
 use App\Models\User;
+use App\Support\ResponsiveCover;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -50,6 +51,36 @@ class ArticleImageLibraryTest extends TestCase
         $this->getJson(self::LIBRARY.'/danh-sach')->assertUnauthorized();
         $this->postJson(self::LIBRARY.'/anh/'.$first.'/xoa')->assertUnauthorized();
         $this->get(self::LIBRARY.'/anh/'.$first)->assertRedirect('/quan-tri/dang-nhap');
+    }
+
+    public function test_library_thumbnails_keep_the_original_and_enforce_the_same_permissions(): void
+    {
+        Storage::fake('local');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $uploaded = $this->actingAs($editor)->postJson(self::LIBRARY.'/tai-len', ['image' => $this->webp()])->assertCreated();
+        $thumbnailUrl = $uploaded->json('thumbnailUrl');
+        $originalUrl = $uploaded->json('url');
+        $original = file_get_contents(public_path('brand/banners/interior-840.webp'));
+        $this->get($originalUrl)->assertOk()->assertStreamedContent($original);
+        $thumbnail = $this->get($thumbnailUrl)->assertOk()->assertHeader('Content-Type', 'image/webp');
+
+        if (ResponsiveCover::available()) {
+            $path = $thumbnail->baseResponse->getFile()->getPathname();
+            $this->assertSame(240, getimagesize($path)[0]);
+            $this->assertLessThan(strlen($original), filesize($path));
+            $this->get($thumbnailUrl, ['If-None-Match' => $thumbnail->headers->get('ETag')])->assertStatus(304);
+        } else {
+            $thumbnail->assertStreamedContent($original);
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'sales']))->get($thumbnailUrl)->assertForbidden();
+        $this->app['auth']->guard()->logout();
+        $this->get($thumbnailUrl)->assertRedirect('/quan-tri/dang-nhap');
+        $this->actingAs($editor)->postJson($uploaded->json('deleteUrl'))->assertOk();
+        $this->get($thumbnailUrl)->assertNotFound();
+        if (isset($path)) {
+            $this->assertFileDoesNotExist($path);
+        }
     }
 
     public function test_library_reference_is_private_in_drafts_and_reusable_after_removal_from_one_article(): void

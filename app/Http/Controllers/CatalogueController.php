@@ -70,17 +70,10 @@ class CatalogueController extends Controller
         if ($kind === 'cover' && is_string($width)
             && in_array($width, array_map('strval', ResponsiveCover::WIDTHS), true)) {
             $file = $product->coverFile;
-            abort_unless($file && Storage::disk('local')->exists($file->storage_path), 404);
+            abort_unless($file, 404);
             abort_if(isset($params['v']) && $params['v'] !== (string) $file->id, 404);
 
-            if ($path = ResponsiveCover::cachedPath($file, (int) $width)) {
-                $response = response()->file($path, [
-                    'Content-Type' => 'image/webp',
-                    'Cache-Control' => 'private, no-cache',
-                    'X-Content-Type-Options' => 'nosniff',
-                ])->setPrivate()->setAutoEtag();
-                $response->isNotModified($request);
-
+            if ($response = ResponsiveCover::response($request, $file, (int) $width)) {
                 return $response;
             }
         }

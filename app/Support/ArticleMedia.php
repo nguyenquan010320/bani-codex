@@ -73,13 +73,12 @@ class ArticleMedia
 
         $detached = array_diff($existing, $references);
         $images->detach($detached);
-        $images->attach($added);
         $uploaded = [];
         foreach ($files as $key => $metadata) {
             $file = MediaFile::create($metadata);
-            $images->attach($file->id);
             $uploaded[$key] = $file->id;
         }
+        $images->attach([...$added, ...array_values($uploaded)]);
         if ($uploaded !== []) {
             $record->update(['body' => ProjectArticle::replaceImages($body, fn (string $id, string $caption) => ProjectArticle::imageMarker($uploaded[$id] ?? $id, $caption))]);
         }

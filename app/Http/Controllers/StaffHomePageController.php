@@ -365,12 +365,11 @@ class StaffHomePageController extends Controller
 
     public function image(string $block, int $file): StreamedResponse
     {
-        $settings = HomePageSetting::current();
         $image = match ($block) {
-            'banner' => HomeBanner::image($settings, $file),
+            'banner' => HomeBanner::image($file),
             'benefit' => HomeBenefits::image($file),
             'testimonial' => HomeTestimonials::image($file, staff: true),
-            'about' => $settings?->aboutImage,
+            'about' => HomePageSetting::current()?->aboutImage,
         };
         abort_unless($image?->id === $file, 404);
 

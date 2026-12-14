@@ -113,6 +113,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/danh-sach', 'items')->name('items');
                 Route::post('/tai-len', 'upload')->name('upload');
                 Route::get('/anh/{file}', 'image')->whereNumber('file')->name('image');
+                Route::get('/anh/{file}/xem-nhanh', 'thumbnail')->whereNumber('file')->name('thumbnail');
                 Route::post('/anh/{file}/xoa', 'destroy')->whereNumber('file')->name('destroy');
             });
 

@@ -107,12 +107,11 @@ class HomeController extends Controller
 
     public function image(string $block, int $file): StreamedResponse
     {
-        $settings = HomePageSetting::current();
-        $image = match (true) {
-            $block === 'banner' => HomeBanner::image($settings, $file),
-            $block === 'benefit' => HomeBenefits::image($file),
-            $block === 'testimonial' => HomeTestimonials::image($file),
-            $block === 'about' && $settings?->about_mode === 'image' => $settings->aboutImage,
+        $image = match ($block) {
+            'banner' => HomeBanner::image($file),
+            'benefit' => HomeBenefits::image($file),
+            'testimonial' => HomeTestimonials::image($file),
+            'about' => ($settings = HomePageSetting::current())?->about_mode === 'image' ? $settings->aboutImage : null,
             default => null,
         };
         abort_unless($image?->id === $file, 404);

@@ -16,7 +16,7 @@ export async function uploadLibraryImage(root, file) {
 function thumbnail(item) {
     const figure = document.createElement('figure');
     const image = document.createElement('img');
-    image.src = item.url;
+    image.src = item.thumbnailUrl;
     image.alt = '';
     image.loading = 'lazy';
     const caption = document.createElement('figcaption');
