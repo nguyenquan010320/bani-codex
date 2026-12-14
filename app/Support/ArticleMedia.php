@@ -94,6 +94,7 @@ class ArticleMedia
             $files = [$current->cover_file_id, ...$images->pluck('media_files.id')->all()];
             if ($current instanceof Product) {
                 $files[] = $current->catalogue_file_id;
+                $files = [...$files, ...$current->galleryImages()->pluck('media_files.id')->all()];
             }
             $images->detach();
             $current->delete();
@@ -108,27 +109,39 @@ class ArticleMedia
 
     public static function render(Page|BusinessArea|Product|Post $record, string $body, bool $preview = false): string
     {
+        return self::renderWithImages($record, $body, $preview)['html'];
+    }
+
+    public static function renderWithImages(Page|BusinessArea|Product|Post $record, string $body, bool $preview = false): array
+    {
         $body = str_replace(['<table>', '</table>'], ['<div class="article-table-wrap"><table>', '</table></div>'], $body);
         $references = array_filter(ProjectArticle::imageReferences($body), fn (string $id) => ! ProjectArticle::isPendingImage($id));
         if ($references === []) {
-            return ProjectArticle::replaceImages($body, fn () => '');
+            return ['html' => ProjectArticle::replaceImages($body, fn () => ''), 'images' => []];
         }
 
         $images = $record->articleImages()->whereKey($references)->get()->keyBy('id');
         $disk = Storage::disk('local');
 
-        return ProjectArticle::replaceImages($body, function (string $id, string $caption) use ($record, $preview, $images, $disk): string {
+        $renderedImages = [];
+        $html = ProjectArticle::replaceImages($body, function (string $id, string $caption) use ($record, $preview, $images, $disk, &$renderedImages): string {
             $file = $images->get($id);
             if (! $file || ! $disk->exists($file->storage_path)) {
                 return '';
             }
 
-            return view('public.content.project-figure', ['image' => [
+            $image = [
+                'id' => $file->id,
                 'url' => self::url($record, $file->id, $preview),
                 'alt' => $file->alt_text ?: ($caption !== '' ? $caption : ($record->title ?? $record->name)),
                 'caption' => $caption,
-            ]])->render();
+            ];
+            $renderedImages[$id] ??= $image;
+
+            return view('public.content.project-figure', ['image' => $image])->render();
         });
+
+        return ['html' => $html, 'images' => array_values($renderedImages)];
     }
 
     public static function url(Page|BusinessArea|Product|Post $record, int $file, bool $preview): string

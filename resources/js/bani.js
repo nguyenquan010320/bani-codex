@@ -521,8 +521,40 @@ import { initProjectEditor } from "./project-editor.js";
         });
     }
 
+    function initProductGallery() {
+        const gallery = document.querySelector("[data-product-gallery]");
+        const choices = gallery?.querySelectorAll("[data-gallery-image]");
+        if (!choices?.length) return;
+
+        const main = gallery.querySelector(".product-detail__cover img");
+        const source = main.closest("picture").querySelector("source");
+        const status = gallery.querySelector("[data-gallery-status]");
+        let selected = choices[0];
+
+        for (const choice of choices) {
+            choice.addEventListener("click", event => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                if (choice === selected) return;
+
+                selected.removeAttribute("aria-current");
+                choice.setAttribute("aria-current", "true");
+                selected = choice;
+                main.alt = choice.querySelector("img").alt;
+                main.src = choice.href;
+                if (source) {
+                    const srcset = choice.dataset.gallerySrcset;
+                    if (srcset) source.setAttribute("srcset", srcset);
+                    else source.removeAttribute("srcset");
+                }
+                status.textContent = choice.getAttribute("aria-label");
+            });
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initPublicNavigation();
+        initProductGallery();
         initAdminNav();
         initAboutMediaForm();
         initHomeHero();

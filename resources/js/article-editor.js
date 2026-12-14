@@ -350,7 +350,7 @@ export function initArticleEditor(root) {
         const files = [...source.form.elements]
             .filter(input => input.type === 'file' && !input.disabled)
             .flatMap(input => [...input.files].map(file => ({ input, file })));
-        const oversize = files.find(({ input, file }) => input.name === 'cover' && file.size > maxImageBytes);
+        const oversize = files.find(({ input, file }) => ['cover', 'gallery_images[]'].includes(input.name) && file.size > maxImageBytes);
         const beyondServerLimit = serverFileBytes > 0 && files.some(({ file }) => file.size > serverFileBytes);
         let message, target;
         if (uploadsInFlight > 0) {
@@ -363,9 +363,9 @@ export function initArticleEditor(root) {
             message = 'Ảnh còn thiếu ở vị trí ' + positions + '. Nếu ảnh đang đọc, hãy đợi. Nếu ảnh lỗi, chọn ảnh từ thư viện, tải ảnh thay thế hoặc gỡ ảnh khỏi bài.';
             target = pending[0];
         } else if (maxFileUploads > 0 && files.length > maxFileUploads) {
-            message = 'Máy chủ chỉ nhận tối đa ' + maxFileUploads + ' tệp mỗi lần lưu, tính cả ảnh đại diện và catalogue. Hãy gỡ bớt ảnh mới hoặc bỏ chọn tệp đính kèm, lưu rồi chèn tiếp.';
+            message = 'Máy chủ chỉ nhận tối đa ' + maxFileUploads + ' tệp mỗi lần lưu, tính cả ảnh đại diện, bộ ảnh và catalogue. Hãy gỡ bớt ảnh mới hoặc bỏ chọn tệp đính kèm, lưu rồi chèn tiếp.';
         } else if (oversize) {
-            message = 'Ảnh đại diện có dung lượng tối đa 5 MB. Hãy giảm dung lượng hoặc chọn ảnh khác rồi lưu lại.';
+            message = 'Mỗi ảnh có dung lượng tối đa 5 MB. Hãy giảm dung lượng hoặc chọn ảnh khác rồi lưu lại.';
             target = oversize.input;
         } else if (beyondServerLimit) {
             const limit = new Intl.NumberFormat('vi-VN').format(serverFileBytes / (1024 * 1024));

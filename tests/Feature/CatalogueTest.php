@@ -54,7 +54,7 @@ class CatalogueTest extends TestCase
         $this->assertCurrentPublicMenu($listing, 'Sản phẩm');
         $this->app->instance('env', 'local');
         $this->get($showUrl)->assertOk()->assertSee('Sản phẩm minh họa')->assertSee('Ảnh minh họa')
-            ->assertDontSee('product-detail__gallery-extras', false);
+            ->assertDontSee('product-detail__thumbnails', false);
 
         $disk->delete($cover->storage_path);
         $this->get('/san-pham')->assertOk()
@@ -84,18 +84,75 @@ class CatalogueTest extends TestCase
         $this->get($preview.'/sua')->assertOk();
         $this->get($preview.'/xem-truoc')->assertOk()->assertViewHas('preview', true);
         $this->get($preview.'/tep/catalogue')->assertOk()->assertDownload('catalogue.pdf');
+        $this->get($preview.'/tep/catalogue?view=1')->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline');
+        $this->get($public.'/tep/catalogue?view=1')->assertNotFound();
         $this->post($preview.'/xuat-ban')->assertRedirect($preview.'/sua');
 
-        $detail = $this->get($public)->assertOk()->assertSee('Nội dung duyệt')->assertSee('Tải catalogue PDF')->assertDontSee('bad()')
+        $detail = $this->get($public)->assertOk()->assertSee('Nội dung duyệt')->assertSee('Xem catalogue PDF')->assertDontSee('bad()')
             ->assertSee('form="product-quote"', false);
         $this->assertCurrentPublicMenu($detail, 'Sản phẩm');
         $this->get($public.'/tep/catalogue')->assertDownload('catalogue.pdf');
+        $this->get($public.'/tep/catalogue?view=1', ['Range' => 'bytes=0-7'])->assertStatus(206)
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderContains('Content-Disposition', 'inline')
+            ->assertHeaderContains('Content-Range', 'bytes 0-7/');
         $group = $this->get('/san-pham/nhom/'.$category->slug)->assertSee('Sản phẩm mẫu');
         $this->assertCurrentPublicMenu($group, 'Sản phẩm');
         Storage::disk('local')->delete($product->catalogueFile->storage_path);
-        $this->get($public)->assertOk()->assertDontSee('Tải catalogue PDF');
+        $this->get($public)->assertOk()->assertDontSee('Xem catalogue PDF');
+        $this->get($public.'/tep/catalogue?view=1')->assertNotFound();
         $this->post($preview.'/an')->assertRedirect($preview.'/sua');
         $this->get($public)->assertNotFound();
+    }
+
+    public function test_product_gallery_uploads_are_private_in_drafts_and_can_be_removed_individually(): void
+    {
+        $disk = Storage::fake('local');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $category = ProductCategory::create(['name' => 'Phù điêu', 'slug' => 'phu-dieu']);
+        $bytes = file_get_contents(public_path('illustrations/stitch-aac-closeup.jpg'));
+        $upload = fn (string $filename) => UploadedFile::fake()->createWithContent($filename, $bytes);
+        $fields = [
+            'category_id' => $category->id, 'name' => 'Phù điêu thử bộ ảnh',
+            'summary' => 'Mô tả bộ ảnh', 'body' => '<p>Nội dung giới thiệu sản phẩm.</p>',
+        ];
+
+        $this->actingAs($editor)->post('/quan-tri/san-pham', $fields + [
+            'gallery_images' => [$upload('anh-1.jpg'), $upload('anh-2.jpg')],
+        ])->assertStatus(303);
+
+        $product = Product::sole();
+        [$first, $second] = $product->galleryImages->all();
+        $this->assertSame(['anh-1.jpg', 'anh-2.jpg'], $product->galleryImages->pluck('original_name')->all());
+        $edit = '/quan-tri/san-pham/'.$product->id;
+        $public = '/san-pham/'.$product->slug;
+        $this->get($public.'/bo-anh/'.$first->id)->assertNotFound();
+        $this->get($edit.'/bo-anh/'.$first->id)->assertOk();
+        $this->get($edit.'/xem-truoc')->assertOk()->assertSee($edit.'/bo-anh/'.$second->id);
+
+        $this->post($edit, $fields + ['remove_gallery_images' => [999999]])->assertSessionHasErrors('gallery_images');
+        $this->post($edit, $fields + [
+            'gallery_images' => array_map(fn ($index) => $upload('them-'.$index.'.jpg'), range(1, Product::MAX_GALLERY_IMAGES)),
+        ])->assertSessionHasErrors('gallery_images');
+        $this->assertDatabaseCount('product_images', 2);
+        $this->assertDatabaseCount('media_files', 2);
+        $this->assertCount(2, $disk->allFiles());
+
+        $this->post($edit.'/xuat-ban')->assertRedirect($edit.'/sua');
+        $this->get($public)->assertOk()->assertSeeInOrder([$public.'/bo-anh/'.$first->id, $public.'/bo-anh/'.$second->id])
+            ->assertDontSee('Bảng quy cách sản phẩm');
+        $this->get($public.'/bo-anh/'.$second->id)->assertOk();
+
+        $this->post($edit, $fields + ['remove_gallery_images' => [$first->id]])->assertStatus(303);
+        $this->get($public.'/bo-anh/'.$first->id)->assertNotFound();
+        $this->get($public.'/bo-anh/'.$second->id)->assertOk();
+        $this->get('/bao-gia?product_id='.$product->id)->assertOk()->assertSee($public.'/bo-anh/'.$second->id);
+        $disk->assertMissing($first->storage_path);
+
+        $this->delete($edit)->assertRedirect('/quan-tri/san-pham');
+        $disk->assertMissing($second->storage_path);
     }
 
     public function test_slug_is_kept_after_publication_and_category_routes_require_admin(): void
@@ -199,7 +256,7 @@ class CatalogueTest extends TestCase
         $this->assertNull($product->refresh()->cover_file_id);
         $this->assertSame($originalCover->id, $post->refresh()->coverFile->id);
         $disk->assertExists($originalCover->storage_path);
-        $this->get($public)->assertOk()->assertSee('Chưa có ảnh sản phẩm')->assertSee('Tải catalogue PDF');
+        $this->get($public)->assertOk()->assertSee('Chưa có ảnh sản phẩm')->assertSee('Xem catalogue PDF');
         $this->get($public.'/tep/catalogue')->assertDownload('catalogue.pdf');
 
         $this->actingAs($admin)->post($edit, $fields + [
@@ -218,7 +275,7 @@ class CatalogueTest extends TestCase
         $this->assertNull($product->catalogue_file_id);
         $disk->assertExists($replacementCover->storage_path);
         $disk->assertMissing($replacementPdf->storage_path);
-        $this->get($public)->assertOk()->assertDontSee('Chưa có ảnh sản phẩm')->assertDontSee('Tải catalogue PDF');
+        $this->get($public)->assertOk()->assertDontSee('Chưa có ảnh sản phẩm')->assertDontSee('Xem catalogue PDF');
         $this->get($public.'/tep/cover')->assertOk();
         $this->get($public.'/tep/catalogue')->assertNotFound();
     }

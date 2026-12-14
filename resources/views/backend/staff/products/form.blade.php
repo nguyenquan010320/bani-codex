@@ -64,6 +64,29 @@
                 <p class="form-hint">Thay thế hoặc gỡ tệp chỉ có hiệu lực khi lưu sản phẩm.</p>
             @endif
         </div>
+        <fieldset class="form-fieldset product-edit-file">
+            <legend class="form-legend">Bộ ảnh sản phẩm</legend>
+            <label>Tải thêm ảnh sản phẩm
+                <input name="gallery_images[]" type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+            </label>
+            <p class="form-hint">Chọn nhiều tệp cùng lúc. Tối đa {{ \App\Models\Product::MAX_GALLERY_IMAGES }} ảnh ngoài ảnh bìa, mỗi ảnh tối đa 5 MB.</p>
+            @if($product?->galleryImages->isNotEmpty())
+                <ul class="product-edit-gallery">
+                    @foreach($product->galleryImages as $image)
+                        <li>
+                            <a class="editor-image-link" href="{{ route('staff.products.gallery-media', ['product' => $product, 'file' => $image->id]) }}" target="_blank" rel="noopener">
+                                <img src="{{ route('staff.products.gallery-media', ['product' => $product, 'file' => $image->id]) }}" alt="" loading="lazy">
+                                <span>{{ $image->original_name }}</span>
+                            </a>
+                            <label class="editor-check">
+                                <input name="remove_gallery_images[]" type="checkbox" value="{{ $image->id }}" @checked(in_array($image->id, (array) old('remove_gallery_images', [])))>
+                                Gỡ ảnh <span class="sr-only">{{ $image->original_name }}</span>
+                            </label>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </fieldset>
         <div id="variants">
             @foreach(old('variants', collect($variants)->values()->toArray()) as $row => $variant)
                 @include('backend.staff.products.variant', ['prefix' => "variants[$row]", 'variant' => $variant])

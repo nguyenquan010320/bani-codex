@@ -21,6 +21,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -64,25 +65,29 @@ class StaffProductController extends Controller
 
     public function preview(Product $product): View
     {
-        $product->load(['category', 'publicVariants', 'coverFile', 'catalogueFile']);
+        $product->load(['category', 'coverFile', 'catalogueFile', 'galleryImages']);
 
         return Screen::render('catalogue.show', [
             'product' => $this->presenter->product($product, preview: true),
-            'variants' => $this->presenter->variants($product),
             'quoteUrl' => null,
             'preview' => true,
             'previewStatus' => $product->status,
         ]);
     }
 
-    public function media(Product $product, string $kind): StreamedResponse
+    public function media(Request $request, Product $product, string $kind): BinaryFileResponse|StreamedResponse
     {
-        return CatalogueController::mediaResponse($product, $kind);
+        return CatalogueController::mediaResponse($product, $kind, $request->boolean('view'));
     }
 
     public function articleImage(Product $product, int $file): StreamedResponse
     {
         return SiteMedia::image($product->articleImages()->whereKey($file)->first());
+    }
+
+    public function galleryImage(Product $product, int $file): StreamedResponse
+    {
+        return SiteMedia::image($product->galleryImages()->whereKey($file)->first());
     }
 
     public function publish(Product $product): RedirectResponse
@@ -121,7 +126,7 @@ class StaffProductController extends Controller
 
     private function form(?Product $product = null): View
     {
-        $product?->load(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'), 'coverFile', 'catalogueFile']);
+        $product?->load(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'), 'coverFile', 'catalogueFile', 'galleryImages']);
 
         return Screen::render('staff.products.form', [
             'product' => $product,
@@ -162,6 +167,10 @@ class StaffProductController extends Controller
             'catalogue' => [Rule::prohibitedIf($request->boolean('remove_catalogue')), 'nullable', 'file', 'mimes:pdf', 'max:20480'],
             'remove_cover' => ['sometimes', 'boolean'],
             'remove_catalogue' => ['sometimes', 'boolean'],
+            'gallery_images' => ['sometimes', 'array', 'max:'.Product::MAX_GALLERY_IMAGES],
+            'gallery_images.*' => SiteMedia::imageRules(),
+            'remove_gallery_images' => ['sometimes', 'array', 'max:'.Product::MAX_GALLERY_IMAGES],
+            'remove_gallery_images.*' => ['required', 'integer', 'min:1', 'distinct'],
             'variants' => ['sometimes', 'array', 'max:100'],
             'variants.*' => ['array:id,label,code,specs,unit,is_active,sort_order'],
             'variants.*.id' => ['nullable', 'integer', 'min:1', 'distinct'],
@@ -178,11 +187,19 @@ class StaffProductController extends Controller
         ] + ArticleMedia::rules(), [
             'cover.prohibited' => 'Chọn gỡ ảnh bìa hoặc tải ảnh bìa mới cho lần lưu này.',
             'catalogue.prohibited' => 'Chọn gỡ catalogue PDF hoặc tải PDF mới cho lần lưu này.',
+            'gallery_images.max' => 'Mỗi sản phẩm dùng tối đa '.Product::MAX_GALLERY_IMAGES.' ảnh trong bộ ảnh.',
+            'gallery_images.*.mimes' => 'Ảnh trong bộ ảnh phải là JPEG, PNG hoặc WebP.',
+            'gallery_images.*.max' => 'Mỗi ảnh trong bộ ảnh tối đa 5 MB.',
+            'gallery_images.*.uploaded' => 'Không tải được ảnh trong bộ ảnh. Hãy chọn ảnh dưới 5 MB và thử lại.',
         ]);
 
         $uploads = [];
+        $galleryUploads = [];
         try {
             ArticleMedia::store($request->file('article_images', []), $uploads);
+            foreach (array_filter($request->file('gallery_images', [])) as $image) {
+                $galleryUploads[] = SiteMedia::store($image);
+            }
             if (isset($data['body'])) {
                 $data['body'] = $this->presenter->editorBody($data['body']);
             }
@@ -201,7 +218,7 @@ class StaffProductController extends Controller
                 }
             }
 
-            [$saved, $detached] = DB::transaction(function () use ($product, $data, $uploads): array {
+            [$saved, $detached] = DB::transaction(function () use ($product, $data, $uploads, $galleryUploads): array {
                 $groupIds = array_unique(array_filter([$product?->category_id, (int) $data['category_id']]));
                 $groups = ProductCategory::query()->whereKey($groupIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $category = $groups->get((int) $data['category_id']);
@@ -233,6 +250,11 @@ class StaffProductController extends Controller
                 }
                 $current->save();
                 $this->saveVariants($current, $data['variants'] ?? []);
+                $removeGalleryIds = $data['remove_gallery_images'] ?? [];
+                if ($removeGalleryIds || $galleryUploads) {
+                    $this->saveGallery($current, $removeGalleryIds, $galleryUploads);
+                    $detached = [...$detached, ...$removeGalleryIds];
+                }
                 if (array_key_exists('body', $data)) {
                     $detached = [...$detached, ...ArticleMedia::sync($current, $uploads)];
                 }
@@ -240,7 +262,7 @@ class StaffProductController extends Controller
                 return [$current, array_unique(array_filter($detached))];
             }, 3);
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete(array_column($uploads, 'storage_path'));
+            Storage::disk('local')->delete(array_column([...$uploads, ...$galleryUploads], 'storage_path'));
 
             if ($exception instanceof UniqueConstraintViolationException) {
                 $field = str_contains($exception->getMessage(), 'product_variants') ? 'variants' : 'slug';
@@ -259,6 +281,23 @@ class StaffProductController extends Controller
         $redirect = redirect()->route('staff.products.edit', $saved, 303)->with('status', 'Đã lưu sản phẩm.');
 
         return ArticleMedia::saveResponse($request, $redirect);
+    }
+
+    private function saveGallery(Product $product, array $removeIds, array $uploads): void
+    {
+        $gallery = $product->galleryImages();
+        $existing = $gallery->pluck('media_files.id')->all();
+        if (array_diff($removeIds, $existing)) {
+            throw ValidationException::withMessages(['gallery_images' => 'Bộ ảnh đã thay đổi. Hãy tải lại trang trước khi lưu.']);
+        }
+        if (count($existing) - count($removeIds) + count($uploads) > Product::MAX_GALLERY_IMAGES) {
+            throw ValidationException::withMessages(['gallery_images' => 'Mỗi sản phẩm dùng tối đa '.Product::MAX_GALLERY_IMAGES.' ảnh trong bộ ảnh. Hãy gỡ bớt ảnh rồi lưu lại.']);
+        }
+
+        $gallery->detach($removeIds);
+        foreach ($uploads as $image) {
+            $gallery->attach(MediaFile::create($image)->id);
+        }
     }
 
     private function uniqueSlug(string $name): string

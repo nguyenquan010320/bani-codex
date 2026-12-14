@@ -28,13 +28,15 @@ for (const { label, width, product, variant } of cases) {
         await card.getByRole('link', { name: 'Xem chi tiết ' + product, exact: true }).click();
         await expect(page.getByRole('heading', { name: product, exact: true })).toBeVisible();
         const variants = page.locator('select[name="product_variant_id"]');
+        await expect(variants).toHaveCount(0);
+        await page.locator('#product-quote').getByRole('button', { name: 'Nhận báo giá', exact: true }).click();
+        await expect(page.locator('form[action$="/bao-gia"]')).toBeVisible();
         if (variant) {
-            await variants.selectOption({ label: variant });
+            const variantId = await variants.locator('option').filter({ hasText: variant }).getAttribute('value');
+            await variants.selectOption(variantId);
         } else {
             await expect(variants).toHaveCount(0);
         }
-        await page.locator('#product-quote').getByRole('button', { name: 'Nhận báo giá', exact: true }).click();
-        await expect(page.locator('form[action$="/bao-gia"]')).toBeVisible();
         const sendQuote = page.getByRole('button', { name: 'Gửi yêu cầu báo giá', exact: true });
         await sendQuote.click();
         await expect(page.locator('#error-name')).toBeVisible();

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\MediaFile;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductVariant;
@@ -40,15 +41,42 @@ class CataloguePresenter
 
     public function product(Product $product, bool $preview = false): array
     {
+        $article = $product->body === null
+            ? ['html' => null, 'images' => []]
+            : ArticleMedia::renderWithImages($product, $this->editorBody($product->body), $preview);
+
+        $disk = Storage::disk('local');
+        $gallery = $product->galleryImages->filter(fn (MediaFile $image) => $disk->exists($image->storage_path))
+            ->map(fn (MediaFile $image): array => $this->galleryImage($product, $image, $preview))
+            ->all();
+
         return $this->card($product, $preview) + [
             'id' => $product->id,
             'slug' => $product->slug,
             'category' => $this->category($product->category),
-            'bodyHtml' => $product->body === null ? null : ArticleMedia::render($product, $this->editorBody($product->body), $preview),
+            'bodyHtml' => $article['html'],
+            'galleryImages' => array_values(array_filter(
+                $gallery ?: $article['images'],
+                fn (array $image): bool => (int) $image['id'] !== (int) $product->cover_file_id,
+            )),
             'unit' => $product->unit,
-            'catalogueUrl' => $product->catalogueFile && Storage::disk('local')->exists($product->catalogueFile->storage_path)
-                ? $this->mediaUrl($product, 'catalogue', $preview) : null,
+            'catalogueUrl' => $product->catalogueFile && $disk->exists($product->catalogueFile->storage_path)
+                ? url()->query($this->mediaUrl($product, 'catalogue', $preview), ['view' => 1]) : null,
         ];
+    }
+
+    public function quoteProduct(Product $product): array
+    {
+        $card = $this->card($product);
+        if (!$card['cover']) {
+            $disk = Storage::disk('local');
+            $image = $product->galleryImages()->get()->first(fn (MediaFile $file): bool => $disk->exists($file->storage_path));
+            if ($image) {
+                $card['cover'] = $this->galleryImage($product, $image, false);
+            }
+        }
+
+        return $card + ['id' => $product->id, 'unit' => $product->unit];
     }
 
     public function variants(Product $product): array
@@ -99,6 +127,23 @@ class CataloguePresenter
         }
 
         return (new HtmlSanitizer($config))->sanitize($body);
+    }
+
+    private function galleryImage(Product $product, MediaFile $image, bool $preview): array
+    {
+        $url = $preview
+            ? route('staff.products.gallery-media', ['product' => $product->id, 'file' => $image->id])
+            : route('catalogue.gallery-media', ['slug' => $product->slug, 'file' => $image->id]);
+
+        return [
+            'id' => $image->id,
+            'url' => $url,
+            'alt' => $image->alt_text ?: $product->name,
+            'srcset' => $preview || ! ResponsiveCover::available() ? [] : array_map(
+                fn (int $width): string => url()->query($url, ['w' => $width])." {$width}w",
+                ResponsiveCover::WIDTHS,
+            ),
+        ];
     }
 
     private function mediaUrl(Product $product, string $kind, bool $preview): string

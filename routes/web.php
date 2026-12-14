@@ -51,6 +51,7 @@ Route::get('/san-pham', [CatalogueController::class, 'index'])->name('catalogue.
 Route::get('/san-pham/nhom/{slug}', [CatalogueController::class, 'index'])->name('catalogue.category');
 Route::get('/san-pham/{slug}', [CatalogueController::class, 'show'])->name('catalogue.show');
 Route::get('/san-pham/{slug}/anh-noi-dung/{file}', [CatalogueController::class, 'articleImage'])->whereNumber('file')->name('catalogue.article-media');
+Route::get('/san-pham/{slug}/bo-anh/{file}', [CatalogueController::class, 'galleryImage'])->whereNumber('file')->name('catalogue.gallery-media');
 Route::get('/san-pham/{slug}/tep/{kind}', [CatalogueController::class, 'media'])
     ->whereIn('kind', ['cover', 'catalogue'])->name('catalogue.media');
 
@@ -126,6 +127,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::post('/{product}', 'update')->whereNumber('product')->name('update');
                 Route::get('/{product}/xem-truoc', 'preview')->whereNumber('product')->name('preview');
                 Route::get('/{product}/anh-noi-dung/{file}', 'articleImage')->whereNumber(['product', 'file'])->name('article-media');
+                Route::get('/{product}/bo-anh/{file}', 'galleryImage')->whereNumber(['product', 'file'])->name('gallery-media');
                 Route::get('/{product}/tep/{kind}', 'media')->whereNumber('product')->whereIn('kind', ['cover', 'catalogue'])->name('media');
                 Route::post('/{product}/xuat-ban', 'publish')->whereNumber('product')->name('publish');
                 Route::post('/{product}/an', 'hide')->whereNumber('product')->name('hide');

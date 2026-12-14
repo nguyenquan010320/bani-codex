@@ -34,9 +34,9 @@ for (const { role, letter, width, category } of [
     { role: 'admin', letter: 'E', width: 1280, category: 'Tấm panel ALC' },
     { role: 'editor', letter: 'F', width: 390, category: 'Gạch AAC' },
 ]) {
-    test(role + ' sửa và công bố Tin tức, Sản phẩm; phiên khách thấy đúng dữ liệu', async ({ page, browser, baseURL }) => {
+    test(role + ' sửa và công bố Tin tức, Sản phẩm; phiên khách thấy đúng dữ liệu', async ({ page, browser, baseURL }, testInfo) => {
         await page.setViewportSize({ width, height: 900 });
-        const guest = await browser.newPage({ baseURL, viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+        const guest = await browser.newPage({ baseURL, viewport: { width, height: 900 }, hasTouch: width === 390, reducedMotion: 'reduce' });
         const slug = 'noi-bat-thu-' + letter.toLowerCase();
         const cover = 'public/illustrations/stitch-alc-panels.jpg';
         const postCover = 'public/illustrations/stitch-fine-art.jpg';
@@ -65,14 +65,24 @@ for (const { role, letter, width, category } of [
 
             await page.goto(products);
             await page.getByRole('link', { name: 'Sản phẩm thử ' + letter, exact: true }).click();
-            const name = 'Sản phẩm đã chỉnh ' + letter;
+            const name = 'Phù điêu nghệ thuật trang trí nội ngoại thất cho công trình thử nghiệm ' + letter;
             const body = 'Nội dung sản phẩm sau khi cập nhật ' + letter;
             const variant = 'Quy cách thử ' + letter;
-            const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
+            const sampleDocument = await browser.newPage();
+            await sampleDocument.setContent('<h1>Catalogue kỹ thuật mẫu</h1><p>Tài liệu dùng để kiểm tra đọc PDF.</p>');
+            const pdf = await sampleDocument.pdf();
+            await sampleDocument.close();
             await page.locator('[name=name]').fill(name);
             await typeArticle(page, body);
+            const chooser = page.waitForEvent('filechooser');
+            await page.getByRole('button', { name: 'Chèn ảnh mới', exact: true }).click();
+            await (await chooser).setFiles('public/illustrations/stitch-aac-installation.jpg');
+            await articleField(page).getByLabel('Chú thích ảnh').fill('Ảnh chụp lúc lắp đặt');
             await page.locator('[name=category_id]').selectOption({ label: category });
             await page.locator('[name=cover]').setInputFiles(cover);
+            const projectPhoto = 'public/illustrations/stitch-aac-installation.jpg';
+            const galleryPhotos = [projectPhoto, 'public/illustrations/stitch-aac-closeup.jpg'];
+            if (role === 'admin') await page.locator('[name="gallery_images[]"]').setInputFiles(galleryPhotos);
             await page.locator('[name=catalogue]').setInputFiles({ name: 'catalogue-thu.pdf', mimeType: 'application/pdf', buffer: pdf });
             await page.getByRole('button', { name: 'Thêm quy cách' }).click();
             await page.locator('#variants input[name$="[label]"]').fill(variant);
@@ -80,7 +90,8 @@ for (const { role, letter, width, category } of [
             await save(page, 'Lưu nháp', 'Đã lưu sản phẩm.');
             await page.reload();
             await expect(page.locator('[name=name]')).toHaveValue(name);
-            await expect(articleField(page)).toHaveText(body);
+            await expect(articleField(page)).toContainText(body);
+            await expect(articleField(page).getByLabel('Chú thích ảnh')).toHaveValue('Ảnh chụp lúc lắp đặt');
             await expect(page.locator('[name=category_id] option:checked')).toHaveText(category);
             await expect(page.locator('#variants input[name$="[label]"]')).toHaveValue(variant);
             await expect(page.getByText('catalogue-thu.pdf', { exact: true })).toBeVisible();
@@ -88,6 +99,9 @@ for (const { role, letter, width, category } of [
             const productEdit = page.url();
             await page.getByRole('link', { name: 'Xem trước', exact: true }).click();
             await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+            const draftPhoto = await page.locator('[data-gallery-image]').nth(1).getAttribute('href');
+            expect((await guest.request.get(draftPhoto, { maxRedirects: 0 })).status()).toBe(302);
+            expect(new URL(draftPhoto).pathname).toMatch(role === 'admin' ? /\/bo-anh\/\d+$/ : /\/anh-noi-dung\/\d+$/);
             expect((await guest.goto('/san-pham/' + slug)).status()).toBe(404);
             await page.goto(productEdit);
             await save(page, 'Xuất bản', 'Đã xuất bản sản phẩm.');
@@ -98,15 +112,59 @@ for (const { role, letter, width, category } of [
             await guest.getByRole('link', { name: 'Xem chi tiết ' + name, exact: true }).click();
             await expect(guest).toHaveURL(new RegExp('/san-pham/' + slug + '$'));
             await expect(guest.getByText(body, { exact: true })).toBeVisible();
-            await verifyImage(guest, guest.locator('.product-detail__cover img'), cover);
-            const download = await guest.request.get(await guest.getByRole('link', { name: 'Tải catalogue PDF' }).getAttribute('href'));
-            expect(download.headers()['content-type']).toContain('application/pdf');
-            expect(await download.body()).toEqual(pdf);
-            await guest.locator('#product-detail-variant').selectOption({ label: variant });
-            await guest.getByRole('button', { name: 'Nhận báo giá quy cách đã chọn' }).click();
-            await expect(guest).toHaveURL(/\/bao-gia\?product_id=\d+&product_variant_id=\d+$/);
-            await expect(guest.locator('#quote-selected-product')).toHaveValue(name);
-            await expect(guest.locator('#field-product_variant_id option:checked')).toContainText(variant);
+            const largePhoto = guest.locator('.product-detail__cover img');
+            await verifyImage(guest, largePhoto, cover);
+            const thumbnails = guest.locator('[data-gallery-image]');
+            await expect(thumbnails).toHaveCount(role === 'admin' ? 3 : 2);
+            const firstPhoto = await largePhoto.getAttribute('src');
+            const frameSize = await largePhoto.boundingBox();
+            if (width === 390) await thumbnails.nth(1).tap();
+            else await thumbnails.nth(1).press('Enter');
+            await expect(thumbnails.nth(1)).toHaveAttribute('aria-current', 'true');
+            await expect(largePhoto).toHaveAttribute('src', role === 'admin' ? /\/bo-anh\/\d+$/ : /\/anh-noi-dung\/\d+$/);
+            await verifyImage(guest, largePhoto, projectPhoto);
+            if (role === 'admin') {
+                expect(new URL(await thumbnails.nth(2).getAttribute('href')).pathname).toMatch(/\/bo-anh\/\d+$/);
+                await verifyImage(guest, thumbnails.nth(2).locator('img'), galleryPhotos[1]);
+            }
+            const selectedSize = await largePhoto.boundingBox();
+            expect([selectedSize.width, selectedSize.height]).toEqual([frameSize.width, frameSize.height]);
+            expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            const gallery = await guest.locator('.product-detail__gallery').boundingBox();
+            const details = await guest.locator('.product-detail__details').boundingBox();
+            const description = await guest.getByRole('region', { name: 'Thông tin sản phẩm' }).boundingBox();
+            expect(description.y).toBeGreaterThanOrEqual(Math.max(gallery.y + gallery.height, details.y + details.height));
+            expect(description.x).toBe(gallery.x);
+            expect(description.x + description.width).toBeCloseTo(details.x + details.width, 1);
+            await guest.locator('.product-detail__layout').screenshot({ path: testInfo.outputPath('thu-vien-san-pham-' + width + '.png') });
+            await thumbnails.first().click();
+            await expect(largePhoto).toHaveAttribute('src', firstPhoto);
+            const catalogue = guest.getByRole('link', { name: 'Xem catalogue PDF' });
+            await expect(catalogue).toHaveAttribute('target', '_blank');
+            await expect(catalogue).not.toHaveAttribute('download', /.*/);
+            const pdfResponse = await guest.request.get(await catalogue.getAttribute('href'));
+            expect(pdfResponse.headers()['content-type']).toContain('application/pdf');
+            expect(pdfResponse.headers()['content-disposition']).toMatch(/^inline/);
+            expect(await pdfResponse.body()).toEqual(pdf);
+            const opened = guest.waitForEvent('popup');
+            await catalogue.click();
+            const pdfTab = await opened;
+            try {
+                await expect(pdfTab).toHaveURL(await catalogue.getAttribute('href'));
+            } finally {
+                await pdfTab.close();
+            }
+            await expect(guest.getByRole('heading', { name: 'Bảng quy cách sản phẩm' })).toHaveCount(0);
+            await guest.locator('#product-quote').getByRole('button', { name: 'Nhận báo giá', exact: true }).click();
+            await expect(guest).toHaveURL(/\/bao-gia\?product_id=\d+$/);
+            const selectedProduct = guest.locator('#quote-selected-product');
+            await expect(selectedProduct).toHaveText(name);
+            const productBox = await guest.locator('.quote-summary__product').boundingBox();
+            expect((await selectedProduct.boundingBox()).width).toBeGreaterThan(productBox.width / 2);
+            expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            await guest.locator('#field-product_variant_id').selectOption({ label: variant + ' (tấm)' });
+            await expect(guest.locator('[data-quote-variant-summary]')).toHaveText(variant);
+            await guest.locator('.quote-layout').screenshot({ path: testInfo.outputPath('bao-gia-' + width + '.png') });
         } finally {
             await guest.close();
         }

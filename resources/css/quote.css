@@ -51,9 +51,14 @@
 
 .quote-summary__product {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: clamp(64px, 8vw, 100px) minmax(0, 1fr);
     align-items: center;
     gap: 12px;
+}
+
+.quote-summary__media,
+.quote-summary__text {
+    min-width: 0;
 }
 
 .quote-summary__image {
@@ -93,6 +98,7 @@
     color: var(--home-green);
     font-size: 16px;
     line-height: 22px;
+    overflow-wrap: anywhere;
 }
 
 .quote-summary__facts,
@@ -114,8 +120,10 @@
 .quote-summary__facts dd,
 .quote-summary__specs dd {
     margin: 0;
+    min-width: 0;
     color: var(--home-green);
     text-align: end;
+    overflow-wrap: anywhere;
 }
 
 .quote-summary__link {
@@ -137,6 +145,12 @@
     background: var(--home-card-surface);
     border: 1px solid var(--home-border);
     border-radius: var(--home-radius);
+}
+
+.quote-panel__title {
+    margin: 0 0 20px;
+    color: var(--home-green);
+    font: 700 clamp(20px, 2vw, 24px) / 1.3 var(--home-heading);
 }
 
 .quote-panel > .alert:not(:last-child) {
@@ -202,6 +216,13 @@
     margin-inline-start: auto;
 }
 
+@media (max-width: 639px) {
+    .quote-page .quote-form__actions .btn {
+        width: 100%;
+        margin-inline-start: 0;
+    }
+}
+
 @media (min-width: 1024px) {
     .quote-section {
         padding-block: 64px;
@@ -210,6 +231,15 @@
     .quote-layout {
         grid-template-columns: repeat(12, minmax(0, 1fr));
         gap: 32px;
+    }
+
+    .quote-layout--general {
+        grid-template-columns: minmax(0, 740px);
+        justify-content: center;
+    }
+
+    .quote-layout--general > :is(.quote-summary, .quote-panel) {
+        grid-column: 1;
     }
 
     .quote-summary {
@@ -228,7 +258,6 @@
     }
 
     .quote-summary__product {
-        grid-template-columns: 80px minmax(0, 1fr);
         gap: 16px;
     }
 

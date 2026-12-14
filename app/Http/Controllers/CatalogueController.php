@@ -44,12 +44,11 @@ class CatalogueController extends Controller
 
     public function show(string $slug): View
     {
-        $product = Product::published()->with(['category', 'publicVariants', 'coverFile', 'catalogueFile'])
+        $product = Product::published()->with(['category', 'coverFile', 'catalogueFile', 'galleryImages'])
             ->where('slug', $slug)->firstOrFail();
 
         return Screen::render('catalogue.show', [
             'product' => $this->presenter->product($product),
-            'variants' => $this->presenter->variants($product),
             'quoteUrl' => route('inquiries.quote'),
             'preview' => false,
         ]);
@@ -60,6 +59,19 @@ class CatalogueController extends Controller
         $product = Product::published()->where('slug', $slug)->firstOrFail();
 
         return SiteMedia::image($product->articleImages()->whereKey($file)->first());
+    }
+
+    public function galleryImage(Request $request, string $slug, int $file): BinaryFileResponse|StreamedResponse
+    {
+        $product = Product::published()->where('slug', $slug)->firstOrFail();
+        $image = $product->galleryImages()->whereKey($file)->firstOrFail();
+        $width = $request->query('w');
+        if (is_string($width) && in_array((int) $width, ResponsiveCover::WIDTHS, true)
+            && $width === (string) (int) $width && ($response = ResponsiveCover::response($request, $image, (int) $width))) {
+            return $response;
+        }
+
+        return SiteMedia::image($image);
     }
 
     public function media(Request $request, string $slug, string $kind): BinaryFileResponse|StreamedResponse
@@ -78,19 +90,27 @@ class CatalogueController extends Controller
             }
         }
 
-        return self::mediaResponse($product, $kind);
+        return self::mediaResponse($product, $kind, $request->boolean('view'));
     }
 
-    public static function mediaResponse(Product $product, string $kind): StreamedResponse
+    public static function mediaResponse(Product $product, string $kind, bool $inlineCatalogue = false): BinaryFileResponse|StreamedResponse
     {
         $file = $kind === 'cover' ? $product->coverFile : $product->catalogueFile;
         $disk = Storage::disk('local');
         abort_unless($file && $disk->exists($file->storage_path), 404);
 
-        return $disk->response($file->storage_path, $file->original_name, [
+        $headers = [
             'Content-Type' => $file->mime_type,
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
-        ], $kind === 'cover' ? 'inline' : 'attachment');
+        ];
+
+        if ($kind === 'catalogue' && $inlineCatalogue) {
+            abort_unless($file->mime_type === 'application/pdf', 404);
+
+            return response()->download($disk->path($file->storage_path), $file->original_name, $headers, 'inline')->setPrivate();
+        }
+
+        return $disk->response($file->storage_path, $file->original_name, $headers, $kind === 'cover' ? 'inline' : 'attachment');
     }
 }
