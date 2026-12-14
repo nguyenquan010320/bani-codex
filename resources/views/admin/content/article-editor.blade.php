@@ -2,7 +2,13 @@
     $withCaptions = $withCaptions ?? false;
     $editorImages = $withCaptions ? $editorRecord?->articleImages : $editorRecord?->images;
 @endphp
-<div class="project-editor" data-project-editor @if($withCaptions) data-editor-captions @endif>
+<div class="project-editor" data-project-editor
+    @if($withCaptions)
+        data-editor-captions
+        data-max-new-images="{{ \App\Support\ArticleMedia::MAX_NEW_IMAGES }}"
+        data-max-file-uploads="{{ (int) ini_get('max_file_uploads') }}"
+        data-server-file-bytes="{{ \Illuminate\Http\UploadedFile::getMaxFilesize() }}"
+    @endif>
     <label class="form-label" id="project-body-label" for="project-body">Nội dung chi tiết</label>
     <textarea class="form-textarea" id="project-body" name="body" rows="8">{{ $editorBody }}</textarea>
     <template data-project-editor-body>{!! $editorBody !!}</template>

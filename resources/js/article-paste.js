@@ -148,7 +148,7 @@ export function articlePaste(limits, library) {
         event.preventDefault();
         const html = data.getData('text/html');
         const text = data.getData('text/plain');
-        const images = pastedImages(data, library);
+        const images = pastedImages(data, library, limits.maxNewImages);
         let slice;
         if (html) {
             const root = cleanClipboard(html, limits, images);

@@ -1,9 +1,10 @@
 import { Editor, Node } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
+import { NodeSelection } from '@tiptap/pm/state';
 import { TableKit } from '@tiptap/extension-table';
 import { editorImages, makeButton } from './editor-images.js';
-import { maxNewImages, readableImage } from './clipboard-images.js';
+import { maxImageBytes, readableImage } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
 
 // Keep the existing private media references in the HTML. Only the editor
@@ -184,10 +185,14 @@ export function initArticleEditor(root) {
     const source = root.querySelector('textarea');
     const mount = root.querySelector('[data-article-mount]');
     const size = root.querySelector('[data-size]');
+    const maxNewImages = Number(root.dataset.maxNewImages);
+    const maxFileUploads = Number(root.dataset.maxFileUploads);
+    const serverFileBytes = Number(root.dataset.serverFileBytes);
     const library = editorImages(root, readableImage);
     const limits = {
         min: +size.dataset.min, max: +size.dataset.max,
         colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
+        maxNewImages,
         fonts: Array.from(root.querySelector('[data-font]').options, el => el.value),
     };
 
@@ -217,7 +222,16 @@ export function initArticleEditor(root) {
         },
     });
     initToolbar(root, editor, limits);
-    const insert = key => editor.chain().focus().insertContent({ type: 'articleImage', attrs: { key } }).run();
+    function insert(key) {
+        const selection = editor.state.selection;
+        const image = { type: 'articleImage', attrs: { key } };
+        const chain = editor.chain().focus();
+        if (selection instanceof NodeSelection && selection.node.type.name === 'articleImage') {
+            chain.insertContentAt(selection.to, image).run();
+        } else {
+            chain.insertContent(image).run();
+        }
+    }
     root.querySelector('[data-editor-upload]').addEventListener('click', () => library.chooseFile(insert));
     root.querySelector('[data-editor-insert]')?.addEventListener('click', () => insert(library.existing.value));
 
@@ -237,11 +251,32 @@ export function initArticleEditor(root) {
         const figures = Array.from(mount.querySelectorAll('figure[data-project-image]'));
         const pending = figures.filter(figure => !figure.querySelector('img'));
         const fresh = figures.filter(figure => figure.dataset.projectImage.startsWith('new-'));
-        if (!pending.length && fresh.length <= maxNewImages) return;
+        const files = [...source.form.elements]
+            .filter(input => input.type === 'file' && !input.disabled)
+            .flatMap(input => [...input.files].map(file => ({ input, file })));
+        const oversize = files.find(({ input, file }) => input.name === 'cover' && file.size > maxImageBytes);
+        const beyondServerLimit = serverFileBytes > 0 && files.some(({ file }) => file.size > serverFileBytes);
+        let message, target;
+        if (fresh.length > maxNewImages) {
+            message = 'Mỗi lần lưu chỉ nhận tối đa ' + maxNewImages + ' ảnh mới trong bài. Hãy gỡ bớt ảnh, lưu rồi chèn tiếp.';
+            target = fresh[maxNewImages];
+        } else if (pending.length) {
+            message = 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.';
+            target = pending[0];
+        } else if (maxFileUploads > 0 && files.length > maxFileUploads) {
+            message = 'Máy chủ chỉ nhận tối đa ' + maxFileUploads + ' tệp mỗi lần lưu, tính cả ảnh đại diện và catalogue. Hãy gỡ bớt ảnh mới hoặc bỏ chọn tệp đính kèm, lưu rồi chèn tiếp.';
+        } else if (oversize) {
+            message = 'Ảnh đại diện có dung lượng tối đa 5 MB. Hãy giảm dung lượng hoặc chọn ảnh khác rồi lưu lại.';
+            target = oversize.input;
+        } else if (beyondServerLimit) {
+            const limit = new Intl.NumberFormat('vi-VN').format(serverFileBytes / (1024 * 1024));
+            message = 'Máy chủ chỉ nhận tệp tối đa ' + limit + ' MB. Hãy giảm dung lượng hoặc chọn tệp khác rồi lưu lại.';
+        }
+        if (!message) return;
         event.preventDefault();
         error.hidden = false;
-        error.textContent = pending.length ? 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.' : `Chỉ tải tối đa ${maxNewImages} ảnh mới mỗi lần lưu.`;
-        (pending[0] ?? fresh[maxNewImages]).scrollIntoView({ block: 'center' });
+        error.textContent = message;
+        (target ?? error).scrollIntoView({ block: 'center' });
     }, true);
     source.hidden = true;
     root.querySelector('[data-project-editor-controls]').hidden = false;

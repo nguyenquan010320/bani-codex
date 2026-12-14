@@ -1,5 +1,4 @@
-const maxBytes = 5 * 1024 * 1024;
-export const maxNewImages = 20;
+export const maxImageBytes = 5 * 1024 * 1024;
 
 // Word may expose file:/// locations in HTML but include the corresponding
 // PNG/JPEG bytes in RTF. Ignore WMF fallbacks, never read local/remote URLs.
@@ -10,7 +9,7 @@ function wordPictures(rtf) {
         const offset = header.search(match[1] === 'png' ? /89504e470d0a1a0a/i : /ffd8ff/i);
         if (offset < 0) return null;
         const end = rtf.indexOf('}', start + offset);
-        if (end < 0 || end - start > maxBytes * 2.2) return null;
+        if (end < 0 || end - start > maxImageBytes * 2.2) return null;
         return { type: 'image/' + match[1], hex: rtf.slice(start + offset, end) };
     });
 }
@@ -21,12 +20,12 @@ function embeddedFile({ src, word, file }, number) {
     if (word) {
         type = word.type;
         const hex = word.hex.replace(/\s/g, '');
-        if (!/^[a-f0-9]+$/i.test(hex) || hex.length % 2 || hex.length > 2 * maxBytes) return;
+        if (!/^[a-f0-9]+$/i.test(hex) || hex.length % 2 || hex.length > 2 * maxImageBytes) return;
         bytes = new Uint8Array(hex.length / 2);
         for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     } else {
         const prefix = src.match(/^data:(image\/(?:png|jpeg|webp));base64,/i);
-        if (!prefix || src.length > maxBytes * 1.4) return;
+        if (!prefix || src.length > maxImageBytes * 1.4) return;
         type = prefix[1].toLowerCase();
         const raw = atob(src.slice(prefix[0].length));
         bytes = Uint8Array.from(raw, ch => ch.charCodeAt(0));
@@ -37,7 +36,7 @@ function embeddedFile({ src, word, file }, number) {
 // Returns the file typed by its actual bytes, or null when it is not a readable
 // JPEG, PNG or WebP. Downloads often keep a .jpg/.png name for WebP content.
 export async function readableImage(file) {
-    if (!file || file.size > maxBytes) return null;
+    if (!file || file.size > maxImageBytes) return null;
     const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
     const header = String.fromCharCode(...head);
     const mime = header.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
@@ -46,13 +45,14 @@ export async function readableImage(file) {
     if (!mime) return null;
     const bitmap = await createImageBitmap(file);
     bitmap.close();
-    if (mime === file.type) return file;
     const extension = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+    const validExtension = mime === 'image/jpeg' ? /\.jpe?g$/i.test(file.name) : file.name.toLowerCase().endsWith('.' + extension);
+    if (mime === file.type && validExtension) return file;
     const name = (file.name || 'anh').replace(/\.[^.]*$/, '') + '.' + extension;
     return new File([file], name, { type: mime, lastModified: file.lastModified });
 }
 
-export function pastedImages(data, library) {
+export function pastedImages(data, library, maxNewImages) {
     const files = Array.from(data.files).filter(file => file.type.startsWith('image/'));
     const pictures = [];
     function placeholder(el) {
