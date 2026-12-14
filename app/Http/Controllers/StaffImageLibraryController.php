@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\MediaFile;
 use App\Support\Screen;
 use App\Support\SiteMedia;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +34,8 @@ class StaffImageLibraryController extends Controller
         $fields = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'page' => ['nullable', 'integer', 'min:1']]);
         $search = trim($fields['q'] ?? '');
         $items = MediaFile::inArticleLibrary()
+            ->select('media_files.*')
+            ->selectSub(DB::table('article_images')->selectRaw('count(*)')->whereColumn('media_file_id', 'media_files.id'), 'article_uses')
             ->when($search !== '', fn ($query) => $query->where('original_name', 'like', '%'.$search.'%'))
             ->latest('id')->paginate(24);
 
@@ -79,12 +83,40 @@ class StaffImageLibraryController extends Controller
         return SiteMedia::image(MediaFile::inArticleLibrary()->findOrFail($file));
     }
 
+    public function destroy(int $file): JsonResponse
+    {
+        $image = MediaFile::inArticleLibrary()->findOrFail($file);
+
+        try {
+            // Restrictive foreign keys also protect a reference added after the list loaded.
+            abort_unless($image->delete(), 404);
+        } catch (QueryException $exception) {
+            if (($exception->errorInfo[0] ?? null) !== '23000') {
+                throw $exception;
+            }
+
+            return response()->json([
+                'message' => 'Ảnh đang được sử dụng. Hãy gỡ ảnh khỏi các bài đang dùng và lưu bài trước khi xóa.',
+            ], 409);
+        }
+
+        $removed = SiteMedia::removeFiles($image);
+
+        return response()->json([
+            'message' => $removed
+                ? 'Đã xóa ảnh '.$image->original_name.' khỏi thư viện.'
+                : 'Đã gỡ ảnh '.$image->original_name.' khỏi thư viện. Tệp còn trong kho, cần người quản trị kiểm tra.',
+        ]);
+    }
+
     private function describe(MediaFile $file): array
     {
         return [
             'id' => $file->id,
             'name' => $file->original_name,
             'url' => route('staff.image-library.image', $file),
+            'deleteUrl' => route('staff.image-library.destroy', $file),
+            'uses' => (int) $file->article_uses,
         ];
     }
 }

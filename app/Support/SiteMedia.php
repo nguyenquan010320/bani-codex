@@ -47,14 +47,32 @@ class SiteMedia
         ], 'inline');
     }
 
+    public static function removeFiles(MediaFile $file): bool
+    {
+        try {
+            $disk = Storage::disk('local');
+            $removed = $disk->delete($file->storage_path) || ! $disk->exists($file->storage_path);
+            ResponsiveCover::forget($file);
+
+            if (! $removed) {
+                report(new RuntimeException('Không xóa được tệp ảnh '.$file->id));
+            }
+
+            return $removed;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+    }
+
     public static function deleteIfUnused(int $fileId): void
     {
         try {
             $file = MediaFile::find($fileId);
             // Restrictive foreign keys protect references from every section.
             if ($file && ! $file->in_article_library && $file->delete()) {
-                Storage::disk('local')->delete($file->storage_path);
-                ResponsiveCover::forget($file);
+                self::removeFiles($file);
             }
         } catch (Throwable $exception) {
             if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {

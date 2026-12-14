@@ -98,6 +98,7 @@ for (const section of ['trang-noi-dung', 'linh-vuc', 'san-pham']) {
         await button(page, 'Tải ảnh thay thế').click();
         await (await chooser).setFiles(other);
         await expect(editor.locator('figure img')).toHaveCount(2);
+        await expect(editor.locator('figure img').last()).toHaveAttribute('src', /\/thu-vien-anh\/anh\/\d+$/);
 
         await editor.locator('strong em u').click();
         await page.keyboard.press('End');

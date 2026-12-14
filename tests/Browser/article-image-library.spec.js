@@ -178,3 +178,47 @@ test('Chèn hai ảnh xen giữa các đoạn và dùng lại ảnh trong Sản 
         await guest.close();
     }
 });
+
+test('Lưu ảnh trước khi lưu bài, bảo vệ ảnh đang dùng và xóa được ảnh đã gỡ', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { form, body } = await prepare(page, 'thu-quan-ly-anh-khi-soan');
+    await body.fill('Bản đang soạn');
+    const chooser = page.waitForEvent('filechooser');
+    await button(form, 'Chèn ảnh mới').click();
+    await (await chooser).setFiles({ name: 'anh-tu-trinh-soan.webp', mimeType: 'image/webp', buffer: webp });
+    const image = body.locator('figure img');
+    await expect(image).toHaveAttribute('src', /\/thu-vien-anh\/anh\/\d+$/);
+    const asset = await image.getAttribute('src');
+    await button(form, 'Chèn ảnh từ thư viện').click();
+    const picker = page.getByRole('dialog', { name: 'Thư viện ảnh' });
+    const popup = page.waitForEvent('popup');
+    await picker.getByRole('link', { name: 'Quản lý thư viện ảnh (mở tab mới)' }).click();
+    const library = await popup;
+    try {
+        await expect(library).toHaveURL(url => url.pathname === libraryURL);
+        const remove = button(library, 'Xóa ảnh anh-tu-trinh-soan.webp');
+        await expect(remove).toBeEnabled();
+        library.once('dialog', dialog => dialog.dismiss());
+        await remove.click();
+        await expect(remove).toBeEnabled();
+
+        await button(picker, 'Đóng').click();
+        await save(page, form);
+        await library.reload();
+        await expect(remove).toBeDisabled();
+        await expect(library.locator('[data-library-grid]')).toContainText('Đang dùng trong 1 bài');
+        await button(body.locator('figure'), 'Gỡ ảnh khỏi bài').click();
+        await save(page, form);
+
+        await library.reload();
+        await expect(remove).toBeEnabled();
+        library.once('dialog', dialog => dialog.accept());
+        await remove.click();
+        await expect(library.locator('[data-library-action-status]')).toHaveText('Đã xóa ảnh anh-tu-trinh-soan.webp khỏi thư viện.');
+        await expect(remove).toHaveCount(0);
+        expect((await library.request.get(asset)).status()).toBe(404);
+        await expect(body).toContainText('Bản đang soạn');
+    } finally {
+        await library.close();
+    }
+});

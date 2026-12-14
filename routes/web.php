@@ -109,6 +109,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/danh-sach', 'items')->name('items');
                 Route::post('/tai-len', 'upload')->name('upload');
                 Route::get('/anh/{file}', 'image')->whereNumber('file')->name('image');
+                Route::post('/anh/{file}/xoa', 'destroy')->whereNumber('file')->name('destroy');
             });
 
         Route::controller(StaffProductController::class)->prefix('san-pham')->name('products.')

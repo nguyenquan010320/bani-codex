@@ -39,6 +39,14 @@
     overflow-wrap: anywhere;
     text-align: start;
 }
+.image-library__card {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+}
+.image-library__usage { margin: 0; }
+.image-library__card button { min-height: 44px; }
 .image-library__choose {
     display: block;
     min-width: 0;
@@ -62,7 +70,7 @@
 }
 .image-library [hidden],
 .image-library input[type=file][hidden],
-.image-library :is([data-library-uploads], [data-library-upload-status], [data-library-message]):empty { display: none; }
+.image-library :is([data-library-uploads], [data-library-upload-status], [data-library-action-status], [data-library-message]):empty { display: none; }
 .image-library-dialog {
     width: min(860px, calc(100% - 24px));
     max-height: calc(100dvh - 32px);

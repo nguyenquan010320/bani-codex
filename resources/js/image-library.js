@@ -1,5 +1,17 @@
 import { postEditorForm } from './editor-request.js';
-import { makeButton } from './editor-images.js';
+import { makeButton, pickImageFile } from './editor-images.js';
+
+export async function uploadLibraryImage(root, file) {
+    const bytes = Number(root.dataset.fileLimit);
+    if (file.size > bytes) {
+        const mb = new Intl.NumberFormat('vi-VN').format(bytes / (1024 * 1024));
+        throw new Error('Ảnh vượt quá ' + mb + ' MB. Hãy giảm dung lượng hoặc chọn tệp khác.');
+    }
+    const form = new FormData();
+    form.append('_token', root.dataset.csrf);
+    form.append('image', file);
+    return postEditorForm(root.dataset.uploadUrl, form, 'Không lưu được ảnh. Hãy thử lại.');
+}
 
 function thumbnail(item) {
     const figure = document.createElement('figure');
@@ -24,6 +36,7 @@ export function initImageLibrary(root, chooseImage) {
     const uploadButton = root.querySelector('[data-library-upload]');
     const uploads = root.querySelector('[data-library-uploads]');
     const uploadStatus = root.querySelector('[data-library-upload-status]');
+    const actionStatus = root.querySelector('[data-library-action-status]');
     let activePage = 1;
     let latestList = 0;
 
@@ -40,9 +53,10 @@ export function initImageLibrary(root, chooseImage) {
             if (!response.ok) throw new Error();
             const result = await response.json();
             if (request !== latestList) return;
+            if (page > result.lastPage) return load(result.lastPage);
             grid.replaceChildren(...result.items.map(item => {
                 const card = thumbnail(item);
-                if (!chooseImage) return card;
+                if (!chooseImage) return manage(item, card);
                 const button = makeButton('Chọn ảnh ' + item.name, () => chooseImage(item));
                 button.replaceChildren(card);
                 button.setAttribute('aria-label', 'Chọn ảnh ' + item.name);
@@ -60,6 +74,32 @@ export function initImageLibrary(root, chooseImage) {
         }
     }
 
+    function manage(item, figure) {
+        const card = document.createElement('div');
+        card.className = 'image-library__card';
+        const usage = document.createElement('p');
+        usage.className = 'form-hint image-library__usage';
+        usage.textContent = item.uses ? 'Đang dùng trong ' + item.uses + ' bài' : 'Chưa dùng trong bài';
+        const remove = makeButton('Xóa ảnh', async () => {
+            if (!window.confirm('Xóa vĩnh viễn ảnh “' + item.name + '” khỏi thư viện?')) return;
+            remove.disabled = true;
+            actionStatus.textContent = '';
+            const payload = new FormData();
+            payload.append('_token', root.dataset.csrf);
+            try {
+                const result = await postEditorForm(item.deleteUrl, payload, 'Chưa xóa được ảnh. Hãy tải lại danh sách rồi thử lại.');
+                actionStatus.textContent = result.message;
+            } catch (error) {
+                actionStatus.textContent = error.message;
+            }
+            await load(activePage);
+        });
+        remove.setAttribute('aria-label', 'Xóa ảnh ' + item.name);
+        remove.disabled = item.uses > 0;
+        card.append(figure, usage, remove);
+        return card;
+    }
+
     async function upload(file, row) {
         const name = document.createElement('strong');
         name.textContent = file.name;
@@ -67,15 +107,7 @@ export function initImageLibrary(root, chooseImage) {
         state.textContent = 'Đang tải…';
         row.replaceChildren(name, state);
         try {
-            const bytes = Number(root.dataset.fileLimit);
-            if (file.size > bytes) {
-                const mb = new Intl.NumberFormat('vi-VN').format(bytes / (1024 * 1024));
-                throw new Error('Ảnh vượt quá ' + mb + ' MB. Hãy giảm dung lượng hoặc chọn tệp khác.');
-            }
-            const form = new FormData();
-            form.append('_token', root.dataset.csrf);
-            form.append('image', file);
-            const item = await postEditorForm(root.dataset.uploadUrl, form, 'Không lưu được ảnh. Hãy thử lại.');
+            const item = await uploadLibraryImage(root, file);
             state.textContent = 'Đã tải: ' + item.name;
             if (chooseImage) row.append(makeButton('Chọn ảnh ' + item.name, () => chooseImage(item)));
             return true;
@@ -86,18 +118,9 @@ export function initImageLibrary(root, chooseImage) {
             });
             retry.setAttribute('aria-label', 'Thử lại ' + file.name);
             const replace = makeButton('Chọn tệp khác', () => {
-                const fileInput = document.createElement('input');
-                fileInput.type = 'file';
-                fileInput.accept = picker.accept;
-                fileInput.hidden = true;
-                row.append(fileInput);
-                fileInput.addEventListener('cancel', () => fileInput.remove(), { once: true });
-                fileInput.addEventListener('change', async () => {
-                    const [other] = fileInput.files;
-                    fileInput.remove();
-                    if (other && await upload(other, row)) load();
-                }, { once: true });
-                fileInput.click();
+                pickImageFile(row, async other => {
+                    if (await upload(other, row)) load();
+                });
             });
             replace.setAttribute('aria-label', 'Chọn tệp khác cho ' + file.name);
             row.append(retry, replace);

@@ -62,7 +62,7 @@ class ArticleMedia
         }
         $added = array_values(array_diff($references, $pending, $existing));
         if ($added !== []) {
-            $eligible = MediaFile::inArticleLibrary()->whereKey($added)->get(['id', 'storage_path']);
+            $eligible = MediaFile::inArticleLibrary()->whereKey($added)->orderBy('id')->lockForUpdate()->get(['id', 'storage_path']);
             $disk = Storage::disk('local');
             if ($eligible->count() !== count($added) || $eligible->contains(fn (MediaFile $file) => ! $disk->exists($file->storage_path))) {
                 throw ValidationException::withMessages(['body' => 'Ảnh chèn phải thuộc bài này hoặc có trong Thư viện ảnh. Hãy chọn lại ảnh chưa có quyền sử dụng hoặc đã mất tệp.']);

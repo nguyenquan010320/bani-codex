@@ -3,15 +3,15 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
 import { NodeSelection } from '@tiptap/pm/state';
 import { TableKit } from '@tiptap/extension-table';
-import { editorImages, makeButton } from './editor-images.js';
-import { maxImageBytes, readableImage } from './clipboard-images.js';
+import { editorImages, makeButton, pickImageFile } from './editor-images.js';
+import { maxImageBytes } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
-import { articleLibrary } from './image-library.js';
+import { articleLibrary, uploadLibraryImage } from './image-library.js';
 import { postEditorForm } from './editor-request.js';
 
 // Keep the existing private media references in the HTML. Only the editor
 // view needs the upload preview, caption input and remove button.
-function articleImage(library, chooseLibraryImage) {
+function articleImage(library, chooseLibraryImage, uploadImage) {
     return Node.create({
         name: 'articleImage',
         group: 'block',
@@ -54,9 +54,11 @@ function articleImage(library, chooseLibraryImage) {
                 actions.className = 'article-image-replacements';
                 actions.append(
                     makeButton('Chọn ảnh từ thư viện', () => chooseLibraryImage(newKey => updateAttributes({ key: newKey }))),
-                    makeButton('Tải ảnh thay thế', () => library.chooseFile(newKey => {
-                        if (newKey !== key) updateAttributes({ key: newKey });
-                    }, key, reason => showMissing('Ảnh thay thế chưa dùng được. ' + reason))),
+                    makeButton('Tải ảnh thay thế', () => uploadImage({
+                        onSuccess: newKey => updateAttributes({ key: newKey }),
+                        onStart: () => showMissing('Đang tải ảnh thay thế…', true),
+                        onError: message => showMissing('Ảnh thay thế chưa dùng được. ' + message),
+                    })),
                 );
                 preview.append(actions);
             }
@@ -201,14 +203,35 @@ export function initArticleEditor(root) {
     const maxNewImages = Number(root.dataset.maxNewImages);
     const maxFileUploads = Number(root.dataset.maxFileUploads);
     const serverFileBytes = Number(root.dataset.serverFileBytes);
-    const library = editorImages(root, readableImage);
-    const openLibrary = articleLibrary(root.querySelector('[data-editor-library-dialog]'));
-    const chooseLibraryImage = callback => openLibrary(item => {
+    const library = editorImages(root);
+    const form = source.form;
+    const error = root.querySelector('[data-image-error]');
+    const libraryDialog = root.querySelector('[data-editor-library-dialog]');
+    const libraryPanel = libraryDialog.querySelector('[data-image-library]');
+    const openLibrary = articleLibrary(libraryDialog);
+    let uploadsInFlight = 0;
+
+    function registerImage(item) {
         const option = new Option(item.name, String(item.id));
         option.dataset.src = item.url;
         library.gallery.set(option.value, option);
-        callback(option.value);
-    });
+        return option.value;
+    }
+    const chooseLibraryImage = callback => openLibrary(item => callback(registerImage(item)));
+
+    function uploadImage({ onSuccess, onStart, onError, onCancel }) {
+        pickImageFile(form, async file => {
+            uploadsInFlight++;
+            onStart?.();
+            try {
+                onSuccess(registerImage(await uploadLibraryImage(libraryPanel, file)));
+            } catch (failure) {
+                onError(file.name + ' — ' + failure.message);
+            } finally {
+                uploadsInFlight--;
+            }
+        }, onCancel);
+    }
     const limits = {
         min: +size.dataset.min, max: +size.dataset.max,
         colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
@@ -224,7 +247,7 @@ export function initArticleEditor(root) {
                 code: false, codeBlock: false, horizontalRule: false, strike: false,
                 link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { rel: null, target: null } },
             }),
-            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library, chooseLibraryImage),
+            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library, chooseLibraryImage, uploadImage),
         ],
         enablePasteRules: false,
         editorProps: {
@@ -242,17 +265,41 @@ export function initArticleEditor(root) {
         },
     });
     initToolbar(root, editor, limits);
-    function insert(key) {
-        const selection = editor.state.selection;
+    function insert(key, selection = editor.state.selection) {
         const image = { type: 'articleImage', attrs: { key } };
         const chain = editor.chain().focus();
         if (selection instanceof NodeSelection && selection.node.type.name === 'articleImage') {
             chain.insertContentAt(selection.to, image).run();
         } else {
-            chain.insertContent(image).run();
+            chain.command(({ tr }) => {
+                tr.setSelection(selection);
+                return true;
+            }).insertContent(image).run();
         }
     }
-    root.querySelector('[data-editor-upload]').addEventListener('click', () => library.chooseFile(insert));
+    const uploadButton = root.querySelector('[data-editor-upload]');
+    uploadButton.addEventListener('click', () => {
+        let position = editor.state.selection.getBookmark();
+        const track = ({ transaction }) => { position = position.map(transaction.mapping); };
+        const finish = () => {
+            editor.off('transaction', track);
+            uploadButton.disabled = false;
+        };
+        editor.on('transaction', track);
+        uploadButton.disabled = true;
+        uploadImage({
+            onSuccess: key => {
+                finish();
+                insert(key, position.resolve(editor.state.doc));
+            },
+            onError: message => {
+                finish();
+                error.hidden = false;
+                error.textContent = message;
+            },
+            onCancel: finish,
+        });
+    });
     root.querySelector('[data-editor-library]').addEventListener('click', () => chooseLibraryImage(insert));
     root.querySelector('[data-editor-insert]')?.addEventListener('click', () => insert(library.existing.value));
 
@@ -265,8 +312,6 @@ export function initArticleEditor(root) {
         source.value = editor.isEmpty && !keys.size ? '' : editor.getHTML();
     }
 
-    const error = root.querySelector('[data-image-error]');
-    const form = source.form;
     let saving = false;
     editor.on('update', () => { error.hidden = true; });
     form.addEventListener('submit', async event => {
@@ -282,7 +327,9 @@ export function initArticleEditor(root) {
         const oversize = files.find(({ input, file }) => input.name === 'cover' && file.size > maxImageBytes);
         const beyondServerLimit = serverFileBytes > 0 && files.some(({ file }) => file.size > serverFileBytes);
         let message, target;
-        if (fresh.length > maxNewImages) {
+        if (uploadsInFlight > 0) {
+            message = 'Ảnh đang được tải vào thư viện. Hãy đợi tải xong rồi lưu bài.';
+        } else if (fresh.length > maxNewImages) {
             message = 'Mỗi lần lưu chỉ nhận tối đa ' + maxNewImages + ' ảnh mới trong bài. Hãy gỡ bớt ảnh, lưu rồi chèn tiếp.';
             target = fresh[maxNewImages];
         } else if (pending.length) {

@@ -70,7 +70,7 @@ test('Nhận WebP khi tên có đuôi JPG hoặc PNG, báo lỗi ảnh trên 5 M
     }
     const large = Buffer.concat([webp, Buffer.alloc(5 * 1024 * 1024)]);
     await addImage(page, form, { name: 'anh-lon.webp', mimeType: 'image/webp', buffer: large });
-    await expect(form.getByRole('alert')).toContainText('tối đa 5 MB');
+    await expect(form.getByRole('alert')).toContainText('anh-lon.webp — Ảnh vượt quá 5 MB');
     await expect(editor).toContainText('Nội dung đang soạn.');
     await expect(editor.locator('figure img')).toHaveCount(2);
     const cover = form.locator('input[name=cover]');

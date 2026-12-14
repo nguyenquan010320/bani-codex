@@ -53,6 +53,7 @@
                     <button class="btn btn--outline btn--sm" type="button" data-library-close>Đóng</button>
                 </div>
                 @include('admin.content.image-library-panel')
+                <p><a href="{{ route('staff.image-library.index') }}" target="_blank" rel="noopener">Quản lý thư viện ảnh (mở tab mới)</a></p>
             </dialog>
         @else
             <div class="project-editor__surface prose" contenteditable="true" role="textbox" aria-multiline="true"
@@ -62,7 +63,7 @@
         <p class="form-hint" id="project-body-hint">
             Enter tạo đoạn mới. Shift+Enter xuống dòng trong cùng đoạn.
             @if($withCaptions)
-                Dán bài kèm ảnh hoặc chọn Chèn ảnh mới. Tối đa {{ \App\Support\ArticleMedia::MAX_NEW_IMAGES }} ảnh mới mỗi lần lưu.
+                Ảnh từ nút Chèn ảnh mới hoặc Tải ảnh thay thế được lưu ngay vào Thư viện ảnh. Khi dán nội dung, mỗi lần lưu nhận tối đa {{ \App\Support\ArticleMedia::MAX_NEW_IMAGES }} ảnh mới.
             @else
                 Đặt con trỏ tại vị trí chèn ảnh.
             @endif

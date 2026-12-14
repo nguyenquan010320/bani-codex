@@ -45,8 +45,10 @@ class ArticleImageLibraryTest extends TestCase
         $this->getJson(self::LIBRARY.'/danh-sach')->assertForbidden();
         $this->postJson(self::LIBRARY.'/tai-len', ['image' => $this->webp()])->assertForbidden();
         $this->get(self::LIBRARY.'/anh/'.$first)->assertForbidden();
+        $this->postJson(self::LIBRARY.'/anh/'.$first.'/xoa')->assertForbidden();
         $this->app['auth']->guard()->logout();
         $this->getJson(self::LIBRARY.'/danh-sach')->assertUnauthorized();
+        $this->postJson(self::LIBRARY.'/anh/'.$first.'/xoa')->assertUnauthorized();
         $this->get(self::LIBRARY.'/anh/'.$first)->assertRedirect('/quan-tri/dang-nhap');
     }
 
@@ -58,6 +60,9 @@ class ArticleImageLibraryTest extends TestCase
             ->assertCreated()->json('id'));
         $first = $this->createArea('thu-a', $file);
         $second = $this->createArea('thu-b', $file);
+        $delete = self::LIBRARY.'/anh/'.$file->id.'/xoa';
+        $this->getJson(self::LIBRARY.'/danh-sach')->assertJsonPath('items.0.uses', 2);
+        $this->postJson($delete)->assertConflict();
         $imageA = '/linh-vuc/thu-a/anh-noi-dung/'.$file->id;
         $imageB = '/linh-vuc/thu-b/anh-noi-dung/'.$file->id;
         $this->get($imageA)->assertNotFound();
@@ -77,6 +82,7 @@ class ArticleImageLibraryTest extends TestCase
         $this->get($imageB)->assertOk();
         $this->get('/linh-vuc/thu-b')->assertSeeText('Chú thích thu-b');
         $this->assertSame([$file->id], $second->articleImages()->pluck('media_files.id')->all());
+        $this->postJson($delete)->assertConflict();
         $this->assertDatabaseCount('media_files', 1);
         $disk->assertExists($file->storage_path);
 
@@ -87,6 +93,12 @@ class ArticleImageLibraryTest extends TestCase
         $this->assertDatabaseCount('article_images', 0);
         $this->assertDatabaseCount('media_files', 1);
         $disk->assertExists($file->storage_path);
+        $this->getJson(self::LIBRARY.'/danh-sach')->assertJsonPath('items.0.uses', 0);
+        $this->postJson($delete)->assertOk();
+        $this->assertModelMissing($file);
+        $disk->assertMissing($file->storage_path);
+        $this->postJson($delete)->assertNotFound();
+        $this->get(self::LIBRARY.'/anh/'.$file->id)->assertNotFound();
     }
 
     private function createArea(string $slug, MediaFile $file): BusinessArea

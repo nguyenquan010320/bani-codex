@@ -12,6 +12,7 @@ export async function postEditorForm(url, body, fallback, fieldLabel = () => '')
     const result = await response.json().catch(() => ({}));
     if (response.ok) return result;
     if (response.status === 413) throw new Error('Dữ liệu gửi vượt giới hạn máy chủ. Giảm dung lượng ảnh rồi thử lại.');
+    if (response.status === 409 && result.message) throw new Error(result.message);
     if (response.status === 422 && result.errors) {
         const messages = Object.entries(result.errors).flatMap(([field, problems]) => {
             const label = fieldLabel(field);
