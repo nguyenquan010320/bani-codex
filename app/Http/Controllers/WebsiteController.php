@@ -50,7 +50,7 @@ class WebsiteController extends Controller
 
     public function area(string $slug): View
     {
-        $area = BusinessArea::published()->with('coverFile')->where('slug', $slug)->firstOrFail();
+        $area = BusinessArea::published()->withCoverProject()->where('slug', $slug)->firstOrFail();
         $projects = $area->projects()->published()->with('images')->latest('published_at')->latest('projects.id')->limit(3)->get();
 
         return $this->article('Lĩnh vực hoạt động', $this->presenter->article($area), [

@@ -427,7 +427,11 @@ class WebsiteContentTest extends TestCase
             ->assertSee('src="'.route('website.projects.media', ['slug' => $project->slug, 'file' => $media->id]).'"', false)
             ->assertDontSee('Ảnh minh họa');
         $this->get('/du-an?linh_vuc=my-thuat')->assertOk()->assertSee($project->title);
-        $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title);
+        $cover = route('website.projects.media', ['slug' => $project->slug, 'file' => $media->id]);
+        $this->get('/linh-vuc/noi-that')->assertOk()->assertSee($project->title)
+            ->assertSee('src="'.$cover.'"', false)->assertDontSee('Ảnh minh họa');
+        $this->get('/quan-tri/linh-vuc/'.$area->id.'/xem-truoc')->assertOk()
+            ->assertSee('src="'.$cover.'"', false)->assertDontSee('Ảnh minh họa');
         $projectPage = $this->get($public)->assertOk()->assertSee($project->bani_scope)
             ->assertSee('class="site-footer company-footer"', false);
         $this->assertCurrentPublicMenu($projectPage, 'Dự án');

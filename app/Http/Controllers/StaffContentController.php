@@ -75,7 +75,9 @@ class StaffContentController extends Controller
     public function preview(int $id, string $contentKey): View
     {
         $section = ContentSection::from($contentKey);
-        $record = $section->model()::findOrFail($id);
+        $record = $section === ContentSection::Areas
+            ? BusinessArea::withCoverProject()->findOrFail($id)
+            : $section->model()::findOrFail($id);
 
         return Screen::render($record instanceof Page ? 'website.about' : 'website.article', [
             'section' => $section->label(),

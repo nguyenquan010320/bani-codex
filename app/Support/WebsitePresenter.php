@@ -32,9 +32,9 @@ class WebsitePresenter
         ];
     }
 
-    public function areaCard(BusinessArea $area): array
+    public function areaCard(BusinessArea $area, bool $preview = false): array
     {
-        if ($cover = $this->areaCover($area)) {
+        if ($cover = $this->areaCover($area, $preview)) {
             return $this->area($area) + ['cover' => $cover];
         }
 
@@ -127,11 +127,15 @@ class WebsitePresenter
             ? ArticleMedia::render($record, $this->catalogue->editorBody($record->body ?? ''), $preview)
             : $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
         $data = match (true) {
-            $record instanceof BusinessArea => $this->area($record) + array_filter(['cover' => $this->areaCover($record, $preview)]),
+            $record instanceof BusinessArea => $this->areaCard($record, $preview),
             $record instanceof Project => $this->project($record, $preview),
             $record instanceof Post => $this->post($record, $preview),
             default => ['title' => $record->title],
         };
+
+        if ($record instanceof BusinessArea && $data['cover'] === null) {
+            unset($data['cover']);
+        }
 
         if ($record instanceof Project) {
             $images = $data['images'];
