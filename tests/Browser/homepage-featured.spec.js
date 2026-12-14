@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { openHomeBlock } from './support/homepage.js';
 
 const settings = '/quan-tri/trang-chu';
 const sections = [
-    ['san-pham', 'Sản phẩm'],
-    ['du-an', 'Dự án'],
-    ['tin-tuc', 'Tin tức'],
+    ['san-pham', 'Sản phẩm', 'Sản phẩm nổi bật'],
+    ['du-an', 'Dự án', 'Dự án tiêu biểu'],
+    ['tin-tuc', 'Tin tức', 'Tin tức nổi bật'],
 ];
 const title = (label, letter) => label + ' thử ' + letter;
 
@@ -54,7 +55,8 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
         const originalBanner = await guest.locator('[data-hero-slide]').first().locator('picture.home-hero__visual > img').getAttribute('src');
 
         await page.goto(settings);
-        for (const [key, label] of sections) {
+        for (const [key, label, blockTitle] of sections) {
+            await openHomeBlock(page, blockTitle);
             const form = formFor(key);
             await form.getByLabel('Ưu tiên 1', { exact: true }).selectOption({ label: title(label, 'A') });
             await form.getByLabel('Ưu tiên 2', { exact: true }).selectOption({ label: title(label, 'B') });
@@ -141,7 +143,8 @@ test('Sắp xếp nội dung nổi bật, tự điền, loại mục ẩn và gi
         await expect(formFor('san-pham').getByLabel('Ưu tiên 2').locator('option:checked')).toHaveText('Sản phẩm thử A · Không còn công khai');
         await expect(formFor('du-an').getByLabel('Ưu tiên 2').locator('option:checked')).toHaveText('Dự án thử A · Không còn công khai');
         await expect(formFor('tin-tuc').getByLabel('Ưu tiên 1').locator('option:checked')).toHaveText('Tin tức thử B · Không còn công khai');
-        for (const [key] of sections) {
+        for (const [key, , blockTitle] of sections) {
+            await openHomeBlock(page, blockTitle);
             const form = formFor(key);
             for (const select of await form.locator('select').all()) await select.selectOption('');
             await save(form);

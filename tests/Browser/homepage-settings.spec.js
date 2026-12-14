@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openHomeBlock } from './support/homepage.js';
 import { fileURLToPath } from 'node:url';
 
 const adminPath = '/quan-tri/trang-chu';
@@ -64,6 +65,7 @@ test('Editor quản lý đủ ba slide, ảnh theo thiết bị, thứ tự và 
 
         await login(page, 'editor');
         await page.goto(adminPath);
+        await openHomeBlock(page, 'Banner đầu trang');
         const banner = page.locator('#sua-banner');
         const slide = slot => banner.locator('[data-banner-slide="' + slot + '"]');
         const getOrder = () => banner.locator('input[name="slide_order[]"]').evaluateAll(inputs => inputs.map(input => input.value));
@@ -161,6 +163,7 @@ test('Admin chuyển Về chúng tôi qua ảnh, video hợp lệ và logo; sale
     try {
         await login(page, 'admin');
         await page.goto(adminPath);
+        await openHomeBlock(page, 'Về chúng tôi');
         const about = page.locator('#sua-ve-chung-toi');
         const aboutBlock = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Về chúng tôi', exact: true }) });
         const publicAbout = guest.locator('#gioi-thieu');

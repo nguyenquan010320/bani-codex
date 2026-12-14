@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openHomeBlock } from './support/homepage.js';
 import { fileURLToPath } from 'node:url';
 
 const samplePhoto = fileURLToPath(new URL('../../public/illustrations/aac-material.jpg', import.meta.url));
@@ -43,6 +44,7 @@ test('Editor cập nhật ba lợi ích và quản lý phản hồi trên Trang 
         await expect(selection.getByLabel('Tiêu đề thẻ')).toHaveValue(updatedTitle);
         await expect(selection.getByText('Ảnh đang dùng')).toBeVisible();
 
+        await openHomeBlock(page, 'Khách hàng nói về chúng tôi');
         const feedback = page.locator('#sua-khach-hang');
         await feedback.getByLabel('Tiêu đề khối phản hồi').fill(feedbackTitle);
         await feedback.getByRole('button', { name: 'Lưu chữ hiển thị' }).click();

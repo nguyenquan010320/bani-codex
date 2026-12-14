@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openHomeBlock } from './support/homepage.js';
 
 const homeAdmin = '/quan-tri/trang-chu';
 const footerAdmin = '/quan-tri/cau-hinh?nhom=chan-trang#chu-chan-trang';
@@ -28,6 +29,7 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
     try {
         await login(page, 'editor');
         await page.goto(homeAdmin);
+        await openHomeBlock(page, 'Banner đầu trang');
         const banner = page.locator('#sua-banner');
         const products = page.locator('#sua-san-pham');
         const intro = page.locator('#sua-ve-chung-toi');
@@ -40,12 +42,15 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         await bannerField.fill(bannerTitle);
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByText('Đã lưu banner.', { exact: true })).toBeVisible();
+        await openHomeBlock(page, 'Sản phẩm nổi bật');
         await products.getByLabel('Tiêu đề khối sản phẩm').fill(productTitle);
         await products.getByRole('button', { name: 'Lưu chữ hiển thị' }).click();
         await expect(products.getByRole('status')).toBeVisible();
+        await openHomeBlock(page, 'Về chúng tôi');
         await aboutLabel.fill(about);
         await intro.getByRole('button', { name: 'Lưu khối Về chúng tôi' }).click();
         await expect(intro.getByRole('status')).toBeVisible();
+        await openHomeBlock(page, 'Liên hệ tư vấn báo giá');
         await contact.getByLabel('Tiêu đề khối báo giá').fill('Bạn đang chuẩn bị vật liệu cho công trình?');
         await contact.getByLabel('Đoạn dẫn khối báo giá').fill('Gửi thông tin để nhận tư vấn cho từng hạng mục.');
         await contactLabel.fill(longText);
@@ -104,9 +109,11 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
 
         await page.goto(homeAdmin);
+        await openHomeBlock(page, 'Banner đầu trang');
         await bannerField.clear();
         await banner.getByRole('button', { name: 'Lưu banner' }).click();
         await expect(banner.getByText('Đã lưu banner.', { exact: true })).toBeVisible();
+        await openHomeBlock(page, 'Sản phẩm nổi bật');
         await products.getByLabel('Tiêu đề khối sản phẩm').clear();
         await products.getByRole('button', { name: 'Lưu chữ hiển thị' }).click();
         await expect(products.getByRole('status')).toBeVisible();

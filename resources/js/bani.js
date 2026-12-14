@@ -396,6 +396,46 @@ import { initProjectEditor } from "./project-editor.js";
         schedule();
     }
 
+    function initHomeBlocks() {
+        const list = document.querySelector('[data-home-blocks]');
+        if (!list) return;
+        const blocks = Array.from(list.querySelectorAll('[data-home-block]'), block => ({
+            block,
+            button: block.querySelector('[data-home-block-toggle]'),
+            panel: block.querySelector('[data-home-block-panel]'),
+        }));
+        let selected;
+
+        function select(block) {
+            selected = block;
+            for (const entry of blocks) {
+                const open = entry.block === selected;
+                entry.block.toggleAttribute('data-home-block-collapsed', !open);
+                entry.button.setAttribute('aria-expanded', String(open));
+                entry.panel.inert = !open;
+            }
+        }
+
+        function openLinkedBlock() {
+            const target = document.getElementById(location.hash.slice(1));
+            const block = target?.closest('[data-home-block]');
+            if (!block || !list.contains(block)) return false;
+            select(block);
+            requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+            return true;
+        }
+
+        const invalidBlock = list.querySelector('[aria-invalid="true"]')?.closest('[data-home-block]');
+        if (invalidBlock) select(invalidBlock);
+        else if (!openLinkedBlock()) select(list.querySelector('.form-error')?.closest('[data-home-block]'));
+        for (const { block, button } of blocks) {
+            button.disabled = false;
+            button.addEventListener('click', () => select(selected === block ? null : block));
+        }
+        requestAnimationFrame(() => list.setAttribute('data-home-blocks-ready', ''));
+        window.addEventListener('hashchange', openLinkedBlock);
+    }
+
     function initHomeOrderForms() {
         document.querySelectorAll("[data-banner-form], [data-benefit-form]").forEach(function (form) {
             const kind = form.hasAttribute("data-banner-form") ? "banner" : "benefit";
@@ -486,6 +526,7 @@ import { initProjectEditor } from "./project-editor.js";
         initAdminNav();
         initAboutMediaForm();
         initHomeHero();
+        initHomeBlocks();
         initHomeOrderForms();
         initHomeFeaturedForms();
         const article = document.querySelector("[data-editor-captions]");

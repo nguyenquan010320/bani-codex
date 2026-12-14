@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openHomeBlock } from './support/homepage.js';
 import { articleField, typeArticle } from './support/article.js';
 import { fileURLToPath } from 'node:url';
 
@@ -48,10 +49,12 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
     await main.getByRole('link', { name: 'Trang chủ', exact: true }).click();
     await expect(main.getByRole('heading', { level: 2 })).toHaveText([
         'Banner đầu trang', 'Về chúng tôi', 'Lĩnh vực kinh doanh', 'Ba lợi ích', 'Dự án tiêu biểu',
-        'Sản phẩm nổi bật', 'Khách hàng nói về chúng tôi', 'Tin tức nổi bật', 'Liên hệ tư vấn báo giá', 'Công ty thành viên', 'Đối tác chiến lược', 'Chân trang',
+        'Sản phẩm nổi bật', 'Khách hàng nói về chúng tôi', 'Tin tức nổi bật', 'Tuyển dụng', 'Liên hệ tư vấn báo giá', 'Công ty thành viên', 'Đối tác chiến lược', 'Chân trang',
     ]);
+    await openHomeBlock(page, 'Tin tức nổi bật');
     await expect(main.getByRole('link', { name: /Xem trên website: Tin tức/ })).toHaveAttribute('href', baseURL + '/tin-tuc');
     await screenshot(page, testInfo, 'trang-chu-quan-tri-1280');
+    await openHomeBlock(page, 'Về chúng tôi');
     await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
     const aboutDraft = 'Bani Group giới thiệu nội dung kiểm thử trước khi xuất bản.';
     const aboutPublished = 'Bani Group kiểm thử cập nhật nội dung từ mục Trang chủ.';
@@ -77,6 +80,7 @@ test('Admin đi từ Trang chủ vào sửa Giới thiệu và từ Liên hệ v
         await publicAbout.close();
         await adminNav.getByText('Nội dung website', { exact: true }).click();
         await adminNav.getByRole('link', { name: 'Trang chủ', exact: true }).click();
+        await openHomeBlock(page, 'Về chúng tôi');
         await main.getByRole('link', { name: 'Chỉnh sửa Giới thiệu', exact: true }).click();
         await expect(body).toHaveText(aboutDraft);
         await typeArticle(page, aboutPublished);
