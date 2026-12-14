@@ -6,7 +6,11 @@
     <div class="container">
         <a href="{{ $section->route('index') }}">{{ $section->label() }}</a>
         <div class="admin-page-head">
-            <h1 class="admin-page-head__title">{{ $record ? 'Sửa' : 'Tạo' }} {{ $section->value === 'pages' ? 'Giới thiệu' : 'nội dung' }}</h1>
+            <h1 class="admin-page-head__title">{{ match ($section->value) {
+                'projects' => $record ? 'Sửa bài dự án' : 'Viết bài dự án',
+                'pages' => $record ? 'Sửa Giới thiệu' : 'Tạo Giới thiệu',
+                default => $record ? 'Sửa nội dung' : 'Tạo nội dung',
+            } }}</h1>
             @if($record)
                 <div class="home-actions">
                     <a class="btn btn--outline" href="{{ $section->route('preview', $record->id) }}">Xem trước</a>
@@ -45,7 +49,7 @@
                 <label class="form-label">Địa điểm
                     <input class="form-input" name="location" maxlength="160" value="{{ old('location', $record?->location) }}">
                 </label>
-                <label class="form-label">Hạng mục Bani Group đảm nhận
+                <label class="form-label">Hạng mục Bani Group đảm nhận (nếu có)
                     <textarea class="form-textarea" name="bani_scope" rows="3">{{ old('bani_scope', $record?->bani_scope) }}</textarea>
                 </label>
 
@@ -81,9 +85,13 @@
                     <p class="form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Thay hoặc gỡ ảnh có hiệu lực khi lưu.</p>
                 </fieldset>
             @endif
-            <label class="form-label">Nội dung
-                <textarea class="form-textarea" name="body" rows="8">{{ old('body', $record?->body) }}</textarea>
-            </label>
+            @if($editorBody !== null)
+                @include('admin.content.article-editor', ['editorRecord' => $record, 'withCaptions' => $section->hasArticleImages()])
+            @else
+                <label class="form-label">Nội dung
+                    <textarea class="form-textarea" name="body" rows="8">{{ old('body', $record?->body) }}</textarea>
+                </label>
+            @endif
             <div><button class="btn btn--gold">{{ !$record || $record->status === 'draft' ? 'Lưu nháp' : 'Lưu thay đổi' }}</button></div>
         </form>
     </div>

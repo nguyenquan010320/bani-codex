@@ -1,18 +1,18 @@
 @extends('layouts.admin')
-@section('title', ($member ? 'Sửa thành viên' : 'Thêm thành viên').' · Quản trị Bani Group')
+@section('title', ($member ? 'Sửa ' : 'Thêm ').$directory->itemName().' · Quản trị Bani Group')
 
 @section('content')
 <section class="page-section">
     <div class="container">
-        <a href="{{ route('staff.members.index') }}">Công ty thành viên</a>
+        <a href="{{ route($directory->routeName('index')) }}">{{ $directory->label() }}</a>
         <div class="admin-page-head">
-            <h1 class="admin-page-head__title">{{ $member ? 'Sửa công ty thành viên' : 'Thêm công ty thành viên' }}</h1>
+            <h1 class="admin-page-head__title">{{ ($member ? 'Sửa ' : 'Thêm ').$directory->itemName() }}</h1>
         </div>
         @include('partials.staff-feedback')
         <form class="card editor-form" method="POST" enctype="multipart/form-data"
-            action="{{ $member ? route('staff.members.update', $member) : route('staff.members.store') }}">
+            action="{{ $member ? route($directory->routeName('update'), $member) : route($directory->routeName('store')) }}">
             @csrf
-            <label class="form-label">Tên công ty
+            <label class="form-label">Tên {{ $directory->itemName() }}
                 <input class="form-input" name="name" value="{{ old('name', $member?->name) }}" maxlength="160" required>
             </label>
             <label class="form-label">Website (tùy chọn)
@@ -24,7 +24,7 @@
             </label>
             <p id="member-logo-hint">JPG, PNG hoặc WebP, tối đa 5 MB.</p>
             @if($member?->logo_file_id)
-                <img class="member-admin-logo" src="{{ route('staff.members.logo', ['member' => $member, 'file' => $member->logo_file_id]) }}"
+                <img class="member-admin-logo" src="{{ route($directory->routeName('logo'), ['member' => $member, 'file' => $member->logo_file_id]) }}"
                     alt="Logo {{ $member->name }}" width="144" height="90">
                 <label class="editor-check"><input type="checkbox" name="remove_logo" value="1" @checked(old('remove_logo'))> Gỡ logo hiện tại</label>
             @endif
@@ -34,7 +34,7 @@
                     <option value="1" @selected(old('is_visible', $member?->is_visible ?? false))>Hiển thị</option>
                 </select>
             </label>
-            <div><button class="btn btn--gold">{{ $member ? 'Lưu thay đổi' : 'Thêm thành viên' }}</button></div>
+            <div><button class="btn btn--gold">{{ $member ? 'Lưu thay đổi' : 'Thêm '.$directory->itemName() }}</button></div>
         </form>
     </div>
 </section>

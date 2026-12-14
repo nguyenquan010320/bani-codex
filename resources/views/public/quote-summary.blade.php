@@ -19,7 +19,7 @@
                     <p class="quote-summary__label">Sản phẩm</p>
                     <p class="quote-summary__name">{{ $product['name'] }}</p>
                     @if ($product['isDemo'])
-                        <span class="quote-summary__demo">Dữ liệu minh họa</span>
+                        <span class="quote-summary__demo">Sản phẩm minh họa</span>
                     @endif
                 </div>
             </div>

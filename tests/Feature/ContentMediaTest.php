@@ -108,6 +108,37 @@ class ContentMediaTest extends TestCase
         $this->get('/du-an')->assertOk()->assertSee('Chưa có ảnh');
     }
 
+    public function test_project_article_image_must_belong_to_the_project_and_be_removed_from_the_body_before_deleting_the_file(): void
+    {
+        $disk = Storage::fake('local');
+        $image = $this->stored('anh-chen.jpg');
+        $other = $this->stored('anh-du-an-khac.jpg');
+        $project = Project::create(['title' => 'Bài dự án', 'slug' => 'bai-du-an']);
+        $project->images()->attach($image);
+        $marker = '<figure data-project-image="'.$image->id.'"></figure>';
+        $project->update(['body' => $marker]);
+        $fields = ['title' => $project->title, 'slug' => $project->slug];
+        $edit = '/quan-tri/du-an/'.$project->id;
+
+        $this->actingAs(User::factory()->create(['role' => 'sales']))
+            ->post($edit, $fields + ['body' => 'Thay nội dung'])->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'editor']))
+            ->post($edit, $fields + [
+                'body' => '<figure data-project-image="'.$other->id.'"></figure>',
+                'project_cover' => $this->upload('bia-khong-luu.jpg'),
+            ])->assertSessionHasErrors('body');
+        $this->post($edit, $fields + ['body' => $marker, 'remove_images' => [$image->id]])
+            ->assertSessionHasErrors('body');
+        $disk->assertExists([$image->storage_path, $other->storage_path]);
+        $this->assertCount(2, $disk->allFiles());
+        $this->assertSame($marker, $project->refresh()->body);
+
+        $this->post($edit, $fields + ['body' => '<p>Ảnh đã được gỡ khỏi bài.</p>', 'remove_images' => [$image->id]])
+            ->assertStatus(303);
+        $disk->assertMissing($image->storage_path);
+        $disk->assertExists($other->storage_path);
+    }
+
     public function test_news_rejects_conflicting_or_failed_edits_and_removes_only_its_own_reference(): void
     {
         $disk = Storage::fake('local');

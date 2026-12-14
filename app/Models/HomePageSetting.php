@@ -10,7 +10,7 @@ class HomePageSetting extends Model
 {
     public const BANNER_TITLE = 'Bê tông khí chưng áp cho công trình';
 
-    public const BANNER_DESCRIPTION = 'Cung ứng tấm panel ALC và gạch bê tông khí chưng áp AA cho nhà thầu, kiến trúc sư và chủ đầu tư';
+    public const BANNER_DESCRIPTION = 'Cung ứng gạch AAC và tấm panel ALC cho nhà thầu, kiến trúc sư và chủ đầu tư';
 
     public const BANNER_DESKTOP_SUFFIX = ' trên toàn quốc';
 

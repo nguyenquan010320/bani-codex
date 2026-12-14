@@ -17,14 +17,8 @@ class WebsiteCopyTest extends TestCase
     {
         Page::create(['slug' => Page::ABOUT_SLUG, 'title' => 'Giới thiệu', 'body' => 'Tóm tắt từ bài đã công bố.', 'status' => 'published']);
         $this->actingAs(User::factory()->create(['role' => 'editor']));
-        $this->get(route('staff.website.home'))->assertOk()->assertSee('value="Nhận báo giá"', false)
-            ->assertSee('value="Xem thêm"', false)->assertSee('value="Sản phẩm bê tông khí chưng áp"', false);
-
-        $this->post(route('staff.website.home.banner'), [
-            'banner_title' => HomePageSetting::BANNER_TITLE, 'banner_description' => HomePageSetting::BANNER_DEFAULT_DESCRIPTION,
-            'banner_quote_label' => 'Hỏi giá vật liệu', 'banner_products_label' => 'Xem các dòng sản phẩm',
-        ])->assertStatus(303);
-        $this->assertNull(HomePageSetting::current()->banner_description);
+        $this->get(route('staff.website.home'))->assertOk()
+            ->assertSee('value="Xem thêm"', false)->assertSee('value="Sản phẩm nổi bật"', false);
         $this->post(route('staff.website.home.about'), [
             'about_mode' => 'logo', 'about_heading' => 'Bani Group tại Bắc Ninh', 'about_more_label' => 'Về doanh nghiệp',
         ])->assertStatus(303);
@@ -37,8 +31,7 @@ class WebsiteCopyTest extends TestCase
             $this->post(route('staff.website.home.copy', $slug), [$prefix.'_heading' => 'Tiêu đề thử '.$slug])->assertStatus(303);
         }
         $this->get(route('staff.website.home'))->assertOk()->assertSee('value="Trao đổi về công trình"', false);
-        $this->get('/')->assertOk()->assertSee('href="'.route('inquiries.contact').'">Hỏi giá vật liệu', false)
-            ->assertSee('href="#san-pham"><span>Xem các dòng sản phẩm', false)
+        $this->get('/')->assertOk()->assertDontSee('home-hero__bottom', false)
             ->assertSee('href="'.route('website.about').'">Về doanh nghiệp', false)
             ->assertSee('Tóm tắt từ bài đã công bố.')->assertSee('Trao đổi về công trình')
             ->assertSee('Đội ngũ sẽ hỗ trợ bạn chọn giải pháp phù hợp.')
@@ -50,7 +43,7 @@ class WebsiteCopyTest extends TestCase
             'contact_heading' => '', 'contact_lead' => '', 'contact_quote_label' => '',
         ])->assertStatus(303);
         $this->get('/')->assertSee('Cần tư vấn quy cách ALC/AA cho công trình?')->assertSee('Liên hệ tư vấn báo giá')
-            ->assertDontSee('Trao đổi về công trình')->assertSee('Hỏi giá vật liệu');
+            ->assertDontSee('Trao đổi về công trình');
     }
 
     public function test_footer_copy_is_shared_and_preserves_contact_destinations_and_the_header_slogan(): void
@@ -73,8 +66,8 @@ class WebsiteCopyTest extends TestCase
                 'id="footer-slogan"', 'Kiến tạo bền vững', 'Cùng công trình Việt'], false)
                 ->assertSee('Tư vấn công trình</dt><dd><a href="tel:0962633855">0962 633 855', false)
                 ->assertSee('Thư điện tử</dt><dd><a href="mailto:info@example.test">info@example.test', false)
-                ->assertSee('href="'.route('website.about').'">Về Bani', false)
-                ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38" target="_blank" rel="noopener">Đường đến văn phòng', false)
+                ->assertDontSee('Về Bani</a>', false)
+                ->assertDontSee('Đường đến văn phòng')
                 ->assertSee('href="https://www.facebook.com/bani-thu" target="_blank" rel="noopener">Theo dõi Bani', false);
         }
 
@@ -83,7 +76,8 @@ class WebsiteCopyTest extends TestCase
         $this->assertArrayNotHasKey('footer_slogan_first', $settings->refresh()->contact_overrides);
         $this->assertSame('0962 633 855', $settings->contact_overrides['public_phone']);
         $this->app->forgetScopedInstances();
-        $this->get('/')->assertSee('Giới thiệu Bani Group')->assertDontSee('Kiến tạo bền vững')->assertSee('Cùng công trình Việt');
+        $this->get('/')->assertDontSee('>Giới thiệu Bani Group</a>', false)
+            ->assertDontSee('Kiến tạo bền vững')->assertSee('Cùng công trình Việt');
     }
 
     public function test_copy_validates_lengths_and_preserves_role_boundaries(): void

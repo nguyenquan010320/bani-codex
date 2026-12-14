@@ -114,11 +114,26 @@ class WebsiteController extends Controller
     {
         $post = Post::published()->with('coverFile')->where('slug', $slug)->first();
         $article = $post ? $this->presenter->article($post) : PublicReview::cards('posts')->firstWhere('slug', $slug);
-        abort_unless($article, 404);
+        $position = $article ? null : PublicReview::cards('recruitment')->firstWhere('slug', $slug);
+        abort_unless($article || $position, 404);
 
-        return $this->article('Tin tức', $article, [
+        return $this->article($position ? 'Tuyển dụng' : 'Tin tức', $article ?? $position, [
             'activeNav' => 'posts', 'backUrl' => route('website.posts'),
         ]);
+    }
+
+    public function aboutArticleImage(int $file): StreamedResponse
+    {
+        $page = Page::published()->where('slug', Page::ABOUT_SLUG)->firstOrFail();
+
+        return SiteMedia::image($page->articleImages()->whereKey($file)->first());
+    }
+
+    public function areaArticleImage(string $slug, int $file): StreamedResponse
+    {
+        $area = BusinessArea::published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($area->articleImages()->whereKey($file)->first());
     }
 
     public function areaImage(string $slug): StreamedResponse

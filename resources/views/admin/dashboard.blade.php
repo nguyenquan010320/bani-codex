@@ -22,8 +22,9 @@
                                     <a href="{{ $item['public'] }}" target="_blank" rel="noopener"
                                         aria-label="Xem trên website: {{ $item['label'] }} (mở tab mới)">Xem trên website</a>
                                 @endisset
-                                @if($key === 'members')
-                                    @include('admin.members.website-link')
+                                @if(in_array($key, ['companies', 'members'], true))
+                                    @php($directory = $key === 'companies' ? \App\Support\CompanyDirectory::Members : \App\Support\CompanyDirectory::Partners)
+                                    @include('admin.members.website-link', ['membersPublic' => $directoryVisibility[$directory->value]])
                                 @endif
                             </div>
                         </article>

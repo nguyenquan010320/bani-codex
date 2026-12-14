@@ -9,10 +9,9 @@
         [
             'title' => 'Banner đầu trang',
             'publicUrl' => route('home'),
-            'source' => 'Cập nhật tiêu đề, mô tả và ảnh hiển thị ở đầu trang.',
+            'source' => 'Quản lý ảnh desktop, ảnh mobile, mô tả ảnh và thứ tự của ba slide.',
             'form' => 'banner',
-            'pending' => 'Bố cục của banner được quản lý trong mã nguồn.',
-            'links' => ['Ảnh bìa sản phẩm' => $website['products']['url']],
+            'links' => [],
         ],
         [
             'title' => 'Về chúng tôi',
@@ -23,7 +22,29 @@
                 ? ['Logo' => \App\Support\StaffNavigation::settingsUrl('doanh-nghiep')] : []),
         ],
         [
-            'title' => 'Sản phẩm bê tông khí chưng áp',
+            'title' => 'Lĩnh vực kinh doanh',
+            'anchor' => 'linh-vuc',
+            'source' => 'Lấy tên và thứ tự từ danh sách lĩnh vực dùng cho menu. Ảnh ưu tiên lấy từ ảnh đại diện của lĩnh vực.',
+            'copyKey' => 'linh-vuc',
+            'links' => ['Lĩnh vực' => $website['areas']['url']],
+        ],
+        [
+            'title' => 'Ba lợi ích',
+            'anchor' => 'loi-ich',
+            'source' => 'Chỉnh phần giới thiệu, ảnh, nội dung và thứ tự của ba thẻ lợi ích.',
+            'form' => 'benefits',
+            'links' => [],
+        ],
+        [
+            'title' => 'Dự án tiêu biểu',
+            'anchor' => 'du-an',
+            'source' => 'Trang chủ hiển thị tối đa tám dự án đã công bố. Dự án được chọn nổi bật xuất hiện trước theo thứ tự đã lưu.',
+            'featuredKey' => 'du-an',
+            'copyKey' => 'du-an',
+            'links' => ['Dự án' => $website['projects']['url']],
+        ],
+        [
+            'title' => 'Sản phẩm nổi bật',
             'anchor' => 'san-pham',
             'source' => 'Chọn tối đa ba sản phẩm đã công bố thuộc nhóm đang hiển thị.',
             'featuredKey' => 'san-pham',
@@ -31,28 +52,19 @@
             'links' => ['Sản phẩm' => $website['products']['url']],
         ],
         [
-            'title' => 'Hệ sinh thái Bani Group',
-            'anchor' => 'linh-vuc',
-            'source' => 'Tự lấy các lĩnh vực đã công bố. Bê tông khí chưng áp được đặt ở vị trí chủ đạo.',
-            'pending' => 'Biểu tượng các lĩnh vực được quản lý trong mã nguồn.',
-            'copyKey' => 'linh-vuc',
-            'links' => ['Lĩnh vực' => $website['areas']['url']],
+            'title' => 'Khách hàng nói về chúng tôi',
+            'anchor' => 'khach-hang',
+            'source' => 'Trang chủ hiển thị tối đa ba phản hồi đã công bố theo thứ tự đã lưu.',
+            'form' => 'testimonials',
+            'links' => [],
         ],
         [
-            'title' => 'Dự án tiêu biểu',
-            'anchor' => 'du-an',
-            'source' => 'Chọn tối đa ba dự án đã công bố có lĩnh vực đang hiển thị.',
-            'featuredKey' => 'du-an',
-            'copyKey' => 'du-an',
-            'links' => ['Dự án' => $website['projects']['url']],
-        ],
-        [
-            'title' => 'Tin tức & Tài liệu kỹ thuật',
+            'title' => 'Tin tức nổi bật',
             'publicUrl' => $website['posts']['public'],
-            'source' => 'Chọn tối đa ba bài đã công bố cho khối Tin tức trên trang chủ desktop.',
+            'source' => 'Chọn tối đa bốn bài đã công bố cho khối Tin tức trên trang chủ.',
             'featuredKey' => 'tin-tuc',
             'copyKey' => 'tin-tuc',
-            'desktopAnchor' => 'tin-tuc',
+            'homeAnchor' => 'tin-tuc',
             'links' => ['Tin tức' => $website['posts']['url']],
         ],
         [
@@ -64,9 +76,15 @@
         ],
         [
             'title' => 'Công ty thành viên',
+            'source' => 'Chỉ lấy công ty thành viên đang bật hiển thị theo thứ tự đã lưu.',
+            'links' => $settings ? ['Công ty thành viên' => $website['companies']['url']] : [],
+            'directory' => \App\Support\CompanyDirectory::Members,
+        ],
+        [
+            'title' => 'Đối tác chiến lược',
             'source' => 'Chỉ lấy đơn vị đang bật hiển thị theo thứ tự đã lưu.',
-            'links' => $settings ? ['Công ty thành viên' => $website['members']['url']] : [],
-            'members' => true,
+            'links' => $settings ? ['Đối tác chiến lược' => $website['members']['url']] : [],
+            'directory' => \App\Support\CompanyDirectory::Partners,
             'copyKey' => 'cong-ty-thanh-vien',
         ],
         [
@@ -111,12 +129,12 @@
                         @foreach($block['links'] as $label => $url)
                             <a href="{{ $url }}">Chỉnh sửa {{ $label }}</a>
                         @endforeach
-                        @if($block['links'] === [])
+                        @if($block['links'] === [] && !isset($block['form']))
                             <span>Quản trị viên cập nhật mục này.</span>
                         @endif
-                        @if($block['members'] ?? false)
+                        @if(isset($block['directory']))
                             @if($settings)
-                                @include('admin.members.website-link')
+                                @include('admin.members.website-link', ['directory' => $block['directory'], 'membersPublic' => $directoryVisibility[$block['directory']->value]])
                             @else
                                 <a href="{{ rtrim(route('home'), '/') }}/#cong-ty-thanh-vien" target="_blank" rel="noopener">Xem trên website</a>
                             @endif
@@ -124,11 +142,17 @@
                             <a href="{{ $block['publicUrl'] ?? rtrim(route('home'), '/').'/#'.$block['anchor'] }}" target="_blank" rel="noopener"
                                 aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
                         @endif
-                        @isset($block['desktopAnchor'])
-                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['desktopAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ desktop</a>
+                        @isset($block['homeAnchor'])
+                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['homeAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ</a>
                         @endisset
                     </div>
-                    @if($homeSettings && isset($block['form']))
+                    @if(($block['form'] ?? null) === 'banner' && $bannerSlides === [])
+                        <p>Cần cập nhật cơ sở dữ liệu để lưu ảnh và thứ tự của ba slide.</p>
+                    @elseif(($block['form'] ?? null) === 'benefits' && ($benefits === [] || $copy === []))
+                        <p>Cần cập nhật cơ sở dữ liệu để chỉnh ba thẻ lợi ích.</p>
+                    @elseif(($block['form'] ?? null) === 'testimonials' && ($testimonials === null || $copy === []))
+                        <p>Cần cập nhật cơ sở dữ liệu để quản lý phản hồi.</p>
+                    @elseif($homeSettings && isset($block['form']))
                         @include('admin.homepage.'.$block['form'], ['clearedFields' => [], 'headingId' => 'home-block-'.$loop->index])
                     @endif
                     @isset($block['featuredKey'])

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasArticleImages;
 use App\Models\Concerns\PublishesContent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class BusinessArea extends Model
 {
+    use HasArticleImages;
     use PublishesContent;
 
     protected $fillable = ['name', 'slug', 'summary', 'body', 'sort_order', 'status', 'published_at'];
@@ -26,9 +28,10 @@ class BusinessArea extends Model
         return $this->belongsToMany(Project::class, 'project_business_areas');
     }
 
-    public function scopeWithCoverProject(Builder $query): Builder
+    public function scopeWithCoverProject(Builder $query, bool $withImages = true): Builder
     {
-        return $query->with(['coverFile', 'projects' => fn ($projects) => $projects->published()->whereHas('images')->with('images')
+        return $query->with(['coverFile', 'projects' => fn ($projects) => $projects->published()->whereHas('images')
+            ->when($withImages, fn ($query) => $query->with('images'))
             ->latest('published_at')->latest('projects.id')->limit(1)]);
     }
 }

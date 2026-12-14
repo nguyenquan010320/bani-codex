@@ -9,7 +9,11 @@
     @if(session('homepage_featured_saved') === $section->value)
         <p class="alert alert--success" role="status">Đã lưu thứ tự nổi bật.</p>
     @endif
-    <p class="form-hint">Mục đã chọn xuất hiện trước theo thứ tự. Vị trí còn trống được điền tự động từ nội dung công khai.</p>
+    @if($section === \App\Support\HomeFeaturedSection::Projects)
+        <p class="form-hint">Tối đa tám dự án xuất hiện trên Trang chủ. Nếu còn chỗ, hệ thống dùng dự án công bố mới nhất chưa có trong danh sách.</p>
+    @else
+        <p class="form-hint">Mục đã chọn xuất hiện trước theo thứ tự. Vị trí còn trống được điền tự động từ nội dung công khai.</p>
+    @endif
     @if($hasUnavailable)
         <p class="form-hint">Mục đã ẩn hoặc đã xóa được thay tự động trên trang chủ. Bạn có thể bỏ mục đó khỏi danh sách đã lưu.</p>
     @elseif($items === [])
@@ -17,7 +21,7 @@
     @endif
     @error($field)<p class="form-error">{{ $message }}</p>@enderror
     <div class="admin-home-featured__slots">
-        @for($index = 0; $index < \App\Support\HomeFeaturedSection::LIMIT; $index++)
+        @for($index = 0; $index < $limit; $index++)
             @php
                 $input = $field.'-'.$index;
                 $error = $field.'.'.$index;

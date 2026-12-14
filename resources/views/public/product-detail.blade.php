@@ -5,11 +5,12 @@
 
 @php
     $isDemo = $product['isDemo'];
-    $showDemoImages = $isDemo && \App\Support\PublicReview::enabled();
+    $showDemoImages = \App\Support\PublicReview::enabled()
+        && in_array($product['slug'], ['minh-hoa-gach-aac', 'minh-hoa-tam-be-tong-khi'], true);
     $hasVariants = count($variants) > 0;
     $cover = $product['cover'];
-    if ($showDemoImages && !$cover) {
-        $cover = ['url' => asset('illustrations/stitch-alc-panels.jpg'), 'alt' => 'Tấm bê tông khí chưng áp minh họa'];
+    if ($showDemoImages && !$cover && ($illustration = config('bani-home-preview.product_images.'.$product['slug']))) {
+        $cover = ['url' => asset($illustration), 'alt' => 'Ảnh minh họa '.$product['name']];
     }
     $gallery = $showDemoImages ? [
         ['url' => asset('illustrations/stitch-aac-closeup.jpg'), 'alt' => 'Bề mặt bê tông khí chưng áp minh họa'],
@@ -38,7 +39,7 @@
             <header class="product-detail__heading">
                 <div class="product-detail__labels">
                     <a class="product-detail__eyebrow" href="{{ $product['category']['url'] }}">Danh mục · {{ $product['category']['name'] }}</a>
-                    @if($isDemo)<span class="product-detail__badge">Dữ liệu minh họa</span>@endif
+                    @if($isDemo)<span class="product-detail__badge">Sản phẩm minh họa</span>@endif
                     @if($preview ?? false)<span class="product-detail__badge">Xem trước · {{ $statusLabels[$previewStatus] }}</span>@endif
                 </div>
                 <h1 id="product-name">{{ $product['name'] }}</h1>
@@ -50,7 +51,7 @@
             @if($product['bodyHtml'])
                 <section class="product-detail__description" aria-labelledby="product-description-title">
                     <h2 id="product-description-title">Thông tin sản phẩm</h2>
-                    <div class="prose">{!! $product['bodyHtml'] !!}</div>
+                    <div class="prose article-prose">{!! $product['bodyHtml'] !!}</div>
                 </section>
             @endif
 
@@ -61,7 +62,7 @@
                         <p>Catalogue kỹ thuật</p>
                         <small>Tài liệu tham khảo quy cách sản phẩm</small>
                     </div>
-                    <a class="btn btn--outline product-detail__outline" href="{{ $product['catalogueUrl'] }}" download>Tải catalogue PDF</a>
+                    <a class="btn btn--outline" href="{{ $product['catalogueUrl'] }}" download>Tải catalogue PDF</a>
                 </div>
             @endif
 
@@ -74,7 +75,7 @@
                         </form>
                     @endif
                     @if($hasVariants)
-                        <a class="btn btn--outline product-detail__outline" href="#bang-quy-cach">{{ $quoteUrl ? 'Chọn quy cách bên dưới' : 'Xem bảng quy cách' }}</a>
+                        <a class="btn btn--outline" href="#bang-quy-cach">{{ $quoteUrl ? 'Chọn quy cách bên dưới' : 'Xem bảng quy cách' }}</a>
                     @endif
                 </div>
             @endif

@@ -17,7 +17,7 @@ class WebsitePresenter
     public function aboutSummary(string $body): string
     {
         $html = $this->catalogue->cleanBody($body);
-        $html = preg_replace('~</(?:p|h[23]|li|blockquote|t[dh])>|<br\s*/?>~i', ' ', $html);
+        $html = preg_replace('~</(?:p|h[1-6]|li|blockquote|t[dh])>|<br\s*/?>~i', ' ', $html);
         $text = Str::squish(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         return $text !== '' ? Str::limit($text, 240, '…', preserveWords: true) : config('bani.company_intro');
@@ -45,14 +45,14 @@ class WebsitePresenter
             return $this->area($area) + ['cover' => [
                 'url' => route('website.projects.media', ['slug' => $project->slug, 'file' => $cover->id]),
                 'alt' => $cover->alt_text ?? '',
-                'isIllustration' => false,
+                'isIllustration' => PublicReview::isPublishedSample($project->slug, $project->title, $project->summary),
             ]];
         }
 
         $illustration = match ($area->slug) {
             'be-tong-khi-chung-ap' => 'illustrations/stitch-aac-installation.jpg',
             'bat-dong-san' => 'illustrations/stitch-real-estate.jpg',
-            'noi-that' => 'illustrations/stitch-interior.jpg',
+            'noi-that', 'noi-that-kien-truc' => 'illustrations/stitch-interior.jpg',
             'my-thuat' => 'illustrations/stitch-fine-art.jpg',
             default => null,
         };
@@ -97,8 +97,10 @@ class WebsitePresenter
             'title' => $project->title,
             'summary' => $project->summary,
             'url' => route('website.projects.show', $project->slug),
+            'isIllustration' => PublicReview::isPublishedSample($project->slug, $project->title, $project->summary),
             'cover' => $coverId !== null ? $images->get($coverId) : null,
-            'images' => $images->values(),
+            'coverId' => $coverId,
+            'images' => $images,
         ];
     }
 
@@ -108,6 +110,7 @@ class WebsitePresenter
             'title' => $post->title,
             'summary' => $post->summary,
             'url' => route('website.posts.show', $post->slug),
+            'isIllustration' => PublicReview::isPublishedSample($post->slug, $post->title, $post->summary),
             'date' => $post->published_at?->copy()->tz(config('bani.display_timezone'))->format('d/m/Y'),
             'cover' => $post->coverFile && Storage::disk('local')->exists($post->coverFile->storage_path) ? [
                 'url' => $preview
@@ -120,6 +123,9 @@ class WebsitePresenter
 
     public function article(BusinessArea|Project|Post|Page $record, bool $preview = false): array
     {
+        $body = $record instanceof Page || $record instanceof BusinessArea
+            ? ArticleMedia::render($record, $this->catalogue->editorBody($record->body ?? ''), $preview)
+            : $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
         $data = match (true) {
             $record instanceof BusinessArea => $this->area($record) + array_filter(['cover' => $this->areaCover($record, $preview)]),
             $record instanceof Project => $this->project($record, $preview),
@@ -128,6 +134,18 @@ class WebsitePresenter
         };
 
         if ($record instanceof Project) {
+            $images = $data['images'];
+            $placed = $images->only(ProjectArticle::imageReferences($body));
+            $body = ProjectArticle::replaceImages($body, fn (string $id) => $placed->has($id)
+                ? view('public.content.project-figure', ['image' => $placed->get($id)])->render()
+                : '');
+            $data['images'] = $images->except($placed->keys()->all());
+            if ($placed->isNotEmpty()) {
+                $data['showCover'] = $data['coverId'] !== null && ! $placed->has($data['coverId']);
+                if ($data['showCover']) {
+                    $data['images']->forget($data['coverId']);
+                }
+            }
             $data += [
                 'scope' => $record->bani_scope,
                 'location' => $record->location,
@@ -136,7 +154,8 @@ class WebsitePresenter
         }
 
         return $data + [
-            'bodyHtml' => $this->catalogue->cleanBody($record->body ?? ''),
+            'bodyHtml' => $body,
+            'usesArticleEditor' => $record instanceof BusinessArea,
             'previewStatus' => $preview ? $record->status : null,
         ];
     }

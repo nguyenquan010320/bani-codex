@@ -7,6 +7,7 @@ use App\Models\ProductCategory;
 use App\Support\CataloguePresenter;
 use App\Support\ResponsiveCover;
 use App\Support\Screen;
+use App\Support\SiteMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -52,6 +53,13 @@ class CatalogueController extends Controller
             'quoteUrl' => route('inquiries.quote'),
             'preview' => false,
         ]);
+    }
+
+    public function articleImage(string $slug, int $file): StreamedResponse
+    {
+        $product = Product::published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($product->articleImages()->whereKey($file)->first());
     }
 
     public function media(Request $request, string $slug, string $kind): BinaryFileResponse|StreamedResponse

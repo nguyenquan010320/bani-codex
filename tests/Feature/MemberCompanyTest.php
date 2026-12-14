@@ -18,8 +18,8 @@ class MemberCompanyTest extends TestCase
         Storage::fake('local');
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin);
-        $this->get(route('staff.home'))->assertOk()->assertSee('Công ty thành viên');
-        $this->get(route('staff.members.index'))->assertOk()->assertSee('Chưa có công ty thành viên.');
+        $this->get(route('staff.home'))->assertOk()->assertSee('Đối tác chiến lược');
+        $this->get(route('staff.members.index'))->assertOk()->assertSee('Chưa có đối tác chiến lược.');
         $this->get(route('staff.members.create'))->assertOk();
 
         $this->post(route('staff.members.store'), [
@@ -56,7 +56,7 @@ class MemberCompanyTest extends TestCase
         $this->assertNull($member->website_url);
         $this->get('/')->assertOk()->assertSee('Logo chờ cung cấp');
         $this->post(route('staff.members.visibility', $member), ['is_visible' => '0'])->assertStatus(303);
-        $this->get('/')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/')->assertOk()->assertDontSee('Đối tác chiến lược');
     }
 
     public function test_members_reject_invalid_uploads_and_links_and_require_an_admin(): void
@@ -88,15 +88,15 @@ class MemberCompanyTest extends TestCase
             ->assertStatus(303)->assertRedirect($index.'#member-'.$third->id);
         $expected = ['Công ty A', 'Công ty C', 'Công ty B'];
         $this->get($index)->assertOk()->assertViewHas('members', fn ($list) => $list->pluck('name')->all() === $expected);
-        $this->get('/')->assertOk()->assertViewHas('members', fn ($list) => array_column($list, 'name') === $expected);
+        $this->get('/')->assertOk()->assertViewHas('partners', fn ($list) => array_column($list, 'name') === $expected);
 
         $this->post(route('staff.members.visibility', $third), ['is_visible' => '0'])->assertStatus(303);
-        $this->get('/')->assertOk()->assertViewHas('members', fn ($list) => array_column($list, 'name') === [$first->name, $second->name]);
+        $this->get('/')->assertOk()->assertViewHas('partners', fn ($list) => array_column($list, 'name') === [$first->name, $second->name]);
         $this->post(route('staff.members.visibility', $third), ['is_visible' => '1'])->assertStatus(303);
         $this->post(route('staff.members.store'), ['name' => 'Công ty D', 'is_visible' => '1'])->assertStatus(303);
         $expected[] = 'Công ty D';
         $this->get($index)->assertOk()->assertViewHas('members', fn ($list) => $list->pluck('name')->all() === $expected);
-        $this->get('/')->assertOk()->assertViewHas('members', fn ($list) => array_column($list, 'name') === $expected);
+        $this->get('/')->assertOk()->assertViewHas('partners', fn ($list) => array_column($list, 'name') === $expected);
 
         foreach (MemberCompany::all() as $member) {
             $this->post(route('staff.members.visibility', $member), ['is_visible' => '0'])->assertStatus(303);
@@ -137,6 +137,65 @@ class MemberCompanyTest extends TestCase
             ->assertViewHas('members', fn ($list) => $list->last()->id === $member->id);
         $this->post(route('staff.members.reorder', $member), ['direction' => 'down'])
             ->assertRedirect(route('staff.members.index', ['page' => 2]).'#member-'.$member->id);
+    }
+
+    public function test_company_changes_are_isolated_from_the_legacy_partner_directory(): void
+    {
+        Storage::fake('local');
+        $partner = MemberCompany::create(['name' => 'Đối tác đã có', 'is_visible' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $index = route('staff.companies.index');
+
+        $this->get($index)->assertOk()->assertSee('Chưa có công ty thành viên.');
+        $this->get(route('staff.members.list'))->assertOk()->assertSee($partner->name);
+        $this->post(route('staff.companies.store'), [
+            'name' => 'Công ty mới', 'is_visible' => '0', 'logo' => $this->logo('company.png'),
+        ])->assertStatus(303)->assertRedirect($index);
+        $company = MemberCompany::where('directory', 'company')->sole();
+        $logo = route('website.members.logo', ['member' => $company, 'file' => $company->logo_file_id]);
+        $this->get($logo)->assertNotFound();
+        $this->get('/?stitch-preview=1')->assertOk()
+            ->assertViewHas('memberCompanies', [])->assertViewHas('partners', fn ($items) => count($items) === 1)
+            ->assertDontSee('Bố cục minh họa');
+
+        $this->post(route('staff.companies.update', $company), [
+            'name' => 'Công ty đã duyệt', 'website_url' => 'https://company.example.test/', 'is_visible' => '1',
+            'logo' => $this->logo('company-new.png'),
+        ])->assertStatus(303);
+        $company->refresh();
+        $this->get($logo)->assertNotFound();
+        $this->get(route('website.members.logo', ['member' => $company, 'file' => $company->logo_file_id]))->assertOk();
+        $this->get('/')->assertOk()->assertViewHas('memberCompanies', fn ($items) => array_column($items, 'name') === ['Công ty đã duyệt'])
+            ->assertViewHas('partners', fn ($items) => array_column($items, 'name') === ['Đối tác đã có'])
+            ->assertSee('href="https://company.example.test/"', false);
+
+        $this->get(route('staff.members.index'))->assertOk()->assertDontSee($company->name);
+        $this->get($index)->assertOk()->assertDontSee($partner->name);
+        $this->get(route('staff.members.edit', $company))->assertNotFound();
+        $this->get(route('staff.companies.edit', $partner))->assertNotFound();
+        $this->get(route('staff.members.logo', ['member' => $company, 'file' => $company->logo_file_id]))->assertNotFound();
+        $this->post(route('staff.members.update', $company), ['name' => 'Sai nhóm'])->assertNotFound();
+        $this->post(route('staff.companies.visibility', $partner), ['is_visible' => '0'])->assertNotFound();
+        $this->post(route('staff.companies.reorder', $partner), ['direction' => 'up'])->assertNotFound();
+        $this->assertTrue($partner->refresh()->is_visible);
+
+        $this->post(route('staff.companies.visibility', $company), ['is_visible' => '0'])->assertStatus(303);
+        $this->app->instance('env', 'production');
+        $this->get('/')->assertOk()->assertViewHas('memberCompanies', [])->assertSee($partner->name);
+    }
+
+    public function test_editors_and_sales_cannot_save_member_companies_directly(): void
+    {
+        foreach (['editor', 'sales'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]));
+            $this->get(route('staff.companies.index'))->assertForbidden();
+            $this->post(route('staff.companies.store'), ['name' => 'Thử tạo', 'is_visible' => '1'])->assertForbidden();
+            foreach (['update', 'visibility', 'reorder'] as $action) {
+                $this->post(route('staff.companies.'.$action, 1))->assertForbidden();
+            }
+        }
+
+        $this->assertDatabaseCount('member_companies', 0);
     }
 
     private function logo(string $name): UploadedFile

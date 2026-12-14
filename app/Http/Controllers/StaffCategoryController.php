@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProductCategory;
+use App\Support\PublicNavigation;
 use App\Support\Screen;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,9 @@ class StaffCategoryController extends Controller
                     if ($count > 0 && ($confirmedCount !== $count || $confirmation !== ['id' => $current->id, 'count' => $count])) {
                         return $count;
                     }
+                }
+                if ($current->exists && $current->name !== $fields['name'] && $current->navigation_slot === null) {
+                    $current->navigation_slot = PublicNavigation::legacyCategorySlot($current);
                 }
                 $current->fill($fields)->save();
 

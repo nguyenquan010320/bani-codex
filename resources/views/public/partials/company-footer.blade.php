@@ -1,3 +1,4 @@
+@php($footerSocials = array_filter(['Zalo' => $contactInfo['zalo_url'], 'Messenger' => $contactInfo['messenger_url']]))
 <footer id="chan-trang" class="site-footer company-footer">
     <div class="container site-footer__inner company-footer__inner">
         <div class="company-footer__identity">
@@ -10,38 +11,17 @@
                 ])
             </a>
             @if($contactInfo['company_name']) <p class="company-footer__legal">{{ $contactInfo['company_name'] }}</p> @endif
-            <a class="company-footer__link" href="{{ $navUrls['about'] }}">{{ $footerCopy['footer_about_label']['value'] }}</a>
         </div>
 
-        @if($contactInfo['address'] || $contactInfo['hotlines'] || $contactInfo['email'])
+        @if($contactInfo['address'] || $contactInfo['hotlines'] || $contactInfo['email'] || $footerSocials)
             <div class="company-footer__group">
                 <h2>Thông tin liên hệ</h2>
-                @include('public.partials.company-contact', ['contactLabels' => $footerCopy])
-            </div>
-        @endif
-
-        @if($contactInfo['maps_url'])
-            <div class="company-footer__group" data-contact-dock-avoid>
-                <h2>Google Maps</h2>
-                @if($contactInfo['address'])
-                    <p>{{ $contactInfo['address'] }}</p>
-                @endif
-                <a class="company-footer__link" href="{{ $contactInfo['maps_url'] }}" target="_blank" rel="noopener">{{ $footerCopy['footer_maps_label']['value'] }}</a>
-                @if($contactInfo['maps_embed_url'])
-                    <button type="button" class="btn btn--gold btn--sm" data-map-toggle
-                        aria-expanded="false" aria-controls="footer-map" hidden>Xem bản đồ</button>
-                    <div id="footer-map" class="company-footer__map" hidden>
-                        <template>
-                            <iframe class="company-footer__embed" title="Vị trí Bani Group trên Google Maps"
-                                src="{{ $contactInfo['maps_embed_url'] }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-                        </template>
-                    </div>
-                @endif
+                @include('public.partials.company-contact', ['contactLabels' => $footerCopy, 'contactSocials' => $footerSocials])
             </div>
         @endif
 
         @if($contactInfo['facebook_url'] || \App\Support\PublicReview::enabled())
-            <section class="company-footer__group company-footer__facebook" aria-labelledby="footer-facebook-title" data-contact-dock-avoid>
+            <section class="company-footer__group company-footer__facebook" aria-labelledby="footer-facebook-title">
                 <h2 id="footer-facebook-title">Fanpage Facebook</h2>
                 @if($contactInfo['facebook_url'])
                     <iframe class="company-footer__embed" title="Fanpage {{ $contactInfo['facebook_name'] }}"
@@ -54,6 +34,21 @@
                     </div>
                 @endif
             </section>
+        @endif
+
+        @if($contactInfo['maps_embed_url'])
+            <div class="company-footer__group">
+                <h2>Google Maps</h2>
+                @if($contactInfo['address'])
+                    <p>{{ $contactInfo['address'] }}</p>
+                @endif
+                <div id="footer-map" class="company-footer__map" data-map-embed>
+                    <template>
+                        <iframe class="company-footer__embed" title="Vị trí Bani Group trên Google Maps"
+                            src="{{ $contactInfo['maps_embed_url'] }}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                    </template>
+                </div>
+            </div>
         @endif
     </div>
 </footer>

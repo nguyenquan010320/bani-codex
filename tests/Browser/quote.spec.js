@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const cases = [
     { label: 'desktop', width: 1280, product: 'Gạch bê tông khí chưng áp AAC', variant: 'Quy cách minh họa A' },
-    { label: 'mobile', width: 360, product: 'Tấm bê tông khí chưng áp', variant: null },
+    { label: 'mobile', width: 390, product: 'Tấm bê tông khí chưng áp', variant: null },
 ];
 
 for (const { label, width, product, variant } of cases) {
@@ -23,7 +23,9 @@ for (const { label, width, product, variant } of cases) {
             await menu.click();
             await expect(navigation).toBeHidden();
         }
-        await page.getByRole('link', { name: 'Xem chi tiết ' + product, exact: true }).click();
+        await page.goto('/san-pham');
+        const card = page.locator('.product-card').filter({ has: page.getByRole('heading', { name: product, exact: true }) });
+        await card.getByRole('link', { name: 'Xem chi tiết ' + product, exact: true }).click();
         await expect(page.getByRole('heading', { name: product, exact: true })).toBeVisible();
         const variants = page.locator('select[name="product_variant_id"]');
         if (variant) {

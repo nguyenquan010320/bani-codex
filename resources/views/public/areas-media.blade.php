@@ -1,8 +1,10 @@
 <div class="home-media areas-card__media">
-    @if($cover)
+    @if($item['cover'])
         <figure>
-            <img src="{{ $cover['url'] }}" alt="{{ $cover['alt'] }}" @if(!$featured) loading="lazy" @endif>
-            @if($cover['isIllustration'])
+            @include('public.partials.card-cover', [
+                'cover' => $item['cover'], 'cardUrl' => $item['url'], 'cardTitle' => $item['title'], 'imageLazy' => !$featured,
+            ])
+            @if($item['cover']['isIllustration'])
                 <figcaption>Ảnh minh họa</figcaption>
             @endif
         </figure>

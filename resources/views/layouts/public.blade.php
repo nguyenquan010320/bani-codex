@@ -5,6 +5,7 @@
     $footerCopy ??= $profile->footerCopy();
     $activeNav ??= '';
     $navUrls ??= $profile->navigation();
+    $publicMenu = $profile->publicMenu($defaultMenuAreaLinks ?? null);
     $loadingLogo = $siteBrand['logoUrl'] ?? asset(\App\Support\SiteProfile::BUNDLED_LOGO);
 @endphp
 <!DOCTYPE html>
@@ -20,6 +21,7 @@
 <body class="public-layout @yield('body-class')">
     @include('public.partials.page-loader')
     <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+    @include('public.partials.contact-bar')
     <header class="site-header">
         <div class="container site-header__inner">
             <a href="{{ $navUrls['home'] }}" class="brand-mark" aria-label="{{ $siteBrand['name'] }} · Trang chủ" aria-describedby="header-slogan">
@@ -37,16 +39,25 @@
                 @include('partials.public-nav', ['mobile' => false])
             </nav>
             <div class="site-header__actions">
+                <button type="button" class="site-header-icon" data-header-search-toggle hidden aria-label="Tìm kiếm trên website" aria-expanded="false" aria-controls="header-search">
+                    <span class="site-search-icon" aria-hidden="true"></span>
+                </button>
+                <noscript>
+                    <a href="{{ route('website.search') }}" class="site-header-icon" aria-label="Tìm kiếm trên website">
+                        <span class="site-search-icon" aria-hidden="true"></span>
+                    </a>
+                </noscript>
                 @hasSection('header-quote')
                     @yield('header-quote')
                 @else
                     <a href="{{ $headerQuoteUrl ?? $navUrls['contact'] }}" class="btn btn--gold btn--sm">Nhận báo giá</a>
                 @endif
-                <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav-drawer">
+                <button type="button" class="nav-toggle site-header-icon" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav-drawer">
                     <span class="sr-only">Mở menu điều hướng</span>
                     <span class="home-icon home-menu-icon" aria-hidden="true">menu</span>
                 </button>
             </div>
+            @include('public.partials.header-search')
         </div>
         <nav id="mobile-nav-drawer" class="mobile-nav" aria-label="Điều hướng di động" hidden>
             <ul class="mobile-nav__list">

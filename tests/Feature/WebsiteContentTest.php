@@ -25,14 +25,17 @@ class WebsiteContentTest extends TestCase
         $about = route('website.about');
         $home = $this->get('/')->assertOk()
             ->assertSee('class="site-footer company-footer"', false)
-            ->assertSee('class="company-footer__link" href="'.$about.'"', false)
+            ->assertDontSee('class="company-footer__link" href="'.$about.'"', false)
             ->assertSeeInOrder([
                 '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
-                '>Trang chủ</a>', '>Giới thiệu</a>', '>Sản phẩm</a>',
+                '>Trang chủ</a>', '>Giới thiệu</a>', 'aria-controls="menu-mobile-catalogue"',
+                'href="'.route('catalogue.index').'" >Tất cả sản phẩm</a>',
+                'href="'.$contact.'" class="mobile-nav__link" >Liên hệ</a>',
             ], false)
+            ->assertDontSee('id="menu-mobile-contact"', false)
             ->assertSee('href="'.route('home').'" class="site-nav__link"', false)
             ->assertSee('href="'.route('home').'" class="mobile-nav__link"', false)
-            ->assertSeeInOrder(['id="home-title"', 'id="home-about-title"', 'id="home-products-title"', 'id="home-areas-title"'], false)
+            ->assertSeeInOrder(['id="home-title"', 'id="home-about-title"', 'id="home-areas-title"', 'id="home-products-title"'], false)
             ->assertSee('href="'.$about.'">Xem thêm</a>', false);
         $this->assertCurrentPublicMenu($home, 'Trang chủ');
         $this->assertSame(2, substr_count($home->getContent(), '>KIẾN TẠO KHÔNG GIAN</span>'));
@@ -42,7 +45,7 @@ class WebsiteContentTest extends TestCase
             $this->get($path)->assertOk()
                 ->assertSee('class="home-logo"', false)
                 ->assertSee('class="site-footer company-footer"', false)
-                ->assertSee('class="company-footer__link" href="'.$about.'"', false)
+                ->assertDontSee('class="company-footer__link" href="'.$about.'"', false)
                 ->assertSee('href="'.$about.'" class="site-nav__link"', false)
                 ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false);
         }
@@ -50,7 +53,7 @@ class WebsiteContentTest extends TestCase
 
         $this->get('/lien-he')->assertOk()
             ->assertSee('href="#inquiry-form" class="btn btn--gold btn--sm">Nhận báo giá', false)
-            ->assertSee('<form id="inquiry-form"', false);
+            ->assertSeeInOrder(['id="thong-tin-lien-he"', 'id="contact-map"', 'id="gui-tin-nhan-hop-tac"', '<form id="inquiry-form"'], false);
         $this->get('/bao-gia')->assertOk()
             ->assertSee('href="'.$contact.'" class="btn btn--gold btn--sm">Nhận báo giá', false)
             ->assertSee('class="site-footer company-footer"', false)
@@ -67,7 +70,7 @@ class WebsiteContentTest extends TestCase
                 ->assertSee('href="tel:0962633855"', false)
                 ->assertSee('href="tel:0945394388"', false)
                 ->assertSee($emailLink, false)
-                ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
+                ->assertDontSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
                 ->assertSee('src="https://www.google.com/maps/embed?', false)
                 ->assertDontSee('data-contact-dock aria-label="Liên hệ nhanh"', false)
                 ->assertDontSee('Nhắn tin qua Messenger')
@@ -97,12 +100,16 @@ class WebsiteContentTest extends TestCase
             ->assertDontSee('class="contact-dock__icon" href="tel:', false)
             ->assertSee('href="tel:0962633855"', false)
             ->assertSee('href="tel:0945394388"', false)
-            ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+            ->assertSeeInOrder(['<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
             ->assertSee('title="Fanpage Bani Group kiểm thử"', false)
             ->assertSee('src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fexample', false)
             ->assertSee('href="https://www.facebook.com/example" target="_blank" rel="noopener">Xem trên Facebook</a>', false)
+            ->assertSee('href="https://zalo.me/example" target="_blank" rel="noopener">Zalo</a>', false)
+            ->assertSee('href="https://m.me/example-messenger" target="_blank" rel="noopener">Messenger</a>', false)
             ->assertDontSee('Chưa cấu hình fanpage Facebook')
-            ->assertSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
+            ->assertDontSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
+            ->assertDontSee('class="contact-map"', false)
+            ->assertDontSee('<h2>Google Maps</h2>', false)
             ->assertDontSee('Vị trí Bani Group trên Google Maps');
 
         config(['bani.contact.messenger_url' => 'https://www.facebook.com/example']);
@@ -114,7 +121,11 @@ class WebsiteContentTest extends TestCase
         $this->app->instance('env', 'local');
         foreach (['/', '/lien-he'] as $path) {
             $this->get($path)->assertOk()
-                ->assertSeeInOrder(['<h2>Google Maps</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
+                ->assertSeeInOrder([
+                    '<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>', '<h2>Google Maps</h2>',
+                ], false)
+                ->assertSee('id="footer-map"', false)
+                ->assertDontSee('Xem bản đồ')
                 ->assertSee('Chưa cấu hình fanpage Facebook')
                 ->assertDontSee('facebook.com/plugins/page.php', false)
                 ->assertDontSee('Xem trên Facebook');
@@ -122,7 +133,8 @@ class WebsiteContentTest extends TestCase
 
         $this->app->instance('env', 'production');
         config(['bani.contact.facebook_url' => 'https://example.test/not-facebook']);
-        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('footer-facebook-title', false);
+        $this->get('/?stitch-preview=1')->assertOk()
+            ->assertDontSee('footer-facebook-title', false);
         $this->get('/lien-he')->assertOk()->assertDontSee('footer-facebook-title', false);
     }
 
@@ -134,13 +146,13 @@ class WebsiteContentTest extends TestCase
             $page = $this->get($path)->assertOk()
                 ->assertSeeInOrder(['contact-dock-hint-facebook', 'contact-dock-hint-zalo', 'contact-dock-hint-messenger'], false)
                 ->assertDontSee('class="contact-dock__icon" href=', false);
-            $this->assertSame(3, substr_count($page->getContent(), 'aria-disabled="true"'));
+            $this->assertSame(3, substr_count($page->getContent(), 'class="contact-dock__icon" role="link" tabindex="0" aria-disabled="true"'));
             $this->assertSame(3, substr_count($page->getContent(), 'Chưa cấu hình liên kết'));
         }
         config(['bani.contact.zalo_url' => 'https://zalo.me/example']);
         $mixed = $this->get('/')->assertOk()
             ->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false);
-        $this->assertSame(2, substr_count($mixed->getContent(), 'aria-disabled="true"'));
+        $this->assertSame(2, substr_count($mixed->getContent(), 'class="contact-dock__icon" role="link" tabindex="0" aria-disabled="true"'));
 
         $this->app->instance('env', 'production');
         $this->get('/')->assertOk()->assertSee('class="contact-dock__icon" href="https://zalo.me/example"', false)
@@ -149,14 +161,14 @@ class WebsiteContentTest extends TestCase
 
     public function test_member_strip_uses_demo_content_on_local_and_yields_to_approved_members(): void
     {
-        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
-        $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('Đối tác chiến lược');
+        $this->get('/?footer-preview=1')->assertOk()->assertDontSee('Đối tác chiến lược');
         $this->app->instance('env', 'local');
         $preview = $this->get('/')->assertOk()
             ->assertSee('class="site-footer company-footer"', false)
-            ->assertSee('Bố cục minh họa')->assertSee('Đơn vị minh họa A')
-            ->assertSee('href="tel:0962633855"', false);
-        foreach (['A', 'B', 'C', 'D'] as $label) {
+            ->assertSeeInOrder(['Công ty thành viên', 'Công ty minh họa A', 'Công ty minh họa B', 'Đối tác chiến lược', 'Đơn vị minh họa A'])
+            ->assertSee('Bố cục minh họa')->assertSee('href="tel:0962633855"', false);
+        foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $label) {
             $preview->assertSee('src="'.asset('brand/bani-group.webp').'" alt="Logo Đơn vị minh họa '.$label.'"', false);
         }
 
@@ -164,11 +176,18 @@ class WebsiteContentTest extends TestCase
             'name' => 'Thành viên kiểm thử', 'website_url' => 'https://member.example.test/', 'is_visible' => true,
         ]);
         foreach (['/', '/?stitch-preview=1', '/?footer-preview=1'] as $path) {
-            $this->get($path)->assertOk()->assertSee('Công ty thành viên')
+            $this->get($path)->assertOk()->assertSee('Đối tác chiến lược')
                 ->assertSee('href="https://member.example.test/"', false)
                 ->assertDontSee('Đơn vị minh họa A');
         }
-        $this->get('/lien-he')->assertOk()->assertDontSee('Công ty thành viên');
+        $this->get('/lien-he')->assertOk()->assertDontSee('Đối tác chiến lược');
+
+        config(['bani.member_companies' => [['name' => 'Công ty đã duyệt', 'url' => 'https://company.example.test/']]]);
+        $this->app->instance('env', 'production');
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['Công ty thành viên', 'Công ty đã duyệt', 'Đối tác chiến lược', 'Thành viên kiểm thử'])
+            ->assertSee('href="https://company.example.test/"', false)
+            ->assertDontSee('Bố cục minh họa');
     }
 
     public function test_areas_list_places_the_published_flagship_first_and_handles_missing_images(): void
@@ -225,8 +244,8 @@ class WebsiteContentTest extends TestCase
 
         $this->app->instance('env', 'local');
         $area = BusinessArea::create(['name' => 'Bất động sản', 'slug' => 'bat-dong-san', 'status' => 'published']);
-        $this->get('/')->assertOk()->assertSee($sampleProject)->assertSee($samplePost)
-            ->assertSee($projectPath, false)->assertSee($postPath, false)
+        $this->get('/')->assertOk()->assertDontSee($sampleProject)->assertSee($samplePost)
+            ->assertDontSee($projectPath, false)->assertSee($postPath, false)
             ->assertSee('illustrations/stitch-aac-closeup.jpg', false);
         $this->get('/du-an')->assertOk()->assertSee($sampleProject)->assertSee('Nội dung minh họa');
         $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertSee($sampleProject)->assertDontSee('Hồ sơ công trình Nội thất');
@@ -246,6 +265,106 @@ class WebsiteContentTest extends TestCase
         $this->get('/tin-tuc')->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee($samplePost);
         $this->get($projectPath)->assertOk()->assertSee($project->title)->assertDontSee('Nội dung minh họa');
         $this->get($postPath)->assertOk()->assertSee('Tin tức đã công bố')->assertDontSee('Nội dung minh họa');
+        $project->update(['status' => 'hidden']);
+        $this->get($projectPath)->assertNotFound();
+        $this->get('/du-an?linh_vuc=bat-dong-san')->assertOk()->assertDontSee($projectPath, false);
+    }
+
+    public function test_published_samples_keep_their_labels_outside_local_preview(): void
+    {
+        $this->app->instance('env', 'production');
+        $area = BusinessArea::create(['name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'status' => 'published']);
+        $project = Project::create([
+            'title' => 'Minh họa cách bố trí vách ngăn', 'slug' => 'minh-hoa-vach-ngan', 'status' => 'published',
+        ]);
+        $project->areas()->attach($area);
+        $post = Post::create([
+            'title' => 'Ghi chú về vật liệu', 'slug' => 'minh-hoa-ghi-chu',
+            'summary' => 'Nội dung minh họa · Gợi ý chọn vật liệu.', 'status' => 'published',
+        ]);
+
+        $this->get(route('website.projects.show', $project->slug))->assertOk()->assertSee('Nội dung minh họa');
+        $this->get(route('website.posts.show', $post->slug))->assertOk()->assertSee('Nội dung minh họa');
+        $this->get('/')->assertOk()->assertSee('Nội dung minh họa')->assertSee($post->title);
+    }
+
+    public function test_home_recruitment_uses_approved_links_or_local_examples(): void
+    {
+        $sampleSlug = 'minh-hoa-tuyen-dung-tu-van-vat-lieu-xay-dung';
+        $samplePath = '/tin-tuc/'.$sampleSlug;
+        $this->app->instance('env', 'production');
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('home-recruitment-title', false);
+        $this->get($samplePath)->assertNotFound();
+
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'id="home-recruitment-title">Tuyển dụng', 'Nội dung minh họa', 'Nhân viên tư vấn vật liệu xây dựng',
+        ], false)->assertSee($samplePath, false);
+        $this->get($samplePath)->assertOk()->assertSee('Nhân viên tư vấn vật liệu xây dựng')
+            ->assertSee('Nội dung minh họa')->assertSee('Bài mẫu về vị trí');
+        $this->get('/tin-tuc')->assertOk()->assertDontSee($samplePath, false);
+
+        Post::create(['title' => 'Bài tuyển dụng nháp', 'slug' => $sampleSlug, 'status' => 'draft']);
+        $this->get($samplePath)->assertNotFound();
+        $this->get('/')->assertOk()->assertDontSee($samplePath, false);
+
+        config(['bani.recruitment' => [['title' => 'Vị trí đã duyệt', 'url' => '/tin-tuc/vi-tri-da-duyet']]]);
+        foreach (['local', 'production'] as $environment) {
+            $this->app->instance('env', $environment);
+            $this->get('/')->assertOk()
+                ->assertSee('href="/tin-tuc/vi-tri-da-duyet"', false)->assertSee('Vị trí đã duyệt')
+                ->assertDontSee('Nhân viên tư vấn vật liệu xây dựng');
+        }
+    }
+
+    public function test_home_testimonials_show_approved_feedback_or_local_examples(): void
+    {
+        $this->app->instance('env', 'production');
+        $this->get('/?stitch-preview=1')->assertOk()->assertDontSee('home-testimonials-title', false);
+
+        $this->app->instance('env', 'local');
+        $this->get('/')->assertOk()->assertSeeInOrder([
+            'id="home-areas-title"', 'id="home-projects-title"', 'id="home-products-title"',
+            'id="home-testimonials-title"', 'id="home-news-title"',
+        ], false)->assertSee('Người nhận xét mẫu A')->assertSee('Nội dung minh họa');
+
+        config(['bani.testimonials' => [['quote' => 'Phản hồi đã duyệt để kiểm tra.', 'name' => 'Khách hàng thử']]]);
+        foreach (['local', 'production'] as $environment) {
+            $this->app->instance('env', $environment);
+            $this->get('/')->assertOk()->assertSee('Phản hồi đã duyệt để kiểm tra.')
+                ->assertSee('Khách hàng thử')->assertDontSee('Người nhận xét mẫu A');
+        }
+    }
+
+    public function test_staging_shows_only_the_two_home_examples_and_their_recruitment_pages(): void
+    {
+        $this->app->instance('env', 'production');
+        $staging = 'https://staging.banigroup.vn';
+        $main = 'https://banigroup.vn';
+        $samplePath = '/tin-tuc/minh-hoa-tuyen-dung-tu-van-vat-lieu-xay-dung';
+
+        config(['app.url' => $staging]);
+        $this->get($staging)->assertOk()
+            ->assertSee('id="home-testimonials-title"', false)
+            ->assertSee('id="home-recruitment-title"', false)
+            ->assertSee('Người nhận xét mẫu A')->assertSee('Nội dung minh họa')
+            ->assertSee($samplePath, false)
+            ->assertDontSee('Công ty minh họa A')->assertDontSee('Đơn vị minh họa A');
+        $this->get($staging.$samplePath)->assertOk()->assertSee('Tuyển dụng')->assertSee('Nội dung minh họa');
+        $this->get($staging.'/tin-tuc')->assertOk()->assertDontSee($samplePath, false);
+        $this->get($main)->assertOk()->assertDontSee('home-testimonials-title', false)->assertDontSee('home-recruitment-title', false);
+        $this->get($main.$samplePath)->assertNotFound();
+
+        config(['app.url' => $main]);
+        $this->get($staging.$samplePath)->assertNotFound();
+
+        config([
+            'app.url' => $staging,
+            'bani.testimonials' => [['quote' => 'Nội dung đã duyệt.', 'name' => 'Khách hàng thử']],
+            'bani.recruitment' => [['title' => 'Vị trí đã duyệt', 'url' => '/tin-tuc/vi-tri-da-duyet']],
+        ]);
+        $this->get($staging)->assertOk()->assertSee('Khách hàng thử')->assertSee('Vị trí đã duyệt')
+            ->assertDontSee('Người nhận xét mẫu A')->assertDontSee($samplePath, false);
     }
 
     public function test_about_uses_the_company_overview_until_the_official_page_is_published(): void

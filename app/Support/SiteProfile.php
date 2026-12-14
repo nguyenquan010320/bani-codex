@@ -13,7 +13,7 @@ class SiteProfile
 
     private ?SiteSetting $settings = null;
 
-    public function __construct(bool $loadSettings = true)
+    public function __construct(private readonly bool $loadSettings = true)
     {
         if (! $loadSettings) {
             return;
@@ -42,15 +42,20 @@ class SiteProfile
 
     public function navigation(): array
     {
-        return [
-            'home' => route('home'),
-            'about' => route('website.about'),
-            'catalogue' => route('catalogue.index'),
-            'areas' => route('website.areas'),
-            'projects' => route('website.projects'),
-            'posts' => route('website.posts'),
-            'contact' => route('inquiries.contact'),
-        ];
+        return PublicMenu::pageUrls();
+    }
+
+    public function publicMenu(?array $defaultAreaLinks = null): array
+    {
+        if ($this->loadSettings) {
+            try {
+                return PublicMenu::forPublic(defaultAreaLinks: $defaultAreaLinks);
+            } catch (QueryException) {
+                // When the database is unavailable, keep the built-in page links.
+            }
+        }
+
+        return PublicMenu::forPublic(withRecords: false);
     }
 
     public function contact(): array

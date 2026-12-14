@@ -4,7 +4,7 @@
 @if($errors->any())
     <div class="alert alert--danger" role="alert" tabindex="-1" data-error-summary>
         <ul class="alert__list">
-            @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+            @foreach(array_unique($errors->all()) as $error)<li>{{ $error }}</li>@endforeach
         </ul>
     </div>
 @endif

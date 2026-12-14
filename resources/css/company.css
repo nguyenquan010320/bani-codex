@@ -2,28 +2,29 @@
     scroll-margin-top: var(--public-header-height);
     padding-block: 36px;
     border-top: 1px solid var(--home-border);
-    background: var(--home-card-surface);
+    background: white;
 }
 
 .company-footer {
     scroll-margin-top: var(--public-header-height, 0px);
 }
 
+.member-strip__groups {
+    display: grid;
+    align-items: start;
+    gap: 24px;
+}
+
+.member-strip__group {
+    min-width: 0;
+}
+
 .member-strip__heading {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 8px 16px;
-    margin-bottom: 24px;
-    padding-inline-start: 16px;
-    border-inline-start: 2px solid var(--home-gold-dark);
-}
-
-.member-strip__heading h2 {
-    margin: 0;
-    color: var(--home-green);
-    font: 600 28px / 1.2 var(--home-heading);
+    margin-bottom: 20px;
 }
 
 .member-strip .home-badge {
@@ -36,20 +37,19 @@
 .member-strip__list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
+    gap: 12px;
     margin: 0;
     padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--home-border);
-    border-radius: var(--home-radius);
-    background: var(--home-border);
     list-style: none;
 }
 
 .member-strip__list li {
     display: grid;
-    gap: 12px;
-    padding: 16px 12px;
+    align-content: start;
+    gap: 8px;
+    padding: 10px 8px;
+    border: 1px solid var(--home-on-green);
+    border-radius: var(--home-radius);
     background: white;
     color: var(--home-green);
     font-size: 14px;
@@ -63,7 +63,7 @@
 
 .member-strip__logo {
     display: grid;
-    height: 72px;
+    height: 56px;
     place-items: center;
     color: var(--home-ink-muted);
     font-size: 12px;
@@ -71,7 +71,7 @@
 
 .member-strip__logo img {
     width: 100%;
-    height: 72px;
+    height: 56px;
     object-fit: contain;
 }
 
@@ -148,8 +148,7 @@
     font: 600 20px / 1.3 var(--home-heading);
 }
 
-.company-footer__link,
-.contact-summary__map {
+.company-footer__link {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
@@ -158,9 +157,12 @@
 
 .company-footer__map {
     width: 100%;
+    min-height: 144px;
+    border-radius: 6px;
+    background: var(--home-green-light);
 }
 
-.company-footer [data-map-toggle][hidden] {
+.no-js [data-map-embed] {
     display: none;
 }
 
@@ -171,6 +173,10 @@
     border: 0;
     border-radius: 6px;
     background: var(--home-green-light);
+}
+
+.company-footer__map .company-footer__embed {
+    height: 144px;
 }
 
 .company-footer__embed--empty {
@@ -202,6 +208,14 @@
 .company-contact a {
     color: inherit;
     text-underline-offset: 3px;
+}
+
+.company-contact a:is([href^="tel:"], [href^="mailto:"]) {
+    --public-link-hover: var(--home-gold-dark);
+}
+
+.company-footer .company-contact a:is([href^="tel:"], [href^="mailto:"]) {
+    --public-link-hover: var(--home-gold);
 }
 
 .company-footer .company-contact {
@@ -250,19 +264,10 @@
     background: white;
 }
 
-.contact-summary__card .contact-summary__company {
-    margin: 0 0 16px;
-    color: var(--home-green);
-}
-
-.contact-summary__map {
-    margin-top: 8px;
-    color: var(--home-green);
-}
-
 .public-layout {
     --contact-dock-size: 44px;
     --contact-dock-edge: 12px;
+    --contact-dock-clearance: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 4px);
 }
 
 .contact-dock {
@@ -277,10 +282,6 @@
 .contact-dock__channels {
     display: grid;
     gap: 8px;
-}
-
-.contact-dock[data-obstructed] {
-    visibility: hidden;
 }
 
 .contact-dock__icon,
@@ -325,8 +326,8 @@
 }
 
 .contact-dock__icon[aria-disabled="true"] {
-    background: var(--home-card-surface);
-    border-color: var(--home-ink-muted);
+    background: var(--action-disabled-bg);
+    border-color: var(--action-disabled-ink);
     border-style: dashed;
     cursor: not-allowed;
 }
@@ -348,7 +349,7 @@
     visibility: visible;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .contact-dock__icon[href]:hover {
         border-color: var(--home-green);
         background: var(--home-card-surface);
@@ -364,9 +365,64 @@
     }
 }
 
+.contact-dock__top:active {
+    background: var(--action-gold-active);
+    border-color: var(--action-gold-active);
+}
+
+.contact-dock__icon[href]:active {
+    background: var(--action-outline-active);
+    border-color: var(--action-outline-accent);
+}
+
+.public-layout .quote-section > .container,
+.public-layout .company-footer__inner {
+    padding-inline-end: var(--contact-dock-clearance);
+}
+
+.company-contact__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+.site-contact-bar--mobile {
+    display: none;
+}
+
 @media (max-width: 1023px) {
-    .public-layout:has(.contact-dock__channels) :is(.quote-section, .contact-section) > .container {
-        padding-inline-end: calc(var(--contact-dock-size) + var(--contact-dock-edge) + 8px);
+    .site-contact-bar--desktop,
+    .contact-dock__channels {
+        display: none;
+    }
+
+    .site-contact-bar--mobile {
+        display: block;
+    }
+
+    .contact-dock {
+        bottom: var(--contact-dock-edge);
+    }
+
+    .contact-dock__top {
+        background: color-mix(in srgb, var(--action-gold-bg) 50%, transparent);
+    }
+
+    .contact-dock__top:active {
+        background: color-mix(in srgb, var(--action-gold-active) 70%, transparent);
+    }
+
+    .public-layout .contact-section > .container {
+        --contact-page-gutter: 16px;
+        padding-inline: var(--contact-page-gutter);
+    }
+
+    .contact-section .contact-panel {
+        padding-inline-end: calc(var(--contact-dock-clearance) - var(--contact-page-gutter));
+    }
+
+    .contact-section .contact-layout {
+        row-gap: 16px;
     }
 }
 
@@ -376,26 +432,23 @@
     }
 
     .member-strip {
-        padding-block: 48px;
-    }
-
-    .member-strip__heading h2 {
-        font-size: 34px;
+        padding-block: 40px;
     }
 
     .member-strip__list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .member-strip__list li {
-        padding: 24px 16px;
-        font-size: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
     }
 }
 
 @media (min-width: 1024px) {
+    .member-strip__groups--split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+
     .public-layout .company-footer__inner {
-        grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 28px;
         padding-block: 44px;
     }

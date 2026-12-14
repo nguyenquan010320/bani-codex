@@ -39,6 +39,11 @@ enum ContentSection: string
         return $this === self::Areas ? 'name' : 'title';
     }
 
+    public function hasArticleImages(): bool
+    {
+        return $this === self::Pages || $this === self::Areas;
+    }
+
     public function hasCoverUpload(): bool
     {
         return $this === self::Areas || $this === self::Posts;

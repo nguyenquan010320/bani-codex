@@ -13,6 +13,10 @@
                     <p class="areas-intro__label">Giới thiệu</p>
                 @endif
                 <h1 class="editorial-heading">{{ $article['title'] }}</h1>
+                <div class="editorial-about-hero__taglines">
+                    <p lang="en">CONSTRUCTION &amp; INTERIOR</p>
+                    <p>KIẾN TẠO KHÔNG GIAN, NÂNG TẦM GIÁ TRỊ</p>
+                </div>
             </div>
             @if($siteBrand['logoUrl'])
                 <div class="editorial-about-hero__media">
@@ -24,7 +28,7 @@
     <section class="editorial-about-content">
         <div class="container editorial-section">
             <h2 class="editorial-heading">Giá trị đồng hành cùng công trình</h2>
-            <div class="prose">{!! $article['bodyHtml'] !!}</div>
+            <div class="prose article-prose">{!! $article['bodyHtml'] !!}</div>
             <div class="editorial-grid">
                 <a class="editorial-card editorial-card__copy" href="{{ $navUrls['catalogue'] }}">Vật liệu bê tông khí chưng áp</a>
                 <a class="editorial-card editorial-card__copy" href="{{ $navUrls['areas'] }}">Hệ sinh thái Bani Group</a>

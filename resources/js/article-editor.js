@@ -1,0 +1,252 @@
+import { Editor, Node } from '@tiptap/core';
+import { StarterKit } from '@tiptap/starter-kit';
+import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
+import { TableKit } from '@tiptap/extension-table';
+import { editorImages, makeButton } from './editor-images.js';
+import { maxNewImages, readableImage } from './clipboard-images.js';
+import { articlePaste, fontName, hexColor } from './article-paste.js';
+
+// Keep the existing private media references in the HTML. Only the editor
+// view needs the upload preview, caption input and remove button.
+function articleImage(library) {
+    return Node.create({
+        name: 'articleImage',
+        group: 'block',
+        atom: true,
+        addAttributes: () => ({
+            key: { parseHTML: el => el.dataset.projectImage },
+            caption: { default: '', parseHTML: el => el.dataset.articleCaption ?? '' },
+        }),
+        parseHTML: () => [{ tag: 'figure[data-project-image]' }],
+        renderHTML: ({ node }) => ['figure', {
+            'data-project-image': node.attrs.key,
+            'data-article-caption': node.attrs.caption || null,
+        }],
+        addNodeView: () => ({ node, getPos, view }) => {
+            function updateAttributes(attrs) {
+                const pos = getPos();
+                if (pos === undefined) return;
+                const current = view.state.doc.nodeAt(pos);
+                view.dispatch(view.state.tr.setNodeMarkup(pos, null, { ...current.attrs, ...attrs }));
+            }
+            function deleteNode() {
+                const pos = getPos();
+                if (pos !== undefined) view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
+            }
+            const { key, caption } = node.attrs;
+            const saved = library.gallery.get(key);
+            const figure = document.createElement('figure');
+            figure.dataset.projectImage = key;
+            const field = document.createElement('input');
+            const label = document.createElement('label');
+            const description = document.createElement('figcaption');
+            const preview = document.createElement('div');
+            preview.setAttribute('aria-live', 'polite');
+            function paint() {
+                const upload = library.uploads.get(key);
+                preview.classList.toggle('article-missing', !saved && !upload);
+                if (saved || upload) {
+                    const image = document.createElement('img');
+                    image.src = saved?.dataset.src ?? upload.src;
+                    image.alt = saved?.textContent.trim() ?? upload.input.files[0].name;
+                    preview.replaceChildren(image);
+                    return;
+                }
+                const message = library.messages.get(key) || 'Cần chọn lại tệp ảnh cho vị trí này.';
+                preview.replaceChildren(message);
+                if (!message.startsWith('Đang đọc')) {
+                    preview.append(makeButton('Chọn lại ảnh', () => library.chooseFile(newKey => {
+                        if (newKey !== key) updateAttributes({ key: newKey });
+                    }, key)));
+                }
+            }
+            paint();
+            library.events.addEventListener(key, paint);
+            figure.append(preview);
+            field.className = 'form-input';
+            field.maxLength = 255;
+            field.value = caption;
+            field.dataset.editorCaption = '';
+            field.addEventListener('input', () => updateAttributes({ caption: field.value }));
+            field.addEventListener('keydown', e => {
+                if (e.key === 'Enter') e.preventDefault();
+            });
+            label.append('Chú thích ảnh', field);
+            description.append(label);
+            figure.append(description, makeButton('Gỡ ảnh khỏi bài', deleteNode));
+            return {
+                dom: figure,
+                destroy: () => library.events.removeEventListener(key, paint),
+                stopEvent: event => Boolean(event.target.closest('input,button,label')),
+                ignoreMutation: () => true,
+                update(next) {
+                    if (next.type !== node.type || next.attrs.key !== key) return false;
+                    if (field.value !== next.attrs.caption) field.value = next.attrs.caption;
+                    return true;
+                },
+            };
+        },
+    });
+}
+
+function initToolbar(root, editor, limits) {
+    const font = root.querySelector('[data-font]');
+    const size = root.querySelector('[data-size]');
+    const paletteButton = root.querySelector('[data-palette]');
+    const palette = root.querySelector('#article-palette');
+    const swatches = palette.querySelectorAll('[data-color]');
+    const actions = {
+        bold: ['bold', chain => chain.toggleBold()],
+        italic: ['italic', chain => chain.toggleItalic()],
+        underline: ['underline', chain => chain.toggleUnderline()],
+        h2: ['heading', chain => chain.setHeading({ level: 2 })],
+        p: ['paragraph', chain => chain.setParagraph()],
+        insertOrderedList: ['orderedList', chain => chain.toggleOrderedList()],
+        insertUnorderedList: ['bulletList', chain => chain.toggleBulletList()],
+    };
+    const controls = new Map();
+    for (const button of root.querySelectorAll('[data-edit-command]')) {
+        const [mark, action] = actions[button.dataset.editValue ?? button.dataset.editCommand];
+        controls.set(button, mark);
+        button.addEventListener('click', () => action(editor.chain().focus()).run());
+    }
+
+    function refresh() {
+        const style = editor.getAttributes('textStyle');
+        font.value = fontName(style.fontFamily) || '';
+        if (document.activeElement !== size) size.value = parseInt(style.fontSize, 10) || 12;
+        const color = hexColor(style.color) || '';
+        paletteButton.style.setProperty('--ink', color || 'currentColor');
+        for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(color === swatch.dataset.color));
+        for (const [control, mark] of controls) control.setAttribute('aria-pressed', String(editor.isActive(mark)));
+        for (const step of root.querySelectorAll('[data-step]')) {
+            step.disabled = Number(step.dataset.step) < 0 ? +size.value <= limits.min : +size.value >= limits.max;
+        }
+    }
+
+    function setSize(value, focus) {
+        const n = /^\d+$/.test(value) ? Math.min(limits.max, Math.max(limits.min, +value)) : parseInt(editor.getAttributes('textStyle').fontSize, 10) || 12;
+        size.value = n;
+        const chain = editor.chain();
+        if (focus) chain.focus();
+        chain.setFontSize(n + 'pt').run();
+    }
+
+    function openPalette(visible) {
+        palette.hidden = !visible;
+        paletteButton.setAttribute('aria-expanded', String(visible));
+    }
+
+    for (const button of root.querySelectorAll('button')) {
+        button.addEventListener('mousedown', e => e.preventDefault());
+    }
+    font.addEventListener('change', () => {
+        const chain = editor.chain().focus();
+        (font.value ? chain.setFontFamily(font.value) : chain.unsetFontFamily()).run();
+    });
+    size.addEventListener('focus', () => size.select());
+    size.addEventListener('change', () => setSize(size.value, false));
+    size.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            setSize(size.value, true);
+        }
+    });
+    for (const step of root.querySelectorAll('[data-step]')) {
+        step.addEventListener('click', () => setSize(Number(size.value) + Number(step.dataset.step), true));
+    }
+    paletteButton.addEventListener('click', () => {
+        openPalette(palette.hidden);
+        if (!palette.hidden) palette.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    });
+    for (const button of swatches) {
+        button.addEventListener('click', () => {
+            const chain = editor.chain().focus();
+            const value = button.dataset.color;
+            (value ? chain.setColor(value) : chain.unsetColor()).run();
+            openPalette(false);
+        });
+    }
+    document.addEventListener('pointerdown', event => {
+        if (!event.target.closest('.article-colors')) openPalette(false);
+    });
+    root.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !palette.hidden) {
+            openPalette(false);
+            paletteButton.focus();
+        }
+    });
+    editor.on('transaction', refresh);
+    refresh();
+}
+
+export function initArticleEditor(root) {
+    const source = root.querySelector('textarea');
+    const mount = root.querySelector('[data-article-mount]');
+    const size = root.querySelector('[data-size]');
+    const library = editorImages(root, readableImage);
+    const limits = {
+        min: +size.dataset.min, max: +size.dataset.max,
+        colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
+        fonts: Array.from(root.querySelector('[data-font]').options, el => el.value),
+    };
+
+    const editor = new Editor({
+        element: mount,
+        content: source.value,
+        extensions: [
+            StarterKit.configure({
+                code: false, codeBlock: false, horizontalRule: false, strike: false,
+                link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { rel: null, target: null } },
+            }),
+            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library),
+        ],
+        enablePasteRules: false,
+        editorProps: {
+            attributes: {
+                class: 'project-editor__surface prose article-prose',
+                role: 'textbox', 'aria-multiline': 'true', 'aria-labelledby': 'project-body-label',
+                'aria-describedby': 'project-body-hint' + (mount.hasAttribute('data-invalid') ? ' project-body-error' : ''),
+                'aria-invalid': String(mount.hasAttribute('data-invalid')),
+                'data-project-editor-surface': '',
+            },
+            handleDOMEvents: {
+                paste: articlePaste(limits, library),
+                drop: (_, event) => { event.preventDefault(); return true; },
+            },
+        },
+    });
+    initToolbar(root, editor, limits);
+    const insert = key => editor.chain().focus().insertContent({ type: 'articleImage', attrs: { key } }).run();
+    root.querySelector('[data-editor-upload]').addEventListener('click', () => library.chooseFile(insert));
+    root.querySelector('[data-editor-insert]')?.addEventListener('click', () => insert(library.existing.value));
+
+    function sync() {
+        const keys = new Set();
+        editor.state.doc.descendants(node => {
+            if (node.type.name === 'articleImage') keys.add(node.attrs.key);
+        });
+        library.keep(keys);
+        source.value = editor.isEmpty && !keys.size ? '' : editor.getHTML();
+    }
+
+    const error = root.querySelector('[data-image-error]');
+    editor.on('update', () => { error.hidden = true; });
+    source.form.addEventListener('submit', event => {
+        sync();
+        const figures = Array.from(mount.querySelectorAll('figure[data-project-image]'));
+        const pending = figures.filter(figure => !figure.querySelector('img'));
+        const fresh = figures.filter(figure => figure.dataset.projectImage.startsWith('new-'));
+        if (!pending.length && fresh.length <= maxNewImages) return;
+        event.preventDefault();
+        error.hidden = false;
+        error.textContent = pending.length ? 'Chờ đọc ảnh xong hoặc chọn lại, gỡ ảnh còn thiếu trước khi lưu.' : `Chỉ tải tối đa ${maxNewImages} ảnh mới mỗi lần lưu.`;
+        (pending[0] ?? fresh[maxNewImages]).scrollIntoView({ block: 'center' });
+    }, true);
+    source.hidden = true;
+    root.querySelector('[data-project-editor-controls]').hidden = false;
+    root.querySelector('#project-body-label').addEventListener('click', event => {
+        event.preventDefault();
+        editor.commands.focus();
+    });
+}

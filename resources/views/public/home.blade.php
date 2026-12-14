@@ -1,45 +1,12 @@
 @extends('layouts.public')
 
-@php
-    $areaIcons = ['bat-dong-san' => 'apartment', 'noi-that' => 'chair', 'my-thuat' => 'palette'];
-    $materialPhoto = $bannerImage ?? $defaultBannerCover ?? ($sampleHeroImage ? [
-        'url' => $sampleHeroImage,
-        'alt' => 'Cận cảnh bề mặt bê tông khí chưng áp',
-    ] : null);
-@endphp
-
 @section('title', 'Bani Group · Bê tông khí chưng áp')
 @section('body-class', 'bani-public homepage')
 
 @section('content')
-<section class="home-hero" aria-labelledby="home-title">
-    <div class="container home-hero__grid">
-        <div class="home-hero__copy">
-            <p class="home-badge home-hero__badge">@include('public.partials.responsive-copy', ['text' => $copy['banner_badge']]) · {{ $siteBrand['name'] }}</p>
-            <h1 id="home-title">{{ $homeSettings?->banner_title ?? \App\Models\HomePageSetting::BANNER_TITLE }}</h1>
-            @if($homeSettings?->banner_description !== null)
-                <p class="home-hero__lead">{{ $homeSettings->banner_description }}</p>
-            @else
-                <p class="home-hero__lead">{{ \App\Models\HomePageSetting::BANNER_DESCRIPTION }}<span class="home-desktop-text">{{ \App\Models\HomePageSetting::BANNER_DESKTOP_SUFFIX }}</span>.</p>
-            @endif
-            <div class="home-actions">
-                <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">{{ $copy['banner_quote_label']['value'] }}</a>
-                <a class="home-arrow" href="#san-pham"><span>{{ $copy['banner_products_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
-            </div>
-        </div>
-        @if($materialPhoto)
-            <figure class="home-media home-hero__visual">
-                @include('public.partials.cover-image', [
-                    'cover' => $materialPhoto, 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
-                    'imageWidth' => 512, 'imageHeight' => 382, 'imagePriority' => true,
-                ])
-                @if(!$bannerImage && !$defaultBannerCover)<figcaption>Ảnh minh họa</figcaption>@endif
-            </figure>
-        @endif
-    </div>
-</section>
+@include('public.partials.home-hero')
 
-<section class="home-section home-section--tint home-about" id="gioi-thieu" aria-labelledby="home-about-title"
+<section class="home-section home-about" id="gioi-thieu" aria-labelledby="home-about-title"
     @if($aboutVideoId) data-contact-dock-avoid @endif>
     <div class="container home-about__grid">
         <div class="home-about__copy">
@@ -69,114 +36,52 @@
     </div>
 </section>
 
-<section class="home-section" id="san-pham" aria-labelledby="home-products-title">
+<section class="home-section" id="linh-vuc" aria-labelledby="home-areas-title">
     <div class="container">
-        <header class="home-heading">
-            <p class="home-kicker">@include('public.partials.responsive-copy', ['text' => $copy['products_kicker']])</p>
-            <h2 id="home-products-title">@include('public.partials.responsive-copy', ['text' => $copy['products_heading']])</h2>
-        </header>
-        <div class="home-grid home-grid--products">
-            @forelse($products as $product)
-                <article class="home-card home-item">
-                    @if($product['cover'])
-                        <figure class="home-media home-item__media">
-                            @include('public.partials.cover-image', [
-                                'cover' => $product['cover'], 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1200px) 48vw, 576px',
-                                'imageWidth' => 720, 'imageHeight' => 315, 'imageLazy' => true,
-                            ])
-                            @if($product['isDemo'])<figcaption>Ảnh minh họa</figcaption>@endif
-                        </figure>
-                    @else
-                        <div class="home-item__media home-item__placeholder">Chưa có ảnh sản phẩm</div>
-                    @endif
-                    <div class="home-item__body">
-                        @if($product['isDemo'])<p class="home-kicker home-desktop-text">Dữ liệu minh họa</p>@endif
-                        <h3>{{ $product['name'] }}</h3>
-                        @if($product['summary'])<p>{{ $product['summary'] }}</p>@endif
-                    </div>
-                    <div class="home-item__links">
-                        <a class="home-arrow" href="{{ $product['url'] }}"><span>{{ $copy['products_detail_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span><span class="sr-only"> {{ $product['name'] }}</span></a>
-                        <a class="home-item__quote" href="{{ $product['quoteUrl'] }}">{{ $copy['products_quote_label']['value'] }}<span class="sr-only"> {{ $product['name'] }}</span></a>
-                    </div>
-                </article>
-            @empty
-                <p class="home-card home-empty">Chưa có sản phẩm được công bố.</p>
-            @endforelse
-        </div>
-    </div>
-</section>
-
-<section class="home-section home-section--tint" id="linh-vuc" aria-labelledby="home-areas-title">
-    <div class="container">
-        <header class="home-heading">
-            <p class="home-kicker">{{ $copy['areas_kicker']['value'] }}</p>
-            <h2 id="home-areas-title">{{ $copy['areas_heading']['value'] }}</h2>
-        </header>
-        @if($primaryArea)
-            <article class="home-card home-primary-area">
-                @if($primaryArea['cover'])
-                    <figure class="home-media">
-                        <img src="{{ $primaryArea['cover']['url'] }}" alt="{{ $primaryArea['cover']['alt'] }}" width="512" height="286" loading="lazy">
-                        @if($primaryArea['cover']['isIllustration'])<figcaption>Ảnh minh họa</figcaption>@endif
-                    </figure>
-                @else
-                    <div class="home-media home-item__placeholder">Chưa có ảnh lĩnh vực</div>
-                @endif
-                <div class="home-primary-area__body">
-                    <p class="home-badge">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_badge']])</p>
-                    <h3><a href="{{ $primaryArea['url'] }}">@include('public.partials.responsive-copy', ['text' => $copy['areas_primary_heading']])</a></h3>
-                    @if($primaryArea['summary'])<p>{{ $primaryArea['summary'] }}</p>@endif
-                    <a class="home-arrow home-desktop-text" href="{{ $navUrls['catalogue'] }}"><span>{{ $copy['areas_catalogue_label']['value'] }}</span> <span class="home-icon" aria-hidden="true">arrow_forward</span></a>
-                </div>
-            </article>
-        @endif
+        @include('public.partials.home-showcase-heading', [
+            'headingId' => 'home-areas-title', 'heading' => $copy['areas_heading']['value'],
+        ])
         @if($areas->isNotEmpty())
-            <div class="home-grid home-area-list">
-                @foreach($areas as $slug => $area)
-                    <article class="home-card home-area-card">
-                        <div class="home-area-card__marker">
-                            <span class="home-icon home-area-icon" aria-hidden="true">{{ $areaIcons[$slug] ?? 'apartment' }}</span>
-                            <span class="home-area-card__number home-desktop-text">Lĩnh vực {{ sprintf('%02d', $loop->iteration + 1) }}</span>
-                        </div>
-                        <h3><a href="{{ $area['url'] }}">{{ $area['title'] }}</a></h3>
-                        @if($area['summary'])<p>{{ $area['summary'] }}</p>@endif
-                    </article>
+            <div class="home-areas-grid">
+                @foreach($areas as $area)
+                    <a class="home-area-card home-linked-card" href="{{ $area['url'] }}" aria-labelledby="home-area-{{ $loop->iteration }}-title">
+                        @include('public.partials.home-showcase-media', [
+                            'cover' => $area['cover'], 'mediaClass' => 'home-area-card__media',
+                            'caption' => !empty($area['cover']['isIllustration']) ? 'Ảnh minh họa' : null,
+                            'missingLabel' => 'Chưa có ảnh lĩnh vực',
+                            'imageSizes' => '(max-width: 1023px) 50vw, 25vw',
+                        ])
+                        <h3 id="home-area-{{ $loop->iteration }}-title" data-contact-dock-avoid>{{ $area['label'] }}</h3>
+                    </a>
                 @endforeach
             </div>
-        @elseif(!$primaryArea)
+        @else
             <p class="home-card home-empty">Chưa có lĩnh vực được công bố.</p>
         @endif
     </div>
 </section>
 
-<section class="home-section" id="du-an" aria-labelledby="home-projects-title">
+@include('public.partials.home-benefits')
+
+<section class="home-section home-projects" id="du-an" aria-labelledby="home-projects-title">
     <div class="container">
-        <header class="home-heading">
-            <p class="home-kicker">{{ $copy['projects_kicker']['value'] }}</p>
-            <h2 id="home-projects-title">@include('public.partials.responsive-copy', ['text' => $copy['projects_heading']])</h2>
-        </header>
+        @include('public.partials.home-showcase-heading', [
+            'headingId' => 'home-projects-title', 'heading' => $copy['projects_heading']['value'],
+        ])
         @if($projects->isNotEmpty())
-            <div class="home-grid">
+            <div class="home-project-grid">
                 @foreach($projects as $project)
-                    <article class="home-card home-item home-item--project">
-                        @if($project['cover'])
-                            <figure class="home-media home-item__media">
-                                <img src="{{ $project['cover']['url'] }}"
-                                    alt="{{ $project['cover']['alt'] }}" width="512" height="382" loading="lazy">
-                                @if(!empty($project['isIllustration']))<figcaption>Ảnh minh họa</figcaption>@endif
-                            </figure>
-                        @endif
-                        <div class="home-item__body">
-                            @if($project['area'])<p class="home-kicker">{{ $project['area'] }}</p>@endif
-                            <h3><a href="{{ $project['url'] }}">{{ $project['title'] }}</a></h3>
-                            @if(!empty($project['summary']))<p>{{ $project['summary'] }}</p>@endif
-                        </div>
-                        @if($project['scope'])
-                            <div class="home-item__scope">
-                                <span>{{ !empty($project['isIllustration']) ? 'Hạng mục minh họa' : 'Hạng mục Bani đảm nhận' }}</span>
-                                <p>{{ $project['scope'] }}</p>
-                            </div>
-                        @endif
+                    <article class="home-project-card">
+                        <a class="home-project-card__link home-article-link home-linked-card" href="{{ $project['url'] }}"
+                            aria-labelledby="home-project-{{ $loop->iteration }}-title">
+                            @include('public.partials.home-showcase-media', [
+                                'cover' => $project['cover'], 'mediaClass' => 'home-project-card__media',
+                                'caption' => $project['isIllustration'] ? 'Ảnh minh họa' : null,
+                                'missingLabel' => 'Chưa có ảnh dự án',
+                                'imageSizes' => '(max-width: 1023px) 50vw, 25vw',
+                            ])
+                            <h3 id="home-project-{{ $loop->iteration }}-title" data-contact-dock-avoid>{{ $project['title'] }}</h3>
+                        </a>
                     </article>
                 @endforeach
             </div>
@@ -189,36 +94,12 @@
     </div>
 </section>
 
-<section class="home-section home-section--tint home-desktop-text" id="tin-tuc" aria-labelledby="home-news-title">
-    <div class="container">
-        <header class="home-heading">
-            <p class="home-kicker">{{ $copy['news_kicker']['value'] }}</p>
-            <h2 id="home-news-title">{{ $copy['news_heading']['value'] }}</h2>
-        </header>
-        @if($posts->isNotEmpty())
-            <div class="home-grid">
-                @foreach($posts as $post)
-                    <article class="home-card home-news-card">
-                        @if($post['category'] ?? $post['date'] ?? null)
-                            <p class="home-news-card__label">{{ $post['category'] ?? $post['date'] }}</p>
-                        @endif
-                        <h3><a href="{{ $post['url'] }}">{{ $post['title'] }}</a></h3>
-                        @if(!empty($post['isIllustration']))<span class="home-news-card__note">Bài viết minh họa</span>@endif
-                        @if(!empty($post['summary']))<p>{{ $post['summary'] }}</p>@endif
-                        @empty($post['isIllustration'])
-                            <a class="home-arrow" href="{{ $post['url'] }}">{{ $copy['news_article_label']['value'] }}<span class="sr-only"> {{ $post['title'] }}</span></a>
-                        @endempty
-                    </article>
-                @endforeach
-            </div>
-        @else
-            <div class="home-card home-empty">
-                <p>Chưa có bài viết được công bố.</p>
-                <a class="home-arrow" href="{{ $navUrls['posts'] }}"><span>{{ $copy['news_empty_label']['value'] }}</span> <span aria-hidden="true">→</span></a>
-            </div>
-        @endif
-    </div>
-</section>
+@include('public.partials.home-featured-products')
+@if($testimonials !== [])
+    @include('public.partials.home-testimonials')
+@endif
+
+@include('public.partials.home-news')
 
 <section class="home-section" id="lien-he" aria-labelledby="home-contact-title">
     <div class="container home-contact">
@@ -233,7 +114,7 @@
         <a class="btn btn--gold home-cta" href="{{ $navUrls['contact'] }}">{{ $copy['contact_quote_label']['value'] }}</a>
     </div>
 </section>
-@if($members)
+@if($memberCompanies || $partners)
     @include('public.partials.members')
 @else
     <div id="cong-ty-thanh-vien"></div>

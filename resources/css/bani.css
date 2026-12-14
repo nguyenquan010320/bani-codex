@@ -10,6 +10,7 @@
 @import "./product-detail.css";
 @import "./quote.css";
 @import "./website.css";
+@import "./article-editor.css";
 /* ==========================================================================
    Bani Group — Design System & UI Stylesheet (banigroup.vn)
    Palette: Bani green (#0B3326) + gold (#E9B947)
@@ -486,7 +487,7 @@ a {
     text-align: center;
 }
 
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled="true"]) {
     transform: translateY(1px);
 }
 
@@ -501,10 +502,10 @@ a {
     background: var(--action-gold-bg, var(--bg-gold-500));
     color: var(--action-gold-ink, var(--text-on-gold));
     border-color: var(--action-gold-bg, var(--bg-gold-500));
-    box-shadow: var(--shadow-gold);
+    box-shadow: var(--button-gold-shadow, var(--shadow-gold));
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .btn--gold:hover:not(:disabled, [aria-disabled="true"]) {
         background: var(--action-gold-hover, var(--bg-gold-400));
         border-color: var(--action-gold-hover, var(--bg-gold-400));
@@ -527,16 +528,16 @@ a {
 
 /* Subtle Outline */
 .btn--outline {
-    background: #FFFFFF;
-    color: var(--bg-navy-900);
-    border-color: var(--border-strong);
+    background: var(--action-outline-bg, #fff);
+    color: var(--action-outline-ink, var(--bg-navy-900));
+    border-color: var(--action-outline-border, var(--border-strong));
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .btn--outline:hover:not(:disabled, [aria-disabled="true"]) {
-        background: var(--bg-navy-50);
-        border-color: var(--bg-navy-700);
-        color: var(--bg-navy-900);
+        background: var(--action-outline-hover, var(--bg-navy-50));
+        border-color: var(--action-outline-accent, var(--bg-navy-700));
+        color: var(--action-outline-ink, var(--bg-navy-900));
     }
 }
 
@@ -944,22 +945,6 @@ a {
     gap: 8px;
 }
 
-.category-tab {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 8px 16px;
-    border: 1px solid var(--home-border);
-    border-radius: var(--radius-pill);
-    background: white;
-    color: var(--home-ink);
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 16px;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
 .catalogue-filters__count {
     margin: 0;
     color: var(--home-ink-muted);
@@ -1055,21 +1040,6 @@ a {
     gap: 8px 12px;
 }
 
-.product-card__cta {
-    min-height: 44px;
-    font-size: 14px;
-    line-height: 20px;
-    color: var(--home-green);
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.catalogue-page .product-card__quote {
-    padding-inline: 16px;
-}
-
 .catalogue-empty__actions {
     justify-content: center;
 }
@@ -1114,11 +1084,6 @@ a {
         gap: 32px;
     }
 
-    .catalogue-filters .category-tab {
-        min-height: 34px;
-        font-size: 12px;
-    }
-
     .product-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1136,16 +1101,6 @@ a {
         padding: 16px 24px;
     }
 
-    .product-card__cta {
-        min-height: 32px;
-    }
-
-    .catalogue-page .product-card__quote {
-        min-height: 32px;
-        padding-block: 8px;
-        font-size: 12px;
-        line-height: 16px;
-    }
 }
 
 /* ---------- Specs Table (Light Surface for Maximum Technical Readability) ---------- */

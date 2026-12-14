@@ -3,7 +3,9 @@
         <article class="editorial-card">
             <div class="editorial-card__media">
                 @if(!empty($item['cover']))
-                    <img src="{{ $item['cover']['url'] }}" alt="{{ $item['cover']['alt'] ?? '' }}" loading="lazy">
+                    @include('public.partials.card-cover', [
+                        'cover' => $item['cover'], 'cardUrl' => $item['url'], 'cardTitle' => $item['title'],
+                    ])
                 @else
                     <p class="editorial-placeholder">Chưa có ảnh</p>
                 @endif
@@ -15,7 +17,7 @@
                 @if(!empty($item['isIllustration']))
                     <p class="editorial-label">Nội dung minh họa</p>
                 @endif
-                <h2 class="{{ $isProjects ? 'editorial-heading' : '' }}">{{ $item['title'] }}</h2>
+                <h2 class="{{ $isProjects ? 'editorial-heading' : '' }}"><a class="card-title-link" href="{{ $item['url'] }}">{{ $item['title'] }}</a></h2>
                 @if(!empty($item['summary']))<p>{{ $item['summary'] }}</p>@endif
             </div>
             <div class="editorial-card__action">

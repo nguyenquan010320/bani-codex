@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MediaFile;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Support\ArticleMedia;
 use App\Support\CataloguePresenter;
 use App\Support\Screen;
 use App\Support\SiteMedia;
@@ -78,6 +79,11 @@ class StaffProductController extends Controller
         return CatalogueController::mediaResponse($product, $kind);
     }
 
+    public function articleImage(Product $product, int $file): StreamedResponse
+    {
+        return SiteMedia::image($product->articleImages()->whereKey($file)->first());
+    }
+
     public function publish(Product $product): RedirectResponse
     {
         DB::transaction(function () use ($product): void {
@@ -113,6 +119,7 @@ class StaffProductController extends Controller
             'product' => $product,
             'categories' => ProductCategory::query()->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'is_active']),
             'variants' => $product?->variants ?? [],
+            'editorBody' => $this->presenter->editorBody((string) old('body', $product?->body)),
             'media' => [
                 'cover' => $product?->coverFile ? [
                     'name' => $product->coverFile->original_name,
@@ -141,7 +148,7 @@ class StaffProductController extends Controller
             'name' => ['required', 'string', 'max:180'],
             'slug' => ['nullable', 'string', 'max:190', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
             'summary' => ['nullable', 'string', 'max:12000'],
-            'body' => ['nullable', 'string', 'max:100000'],
+            'body' => ['nullable', 'required_with:article_images', 'string', 'max:100000'],
             'unit' => ['nullable', 'string', 'max:40'],
             'cover' => [Rule::prohibitedIf($request->boolean('remove_cover')), 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'catalogue' => [Rule::prohibitedIf($request->boolean('remove_catalogue')), 'nullable', 'file', 'mimes:pdf', 'max:20480'],
@@ -160,13 +167,17 @@ class StaffProductController extends Controller
             'variants.*.specs.*.label' => ['required', 'string', 'max:120'],
             'variants.*.specs.*.value' => ['required', 'string', 'max:180'],
             'variants.*.specs.*.unit' => ['nullable', 'string', 'max:40'],
-        ], [
+        ] + ArticleMedia::rules(), [
             'cover.prohibited' => 'Chọn gỡ ảnh bìa hoặc tải ảnh bìa mới cho lần lưu này.',
             'catalogue.prohibited' => 'Chọn gỡ catalogue PDF hoặc tải PDF mới cho lần lưu này.',
         ]);
 
         $uploads = [];
         try {
+            ArticleMedia::store($request->file('article_images', []), $uploads);
+            if (isset($data['body'])) {
+                $data['body'] = $this->presenter->editorBody($data['body']);
+            }
             foreach (['cover', 'catalogue'] as $kind) {
                 if ($file = $request->file($kind)) {
                     $path = $file->store('catalogue', 'local');
@@ -214,6 +225,9 @@ class StaffProductController extends Controller
                 }
                 $current->save();
                 $this->saveVariants($current, $data['variants'] ?? []);
+                if (array_key_exists('body', $data)) {
+                    $detached = [...$detached, ...ArticleMedia::sync($current, $uploads)];
+                }
 
                 return [$current, array_unique(array_filter($detached))];
             }, 3);

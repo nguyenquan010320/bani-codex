@@ -8,9 +8,7 @@
 @endphp
 
 <div class="contact-dock" data-floating-controls>
-    <button type="button" class="contact-dock__top" data-back-to-top aria-label="Về đầu trang" hidden>
-        <span class="home-icon" aria-hidden="true">arrow_forward</span>
-    </button>
+    @include('public.partials.back-to-top')
     @if($showUnconfiguredChannels || array_filter(array_column($contactChannels, 'url')))
         <nav class="contact-dock__channels" data-contact-dock aria-label="Liên hệ nhanh">
             @foreach($contactChannels as $key => $channel)

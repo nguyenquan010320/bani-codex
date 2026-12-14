@@ -40,9 +40,9 @@
                     <article class="product-card">
                         <div class="product-card__media">
                             @if ($item['cover'])
-                                @include('public.partials.cover-image', [
-                                    'cover' => $item['cover'], 'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1280px) 48vw, 590px',
-                                    'imageLazy' => true,
+                                @include('public.partials.card-cover', [
+                                    'cover' => $item['cover'], 'cardUrl' => $item['url'], 'cardTitle' => $item['name'],
+                                    'imageSizes' => '(max-width: 767px) calc(100vw - 32px), (max-width: 1280px) 48vw, 590px',
                                 ])
                             @else
                                 <p class="product-card__placeholder">Chưa có ảnh sản phẩm</p>
@@ -52,16 +52,16 @@
                             <div class="product-card__labels">
                                 <span class="product-card__category">{{ $item['categoryName'] }}</span>
                                 @if ($item['isDemo'])
-                                    <span class="product-card__demo">Dữ liệu minh họa</span>
+                                    <span class="product-card__demo">Sản phẩm minh họa</span>
                                 @endif
                             </div>
-                            <h2 class="product-card__title">{{ $item['name'] }}</h2>
+                            <h2 class="product-card__title"><a class="card-title-link" href="{{ $item['url'] }}">{{ $item['name'] }}</a></h2>
                             @if ($item['summary'])
                                 <p class="product-card__summary">{{ $item['summary'] }}</p>
                             @endif
                         </div>
                         <footer class="product-card__footer">
-                            <a href="{{ $item['url'] }}" class="product-card__cta">
+                            <a href="{{ $item['url'] }}" class="btn btn--outline product-card__cta">
                                 Xem chi tiết<span class="sr-only"> {{ $item['name'] }}</span>
                                 <span class="home-icon" aria-hidden="true">arrow_forward</span>
                             </a>
