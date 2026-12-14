@@ -84,4 +84,32 @@ class ArticleMediaTest extends TestCase
         $this->assertSame(1, substr_count($page->getContent(), '<li>Không tải được tệp lên'));
         $this->assertDatabaseCount('business_areas', 0);
     }
+
+    public function test_rejected_article_images_explain_the_limit_in_vietnamese(): void
+    {
+        Storage::fake('local');
+        config(['app.locale' => 'vi']);
+        app()->setLocale('vi');
+        $editor = User::factory()->create(['role' => 'editor']);
+        $jpeg = fn (string $name) => UploadedFile::fake()->createWithContent(
+            $name, file_get_contents(public_path('illustrations/stitch-aac-closeup.jpg')),
+        );
+        $fields = ['name' => 'Lĩnh vực thử', 'slug' => 'linh-vuc-thu', 'sort_order' => 0, 'summary' => 'Mô tả'];
+        $post = fn (array $images) => $this->actingAs($editor)->from('/quan-tri/linh-vuc/tao')->followingRedirects()
+            ->post('/quan-tri/linh-vuc', $fields + [
+                'body' => collect(array_keys($images))->map(fn ($key) => '<figure data-project-image="'.$key.'"></figure>')->join(''),
+                'article_images' => $images,
+            ]);
+
+        $post(['new-1' => $jpeg('docs.jpg')->size(6000)])
+            ->assertDontSee('validation.')
+            ->assertSeeText('Mỗi ảnh trong bài có dung lượng tối đa 5 MB.');
+
+        $nine = collect(range(1, 9))->mapWithKeys(fn ($i) => ['new-'.$i => $jpeg("anh-$i.jpg")])->all();
+        $post($nine)
+            ->assertDontSee('validation.')
+            ->assertSeeText('Mỗi lần lưu chỉ nhận tối đa 8 ảnh mới trong bài.');
+
+        $this->assertDatabaseCount('business_areas', 0);
+    }
 }
