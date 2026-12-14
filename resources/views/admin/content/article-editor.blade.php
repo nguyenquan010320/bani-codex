@@ -27,6 +27,19 @@
             <button class="btn btn--outline btn--sm" type="button" data-edit-command="insertUnorderedList">Danh sách gạch đầu dòng</button>
             <button class="btn btn--outline btn--sm" type="button" data-edit-command="insertOrderedList">Danh sách đánh số</button>
         </div>
+        @if($withCaptions)
+            <div class="project-editor__toolbar" role="group" aria-label="Căn lề và bảng">
+                @foreach(\App\Support\ArticleStyle::ALIGNMENTS as $align => $label)
+                    <button class="btn btn--outline btn--sm" type="button" data-align="{{ $align }}" aria-pressed="false">{{ $label }}</button>
+                @endforeach
+                <button class="btn btn--outline btn--sm" type="button" data-table-insert>Chèn bảng</button>
+            </div>
+            <div class="project-editor__toolbar" role="group" aria-label="Chỉnh bảng" data-table-tools hidden>
+                @foreach(['addRowAfter' => 'Thêm hàng', 'addColumnAfter' => 'Thêm cột', 'deleteRow' => 'Xóa hàng', 'deleteColumn' => 'Xóa cột', 'deleteTable' => 'Xóa bảng'] as $action => $label)
+                    <button class="btn btn--outline btn--sm" type="button" data-table-action="{{ $action }}">{{ $label }}</button>
+                @endforeach
+            </div>
+        @endif
         <div class="project-editor__toolbar">
             <button class="btn btn--outline btn--sm" type="button" data-editor-upload>Chèn ảnh mới</button>
             @if($withCaptions)

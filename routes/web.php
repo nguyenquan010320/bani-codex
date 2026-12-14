@@ -124,6 +124,7 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::get('/{product}/tep/{kind}', 'media')->whereNumber('product')->whereIn('kind', ['cover', 'catalogue'])->name('media');
                 Route::post('/{product}/xuat-ban', 'publish')->whereNumber('product')->name('publish');
                 Route::post('/{product}/an', 'hide')->whereNumber('product')->name('hide');
+                Route::delete('/{product}', 'destroy')->whereNumber('product')->name('destroy');
             });
 
         foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'trang-noi-dung' => 'pages'] as $path => $section) {
@@ -138,6 +139,9 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                     Route::get('/{id}/anh/{file}', 'media')->whereNumber(['id', 'file'])->defaults('contentKey', $section)->name('media');
                     Route::post('/{id}/xuat-ban', 'publish')->whereNumber('id')->defaults('contentKey', $section)->name('publish');
                     Route::post('/{id}/an', 'hide')->whereNumber('id')->defaults('contentKey', $section)->name('hide');
+                    if ($section === 'areas') {
+                        Route::delete('/{id}', 'destroyArea')->whereNumber('id')->name('destroy');
+                    }
                 });
         }
 

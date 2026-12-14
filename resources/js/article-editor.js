@@ -3,6 +3,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TextStyle, FontFamily, FontSize, Color } from '@tiptap/extension-text-style';
 import { NodeSelection } from '@tiptap/pm/state';
 import { TableKit } from '@tiptap/extension-table';
+import { TextAlign } from '@tiptap/extension-text-align';
 import { editorImages, makeButton, pickImageFile } from './editor-images.js';
 import { maxImageBytes } from './clipboard-images.js';
 import { articlePaste, fontName, hexColor } from './article-paste.js';
@@ -120,6 +121,17 @@ function initToolbar(root, editor, limits) {
         insertOrderedList: ['orderedList', chain => chain.toggleOrderedList()],
         insertUnorderedList: ['bulletList', chain => chain.toggleBulletList()],
     };
+    const alignButtons = root.querySelectorAll('[data-align]');
+    const insertTable = root.querySelector('[data-table-insert]');
+    const tableTools = root.querySelector('[data-table-tools]');
+    const tableButtons = tableTools.querySelectorAll('[data-table-action]');
+    for (const button of alignButtons) {
+        button.addEventListener('click', () => editor.chain().focus().setTextAlign(button.dataset.align).run());
+    }
+    insertTable.addEventListener('click', () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run());
+    for (const button of tableButtons) {
+        button.addEventListener('click', () => editor.chain().focus()[button.dataset.tableAction]().run());
+    }
     const controls = new Map();
     for (const button of root.querySelectorAll('[data-edit-command]')) {
         const [mark, action] = actions[button.dataset.editValue ?? button.dataset.editCommand];
@@ -135,6 +147,16 @@ function initToolbar(root, editor, limits) {
         paletteButton.style.setProperty('--ink', color || 'currentColor');
         for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(color === swatch.dataset.color));
         for (const [control, mark] of controls) control.setAttribute('aria-pressed', String(editor.isActive(mark)));
+        for (const button of alignButtons) {
+            const align = button.dataset.align;
+            const active = editor.isActive({ textAlign: align }) || (align === 'left' && editor.isActive({ textAlign: null }));
+            button.setAttribute('aria-pressed', String(active));
+        }
+        tableTools.hidden = !editor.isActive('table');
+        insertTable.disabled = !tableTools.hidden;
+        if (!tableTools.hidden) {
+            for (const button of tableButtons) button.disabled = !editor.can()[button.dataset.tableAction]();
+        }
         for (const step of root.querySelectorAll('[data-step]')) {
             step.disabled = Number(step.dataset.step) < 0 ? +size.value <= limits.min : +size.value >= limits.max;
         }
@@ -237,6 +259,7 @@ export function initArticleEditor(root) {
         colors: Array.from(root.querySelectorAll('[data-color]'), el => el.dataset.color),
         maxNewImages,
         fonts: Array.from(root.querySelector('[data-font]').options, el => el.value),
+        alignments: Array.from(root.querySelectorAll('[data-align]'), el => el.dataset.align),
     };
 
     const editor = new Editor({
@@ -247,7 +270,10 @@ export function initArticleEditor(root) {
                 code: false, codeBlock: false, horizontalRule: false, strike: false,
                 link: { openOnClick: false, autolink: false, linkOnPaste: false, HTMLAttributes: { rel: null, target: null } },
             }),
-            TextStyle, FontFamily, FontSize, Color, TableKit, articleImage(library, chooseLibraryImage, uploadImage),
+            TextStyle, FontFamily, FontSize, Color,
+            TextAlign.configure({ types: ['paragraph', 'heading'], alignments: limits.alignments }),
+            TableKit.configure({ table: { renderWrapper: true } }),
+            articleImage(library, chooseLibraryImage, uploadImage),
         ],
         enablePasteRules: false,
         editorProps: {

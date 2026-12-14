@@ -112,6 +112,13 @@ class StaffProductController extends Controller
         return redirect()->route('staff.products.edit', $product, 303)->with('status', 'Đã ẩn sản phẩm.');
     }
 
+    public function destroy(Product $product): RedirectResponse
+    {
+        ArticleMedia::deleteArticle($product);
+
+        return redirect()->route('staff.products.index', status: 303)->with('status', 'Đã xóa sản phẩm.');
+    }
+
     private function form(?Product $product = null): View
     {
         $product?->load(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'), 'coverFile', 'catalogueFile']);

@@ -201,7 +201,7 @@ import { initProjectEditor } from "./project-editor.js";
         });
     }
 
-    /* 5. Accessible Confirmation Dialog for Staff "Đánh dấu hoàn tất" */
+    /* 5. Accessible confirmation dialog for staff forms */
     function initConfirmForms() {
         var forms = document.querySelectorAll("form[data-confirm-message]");
         if (!forms.length) return;
@@ -211,6 +211,7 @@ import { initProjectEditor } from "./project-editor.js";
         var okBtn = dialog ? dialog.querySelector("[data-confirm-ok]") : null;
         var cancelBtn = dialog ? dialog.querySelector("[data-confirm-cancel]") : null;
         var pendingForm = null;
+        var defaultConfirmLabel = okBtn?.textContent;
 
         if (dialog && typeof dialog.showModal === "function" && messageEl && okBtn && cancelBtn) {
             cancelBtn.addEventListener("click", function () {
@@ -229,6 +230,8 @@ import { initProjectEditor } from "./project-editor.js";
         }
 
         forms.forEach(function (form) {
+            var label = form.dataset.confirmLabel;
+            if (label) form.hidden = false;
             form.addEventListener("submit", function (event) {
                 if (form.getAttribute("data-confirmed") === "1") return;
                 var msg = form.getAttribute("data-confirm-message") || "Xác nhận thực hiện thao tác này?";
@@ -237,6 +240,11 @@ import { initProjectEditor } from "./project-editor.js";
                 if (dialog && typeof dialog.showModal === "function" && messageEl) {
                     pendingForm = form;
                     messageEl.textContent = msg;
+                    if (okBtn) {
+                        okBtn.textContent = label || defaultConfirmLabel;
+                        okBtn.classList.toggle("btn--danger", Boolean(label));
+                        okBtn.classList.toggle("btn--success", !label);
+                    }
                     dialog.showModal();
                     if (cancelBtn) cancelBtn.focus();
                 } else if (window.confirm(msg)) {

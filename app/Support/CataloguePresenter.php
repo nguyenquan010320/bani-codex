@@ -87,7 +87,11 @@ class CataloguePresenter
         }
 
         if ($textStyles) {
-            $config = $config->allowElement('span', ['style'])->withAttributeSanitizer(new ArticleStyle);
+            // Tiptap serializes a wrapper around tables. Keep the table and discard the wrapper attributes.
+            $config = $config->blockElement('div')->allowElement('span', ['style'])->withAttributeSanitizer(new ArticleStyle);
+            foreach (ArticleStyle::ALIGNABLE_ELEMENTS as $element) {
+                $config = $config->allowElement($element, ['style']);
+            }
         }
 
         if ($projectImages) {

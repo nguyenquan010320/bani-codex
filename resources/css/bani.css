@@ -543,6 +543,13 @@ a {
 }
 
 /* Outline on dark navy surface */
+.btn--danger {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-fg);
+    border-color: var(--status-danger-bd);
+}
+.btn--danger:hover:not(:disabled) { border-color: var(--status-danger-fg); }
+
 .btn--outline-light {
     background: rgba(255, 255, 255, 0.06);
     color: #FFFFFF;

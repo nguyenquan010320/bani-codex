@@ -122,6 +122,13 @@ class StaffContentController extends Controller
         return redirect($section->route('edit', $id), 303)->with('status', 'Đã ẩn nội dung.');
     }
 
+    public function destroyArea(int $id): RedirectResponse
+    {
+        ArticleMedia::deleteArticle(BusinessArea::findOrFail($id));
+
+        return redirect(ContentSection::Areas->route('index'), 303)->with('status', 'Đã xóa bài lĩnh vực.');
+    }
+
     private function form(ContentSection $section, ?Model $record = null): View
     {
         $body = old('body', $record?->body);

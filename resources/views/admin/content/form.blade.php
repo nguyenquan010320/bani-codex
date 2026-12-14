@@ -22,6 +22,13 @@
                         @csrf
                         <button class="btn btn--outline">{{ $action === 'hide' ? 'Ẩn nội dung' : 'Xuất bản' }}</button>
                     </form>
+                    @if($section === \App\Support\ContentSection::Areas)
+                        @include('partials.staff-delete-article', [
+                            'deleteUrl' => $section->route('destroy', $record->id),
+                            'deleteLabel' => 'Xóa bài lĩnh vực',
+                            'deleteMessage' => 'Xóa vĩnh viễn bài “'.$record->name.'”? Dự án liên quan sẽ mất liên kết này và sẽ ẩn trên website nếu không còn lĩnh vực đã xuất bản.',
+                        ])
+                    @endif
                 </div>
             @endif
         </div>

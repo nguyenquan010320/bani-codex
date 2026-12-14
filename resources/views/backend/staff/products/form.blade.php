@@ -5,8 +5,17 @@
     <div class="container">
     <div class="admin-page-head">
         <h1 class="admin-page-head__title">{{ $product ? 'Sửa sản phẩm' : 'Tạo sản phẩm' }}</h1>
-        @if($actionUrls['public'])
-            <a class="btn btn--outline" href="{{ $actionUrls['public'] }}" target="_blank" rel="noopener">Xem trên website</a>
+        @if($product)
+            <div class="home-actions">
+                @if($actionUrls['public'])
+                    <a class="btn btn--outline" href="{{ $actionUrls['public'] }}" target="_blank" rel="noopener">Xem trên website</a>
+                @endif
+                @include('partials.staff-delete-article', [
+                    'deleteUrl' => route('staff.products.destroy', $product),
+                    'deleteLabel' => 'Xóa sản phẩm',
+                    'deleteMessage' => 'Xóa vĩnh viễn “'.$product->name.'” cùng các quy cách? Hồ sơ báo giá đã gửi sẽ được giữ lại.',
+                ])
+            </div>
         @endif
     </div>
     @include('partials.staff-feedback')

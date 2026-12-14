@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -85,8 +86,29 @@ class ArticleMedia
         return $detached;
     }
 
+    public static function deleteArticle(BusinessArea|Product $record): void
+    {
+        $fileIds = DB::transaction(function () use ($record): array {
+            $current = $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
+            $images = $current->articleImages();
+            $files = [$current->cover_file_id, ...$images->pluck('media_files.id')->all()];
+            if ($current instanceof Product) {
+                $files[] = $current->catalogue_file_id;
+            }
+            $images->detach();
+            $current->delete();
+
+            return array_unique(array_filter($files));
+        }, 3);
+
+        foreach ($fileIds as $id) {
+            SiteMedia::deleteIfUnused($id);
+        }
+    }
+
     public static function render(Page|BusinessArea|Product $record, string $body, bool $preview = false): string
     {
+        $body = str_replace(['<table>', '</table>'], ['<div class="article-table-wrap"><table>', '</table></div>'], $body);
         $references = array_filter(ProjectArticle::imageReferences($body), fn (string $id) => ! ProjectArticle::isPendingImage($id));
         if ($references === []) {
             return ProjectArticle::replaceImages($body, fn () => '');

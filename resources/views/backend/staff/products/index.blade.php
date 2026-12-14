@@ -7,6 +7,7 @@
         <h1 class="admin-page-head__title">Quản trị sản phẩm</h1>
         <a class="btn btn--gold" href="{{ $createUrl }}">Tạo sản phẩm</a>
     </div>
+    @include('partials.staff-feedback')
     <form class="filter-form" method="GET" action="{{ route('staff.products.index') }}">
         <label>Trạng thái
             <select class="form-select" name="status">
