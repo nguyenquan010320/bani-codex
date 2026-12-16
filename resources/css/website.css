@@ -62,6 +62,9 @@
 .editor-form .product-edit-file > label { margin: 0; }
 .editor-image-link { display: grid; justify-items: start; gap: .4rem; overflow-wrap: anywhere; }
 .editor-image-link img { display: block; max-width: 100%; object-fit: contain; background: var(--surface-card); }
+.product-edit-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.product-edit-gallery li { min-width: 0; padding: 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.product-edit-gallery .editor-image-link img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
 .editor-form .editor-media { display: grid; gap: .65rem; margin: 0; }
 .editor-form .editor-media > label { margin: 0; }
 .editor-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }

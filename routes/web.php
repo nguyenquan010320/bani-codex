@@ -9,6 +9,7 @@ use App\Http\Controllers\StaffContentController;
 use App\Http\Controllers\StaffDashboardController;
 use App\Http\Controllers\StaffHomePageController;
 use App\Http\Controllers\StaffInquiryController;
+use App\Http\Controllers\StaffImageLibraryController;
 use App\Http\Controllers\StaffMemberCompanyController;
 use App\Http\Controllers\StaffMenuController;
 use App\Http\Controllers\StaffProductController;
@@ -38,6 +39,10 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/tin-tuc', 'posts')->name('posts');
     Route::get('/tin-tuc/{slug}', 'post')->name('posts.show');
     Route::get('/tin-tuc/{slug}/anh', 'postImage')->name('posts.media');
+    Route::get('/tuyen-dung', 'recruitment')->name('recruitment');
+    Route::get('/tuyen-dung/{slug}', 'position')->name('recruitment.show');
+    Route::get('/tuyen-dung/{slug}/anh', 'positionImage')->name('recruitment.media');
+    Route::get('/tuyen-dung/{slug}/anh-noi-dung/{file}', 'positionArticleImage')->whereNumber('file')->name('recruitment.article-media');
     Route::get('/thuong-hieu/logo/{file}', 'logo')->whereNumber('file')->name('logo');
     Route::get('/cong-ty-thanh-vien/{member}/logo/{file}', 'memberLogo')->whereNumber(['member', 'file'])->name('members.logo');
 });
@@ -46,6 +51,7 @@ Route::get('/san-pham', [CatalogueController::class, 'index'])->name('catalogue.
 Route::get('/san-pham/nhom/{slug}', [CatalogueController::class, 'index'])->name('catalogue.category');
 Route::get('/san-pham/{slug}', [CatalogueController::class, 'show'])->name('catalogue.show');
 Route::get('/san-pham/{slug}/anh-noi-dung/{file}', [CatalogueController::class, 'articleImage'])->whereNumber('file')->name('catalogue.article-media');
+Route::get('/san-pham/{slug}/bo-anh/{file}', [CatalogueController::class, 'galleryImage'])->whereNumber('file')->name('catalogue.gallery-media');
 Route::get('/san-pham/{slug}/tep/{kind}', [CatalogueController::class, 'media'])
     ->whereIn('kind', ['cover', 'catalogue'])->name('catalogue.media');
 
@@ -102,6 +108,16 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::post('/{inquiry}/gui-lai-thong-bao', 'retry')->whereNumber('inquiry')->name('retryNotification');
             });
 
+        Route::controller(StaffImageLibraryController::class)->prefix('thu-vien-anh')->name('image-library.')
+            ->middleware(RequireStaffRole::class.':admin,editor')->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/danh-sach', 'items')->name('items');
+                Route::post('/tai-len', 'upload')->name('upload');
+                Route::get('/anh/{file}', 'image')->whereNumber('file')->name('image');
+                Route::get('/anh/{file}/xem-nhanh', 'thumbnail')->whereNumber('file')->name('thumbnail');
+                Route::post('/anh/{file}/xoa', 'destroy')->whereNumber('file')->name('destroy');
+            });
+
         Route::controller(StaffProductController::class)->prefix('san-pham')->name('products.')
             ->middleware(RequireStaffRole::class.':admin,editor')->group(function (): void {
                 Route::get('/', 'index')->name('index');
@@ -111,12 +127,14 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                 Route::post('/{product}', 'update')->whereNumber('product')->name('update');
                 Route::get('/{product}/xem-truoc', 'preview')->whereNumber('product')->name('preview');
                 Route::get('/{product}/anh-noi-dung/{file}', 'articleImage')->whereNumber(['product', 'file'])->name('article-media');
+                Route::get('/{product}/bo-anh/{file}', 'galleryImage')->whereNumber(['product', 'file'])->name('gallery-media');
                 Route::get('/{product}/tep/{kind}', 'media')->whereNumber('product')->whereIn('kind', ['cover', 'catalogue'])->name('media');
                 Route::post('/{product}/xuat-ban', 'publish')->whereNumber('product')->name('publish');
                 Route::post('/{product}/an', 'hide')->whereNumber('product')->name('hide');
+                Route::delete('/{product}', 'destroy')->whereNumber('product')->name('destroy');
             });
 
-        foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'trang-noi-dung' => 'pages'] as $path => $section) {
+        foreach (['linh-vuc' => 'areas', 'du-an' => 'projects', 'tin-tuc' => 'posts', 'tuyen-dung' => 'recruitment', 'trang-noi-dung' => 'pages'] as $path => $section) {
             Route::controller(StaffContentController::class)->prefix($path)->name('content.'.$section.'.')
                 ->middleware(RequireStaffRole::class.':admin,editor')->group(function () use ($section): void {
                     Route::get('/', 'index')->defaults('contentKey', $section)->name('index');
@@ -128,6 +146,9 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                     Route::get('/{id}/anh/{file}', 'media')->whereNumber(['id', 'file'])->defaults('contentKey', $section)->name('media');
                     Route::post('/{id}/xuat-ban', 'publish')->whereNumber('id')->defaults('contentKey', $section)->name('publish');
                     Route::post('/{id}/an', 'hide')->whereNumber('id')->defaults('contentKey', $section)->name('hide');
+                    if ($section === 'areas') {
+                        Route::delete('/{id}', 'destroyArea')->whereNumber('id')->name('destroy');
+                    }
                 });
         }
 

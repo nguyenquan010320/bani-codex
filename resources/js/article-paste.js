@@ -103,16 +103,20 @@ function cleanClipboard(html, limits, images) {
                 visit(el, link, marks);
             } else if (blocks.test(tag) && tag !== 'div') {
                 const block = document.createElement(tag);
+                if (/^(p|h[1-6])$/.test(tag)) {
+                    const align = el.style.textAlign || el.getAttribute('align')?.trim().toLowerCase();
+                    if (limits.alignments.includes(align)) block.style.textAlign = align;
+                }
                 visit(el, block, marks);
                 if (tag === 'p' && block.childNodes.length === 1 && block.firstChild.nodeName === 'BR') block.replaceChildren();
                 if (/^(p|h[1-6])$/.test(tag) && block.querySelector('figure')) {
                     // Images are block nodes. Split their wrapper without moving the text on either side.
-                    let part = document.createElement(tag);
+                    let part = block.cloneNode(false);
                     for (const child of [...block.childNodes]) {
                         if (child.nodeName === 'FIGURE') {
                             if (part.hasChildNodes()) target.append(part);
                             target.append(child);
-                            part = document.createElement(tag);
+                            part = block.cloneNode(false);
                         } else part.append(child);
                     }
                     if (part.hasChildNodes()) target.append(part);
@@ -148,7 +152,7 @@ export function articlePaste(limits, library) {
         event.preventDefault();
         const html = data.getData('text/html');
         const text = data.getData('text/plain');
-        const images = pastedImages(data, library);
+        const images = pastedImages(data, library, limits.maxNewImages);
         let slice;
         if (html) {
             const root = cleanClipboard(html, limits, images);

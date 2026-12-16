@@ -8,6 +8,7 @@
     $blocks = [
         [
             'title' => 'Banner đầu trang',
+            'key' => 'banner',
             'publicUrl' => route('home'),
             'source' => 'Quản lý ảnh desktop, ảnh mobile, mô tả ảnh và thứ tự của ba slide.',
             'form' => 'banner',
@@ -68,6 +69,12 @@
             'links' => ['Tin tức' => $website['posts']['url']],
         ],
         [
+            'title' => 'Tuyển dụng',
+            'anchor' => 'tuyen-dung',
+            'source' => 'Viết, cập nhật và xuất bản các bài tuyển dụng hiển thị cạnh Tin tức.',
+            'links' => ['Tuyển dụng' => $website['recruitment']['url']],
+        ],
+        [
             'title' => 'Liên hệ tư vấn báo giá',
             'anchor' => 'lien-he',
             'source' => 'Email lấy từ Liên hệ công khai. Nút Nhận báo giá mở trang Liên hệ.',
@@ -106,7 +113,7 @@
         <div class="admin-page-head">
             <div>
                 <h1 class="admin-page-head__title">Trang chủ</h1>
-                <p class="admin-page-head__sub">Tìm khối bạn muốn cập nhật theo thứ tự trên website.</p>
+                <p class="admin-page-head__sub">Chọn một khối để mở phần chỉnh sửa.</p>
             </div>
             <a class="btn btn--outline" href="{{ route('home') }}" target="_blank" rel="noopener">Xem trên website</a>
         </div>
@@ -117,54 +124,30 @@
         @if($homeSettings && $copy === [])
             <p class="alert" role="status">Cần cập nhật cơ sở dữ liệu để chỉnh tiêu đề khối và nhãn nút trên trang chủ.</p>
         @endif
-        <ul class="card admin-home-blocks" aria-label="Các khối trên trang chủ">
+        <ul class="admin-home-blocks" aria-label="Các khối trên trang chủ" data-home-blocks>
             @foreach($blocks as $block)
-                <li class="admin-home-block" aria-labelledby="home-block-{{ $loop->index }}">
-                    <div>
-                        <h2 id="home-block-{{ $loop->index }}">{{ $block['title'] }}</h2>
-                        <p>{{ $block['source'] }}</p>
-                        @isset($block['pending'])<p>{{ $block['pending'] }}</p>@endisset
+                @php
+                    $key = $block['key'] ?? $block['anchor'] ?? $block['homeAnchor'] ?? $block['directory']->value;
+                    $sectionId = 'khoi-'.$key;
+                    $headingId = $sectionId.'-title';
+                    $panelId = $sectionId.'-noi-dung';
+                @endphp
+                <li id="{{ $sectionId }}" class="admin-home-block" data-home-block>
+                    <div class="admin-home-block__head">
+                        <h2>
+                            <button class="admin-home-block__toggle" type="button" aria-expanded="true"
+                                aria-controls="{{ $panelId }}" aria-describedby="{{ $sectionId }}-mo-ta" data-home-block-toggle disabled>
+                                <span id="{{ $headingId }}">{{ $block['title'] }}</span>
+                                <span class="admin-home-block__chevron" aria-hidden="true"></span>
+                            </button>
+                        </h2>
+                        <p id="{{ $sectionId }}-mo-ta">{{ $block['source'] }}</p>
                     </div>
-                    <div class="admin-home-block__actions">
-                        @foreach($block['links'] as $label => $url)
-                            <a href="{{ $url }}">Chỉnh sửa {{ $label }}</a>
-                        @endforeach
-                        @if($block['links'] === [] && !isset($block['form']))
-                            <span>Quản trị viên cập nhật mục này.</span>
-                        @endif
-                        @if(isset($block['directory']))
-                            @if($settings)
-                                @include('admin.members.website-link', ['directory' => $block['directory'], 'membersPublic' => $directoryVisibility[$block['directory']->value]])
-                            @else
-                                <a href="{{ rtrim(route('home'), '/') }}/#cong-ty-thanh-vien" target="_blank" rel="noopener">Xem trên website</a>
-                            @endif
-                        @else
-                            <a href="{{ $block['publicUrl'] ?? rtrim(route('home'), '/').'/#'.$block['anchor'] }}" target="_blank" rel="noopener"
-                                aria-label="Xem trên website: {{ $block['title'] }} (mở tab mới)">Xem trên website</a>
-                        @endif
-                        @isset($block['homeAnchor'])
-                            <a href="{{ rtrim(route('home'), '/') }}/#{{ $block['homeAnchor'] }}" target="_blank" rel="noopener">Xem khối trên trang chủ</a>
-                        @endisset
+                    <div id="{{ $panelId }}" class="admin-home-block__panel" data-home-block-panel>
+                        <div class="admin-home-block__clip">
+                            @include('admin.homepage.block', ['block' => $block, 'headingId' => $headingId])
+                        </div>
                     </div>
-                    @if(($block['form'] ?? null) === 'banner' && $bannerSlides === [])
-                        <p>Cần cập nhật cơ sở dữ liệu để lưu ảnh và thứ tự của ba slide.</p>
-                    @elseif(($block['form'] ?? null) === 'benefits' && ($benefits === [] || $copy === []))
-                        <p>Cần cập nhật cơ sở dữ liệu để chỉnh ba thẻ lợi ích.</p>
-                    @elseif(($block['form'] ?? null) === 'testimonials' && ($testimonials === null || $copy === []))
-                        <p>Cần cập nhật cơ sở dữ liệu để quản lý phản hồi.</p>
-                    @elseif($homeSettings && isset($block['form']))
-                        @include('admin.homepage.'.$block['form'], ['clearedFields' => [], 'headingId' => 'home-block-'.$loop->index])
-                    @endif
-                    @isset($block['featuredKey'])
-                        @if(isset($featured[$block['featuredKey']]))
-                            @include('admin.homepage.featured', $featured[$block['featuredKey']] + ['headingId' => 'home-block-'.$loop->index])
-                        @else
-                            <p>Cần cập nhật cơ sở dữ liệu để lưu thứ tự. Trang chủ đang chọn mục tự động.</p>
-                        @endif
-                    @endisset
-                    @if(isset($block['copyKey'], $copy[$block['copyKey']]))
-                        @include('admin.homepage.copy', ['blockKey' => $block['copyKey'], 'blockTitle' => $block['title'], 'fields' => $copy[$block['copyKey']]])
-                    @endif
                 </li>
             @endforeach
         </ul>

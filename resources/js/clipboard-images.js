@@ -1,5 +1,6 @@
-const maxBytes = 5 * 1024 * 1024;
-export const maxNewImages = 20;
+export const maxImageBytes = 5 * 1024 * 1024;
+
+class ClipboardImageTooLarge extends Error {}
 
 // Word may expose file:/// locations in HTML but include the corresponding
 // PNG/JPEG bytes in RTF. Ignore WMF fallbacks, never read local/remote URLs.
@@ -10,7 +11,8 @@ function wordPictures(rtf) {
         const offset = header.search(match[1] === 'png' ? /89504e470d0a1a0a/i : /ffd8ff/i);
         if (offset < 0) return null;
         const end = rtf.indexOf('}', start + offset);
-        if (end < 0 || end - start > maxBytes * 2.2) return null;
+        if (end < 0) return null;
+        if (end - start > maxImageBytes * 2.2) return { oversized: true };
         return { type: 'image/' + match[1], hex: rtf.slice(start + offset, end) };
     });
 }
@@ -19,14 +21,17 @@ function embeddedFile({ src, word, file }, number) {
     if (file) return file;
     let bytes, type;
     if (word) {
+        if (word.oversized) throw new ClipboardImageTooLarge();
         type = word.type;
         const hex = word.hex.replace(/\s/g, '');
-        if (!/^[a-f0-9]+$/i.test(hex) || hex.length % 2 || hex.length > 2 * maxBytes) return;
+        if (hex.length > 2 * maxImageBytes) throw new ClipboardImageTooLarge();
+        if (!/^[a-f0-9]+$/i.test(hex) || hex.length % 2) return;
         bytes = new Uint8Array(hex.length / 2);
         for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
     } else {
         const prefix = src.match(/^data:(image\/(?:png|jpeg|webp));base64,/i);
-        if (!prefix || src.length > maxBytes * 1.4) return;
+        if (!prefix) return;
+        if (src.length - prefix[0].length > Math.ceil(maxImageBytes / 3) * 4) throw new ClipboardImageTooLarge();
         type = prefix[1].toLowerCase();
         const raw = atob(src.slice(prefix[0].length));
         bytes = Uint8Array.from(raw, ch => ch.charCodeAt(0));
@@ -37,7 +42,7 @@ function embeddedFile({ src, word, file }, number) {
 // Returns the file typed by its actual bytes, or null when it is not a readable
 // JPEG, PNG or WebP. Downloads often keep a .jpg/.png name for WebP content.
 export async function readableImage(file) {
-    if (!file || file.size > maxBytes) return null;
+    if (!file || file.size > maxImageBytes) return null;
     const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
     const header = String.fromCharCode(...head);
     const mime = header.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
@@ -46,13 +51,14 @@ export async function readableImage(file) {
     if (!mime) return null;
     const bitmap = await createImageBitmap(file);
     bitmap.close();
-    if (mime === file.type) return file;
     const extension = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+    const validExtension = mime === 'image/jpeg' ? /\.jpe?g$/i.test(file.name) : file.name.toLowerCase().endsWith('.' + extension);
+    if (mime === file.type && validExtension) return file;
     const name = (file.name || 'anh').replace(/\.[^.]*$/, '') + '.' + extension;
     return new File([file], name, { type: mime, lastModified: file.lastModified });
 }
 
-export function pastedImages(data, library) {
+export function pastedImages(data, library, maxNewImages) {
     const files = Array.from(data.files).filter(file => file.type.startsWith('image/'));
     const pictures = [];
     function placeholder(el) {
@@ -83,19 +89,29 @@ export function pastedImages(data, library) {
         pictures.forEach((picture, index) => {
             setTimeout(async () => {
                 const { key } = picture;
-                try {
-                    if (index < maxNewImages) {
-                        const file = await readableImage(embeddedFile(picture, index + 1));
-                        if (file) {
-                            library.attach(key, file);
-                            return;
-                        }
-                    }
-                } catch {
-                    // An unavailable clipboard item must not discard its siblings.
+                const prefix = 'Chưa tải được ảnh ' + (index + 1) + '. ';
+                const next = ' Chọn ảnh từ thư viện hoặc tải ảnh thay thế.';
+                if (index >= maxNewImages) {
+                    library.report(key, prefix + 'Tối đa ' + maxNewImages + ' ảnh mới mỗi lần lưu.' + next);
+                    return;
                 }
-                const reason = index >= maxNewImages ? `Tối đa ${maxNewImages} ảnh mới mỗi lần lưu.` : 'Thiếu dữ liệu hoặc tệp không hợp lệ.';
-                library.report(key, 'Chưa tải được ảnh ' + (index + 1) + '. ' + reason);
+
+                let reason = 'Tệp ảnh không phải JPEG, PNG hoặc WebP hợp lệ.';
+                try {
+                    const candidate = embeddedFile(picture, index + 1);
+                    if (!candidate && !picture.src.startsWith('data:')) {
+                        reason = picture.src ? 'Clipboard chỉ có đường dẫn, thiếu dữ liệu ảnh.' : 'Clipboard thiếu dữ liệu ảnh.';
+                    }
+                    if (candidate?.size > maxImageBytes) throw new ClipboardImageTooLarge();
+                    const file = await readableImage(candidate);
+                    if (file) {
+                        library.attach(key, file);
+                        return;
+                    }
+                } catch (error) {
+                    if (error instanceof ClipboardImageTooLarge) reason = 'Ảnh vượt dung lượng tối đa 5 MB.';
+                }
+                library.report(key, prefix + reason + next);
             }, 0);
         });
     }

@@ -22,6 +22,23 @@ async function checkArticle(body, editing = false) {
     await expect(lines.locator('br')).toHaveCount(1);
     await expect(lines).toContainText('Dòng thứ hai');
     await expect(body.locator('p').filter({ hasText: 'Đoạn mới' })).toHaveCount(1);
+    const longParagraph = body.locator('p').filter({ hasText: 'Kiểm tra đoạn văn dài' });
+    if (await longParagraph.count()) {
+        await expect(longParagraph).toContainText('Phần kết của đoạn văn dài.');
+        const line = await longParagraph.evaluate(element => {
+            const style = getComputedStyle(element);
+            return {
+                height: element.getBoundingClientRect().height,
+                lineHeight: parseFloat(style.lineHeight),
+                margin: parseFloat(style.marginBottom),
+                width: element.getBoundingClientRect().width,
+                scrollWidth: element.scrollWidth,
+            };
+        });
+        expect(line.height).toBeGreaterThan(line.lineHeight);
+        expect(line.margin).toBeGreaterThan(0);
+        expect(line.scrollWidth - line.width).toBeLessThanOrEqual(1);
+    }
     const phrase = body.locator('strong em u');
     await expect(phrase).toHaveText('Định dạng kết hợp');
     await expect(phrase).toHaveCSS('font-family', 'Georgia');
@@ -62,22 +79,26 @@ for (const section of ['trang-noi-dung', 'linh-vuc', 'san-pham']) {
         const editor = surface(page);
         await editor.click();
         await page.keyboard.press('Control+a');
+        const longParagraph = section === 'linh-vuc' ? '<p>Kiểm tra đoạn văn dài. '
+            + 'Đoạn văn này dùng để kiểm tra cách bài Lĩnh vực xuống dòng trên các kích thước màn hình. '.repeat(10)
+            + 'Phần kết của đoạn văn dài.</p>' : '';
         // Representative clipboard fragments, free of client content or external files.
         await paste(page, '<b style="font-weight:normal" id="docs-internal-guid-test">'
             + '<h3>Vật liệu cho công trình</h3><p class="MsoNormal">Dòng thứ nhất<br>\nDòng thứ hai<o:p></o:p></p>'
             + '<figure><img src="data:image/jpeg;base64,' + readFileSync(photo).toString('base64') + '"><figcaption>Hình thứ nhất</figcaption></figure>'
             + '<p>Đoạn mới</p><p><img src="file:///missing/temporary.jpg" alt="Hình thứ hai"></p>'
-            + '<p><span style="font-weight:700;font-style:italic;text-decoration:underline;font-size:13.999999999999998pt;font-family:Arial;position:fixed">Định dạng kết hợp</span></p></b>');
+            + '<p><span style="font-weight:700;font-style:italic;text-decoration:underline;font-size:13.999999999999998pt;font-family:Arial;position:fixed">Định dạng kết hợp</span></p>' + longParagraph + '</b>');
         await expect(editor.locator('strong em u')).toHaveText('Định dạng kết hợp');
         await expect(editor.locator('figure img')).toHaveCount(1);
         await expect(editor).toContainText('Chưa tải được ảnh 2');
         const save = form.getByRole('button', { name: /Lưu (nháp|thay đổi)/ });
         await save.click();
-        await expect(form.getByRole('alert')).toContainText('ảnh còn thiếu');
+        await expect(form.getByRole('alert')).toContainText('Ảnh còn thiếu ở vị trí 2');
         const chooser = page.waitForEvent('filechooser');
-        await button(page, 'Chọn lại ảnh').click();
+        await button(page, 'Tải ảnh thay thế').click();
         await (await chooser).setFiles(other);
         await expect(editor.locator('figure img')).toHaveCount(2);
+        await expect(editor.locator('figure img').last()).toHaveAttribute('src', /\/thu-vien-anh\/anh\/\d+$/);
 
         await editor.locator('strong em u').click();
         await page.keyboard.press('End');

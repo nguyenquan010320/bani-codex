@@ -185,7 +185,7 @@ class InquirySubmissionController extends Controller
 
         if ($mode === 'quote') {
             try {
-                $product = $productId ? Product::published()->with(['category', 'publicVariants', 'coverFile', 'catalogueFile'])->find($productId) : null;
+                $product = $productId ? Product::published()->with(['publicVariants', 'coverFile'])->find($productId) : null;
             } catch (QueryException $exception) {
                 if ($status !== 503) {
                     throw $exception;
@@ -234,7 +234,7 @@ class InquirySubmissionController extends Controller
                 'contextMessage' => $errors['product_variant_id'][0] ?? $errors['product_id'][0] ?? null,
                 'submitError' => $errors['submission'][0] ?? null,
             ],
-            'product' => $product ? $this->presenter->product($product) : null,
+            'product' => $product ? $this->presenter->quoteProduct($product) : null,
             'variantOptions' => $options,
             'selectedVariantId' => $selected,
             'catalogueUrl' => route('catalogue.index'),

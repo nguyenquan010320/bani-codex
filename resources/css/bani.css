@@ -11,6 +11,7 @@
 @import "./quote.css";
 @import "./website.css";
 @import "./article-editor.css";
+@import "./image-library.css";
 /* ==========================================================================
    Bani Group — Design System & UI Stylesheet (banigroup.vn)
    Palette: Bani green (#0B3326) + gold (#E9B947)
@@ -542,6 +543,13 @@ a {
 }
 
 /* Outline on dark navy surface */
+.btn--danger {
+    background: var(--status-danger-bg);
+    color: var(--status-danger-fg);
+    border-color: var(--status-danger-bd);
+}
+.btn--danger:hover:not(:disabled) { border-color: var(--status-danger-fg); }
+
 .btn--outline-light {
     background: rgba(255, 255, 255, 0.06);
     color: #FFFFFF;
@@ -1512,7 +1520,6 @@ a {
     margin: 0;
 }
 .admin-overview__card p,
-.admin-home-block p,
 .admin-members-website p {
     margin: 0;
     font-size: 0.875rem;
@@ -1520,8 +1527,7 @@ a {
     text-wrap: pretty;
 }
 .admin-overview__card .admin-overview__count { font-weight: 700; }
-.admin-overview__links,
-.admin-home-block__actions {
+.admin-overview__links {
     display: grid;
     justify-items: start;
     margin-top: auto;
@@ -1544,20 +1550,87 @@ a {
 .admin-home-block .admin-members-website { margin-bottom: 0; }
 .admin-members-website p { margin-bottom: 0.25rem; }
 .admin-home-blocks {
+    --home-block-padding: clamp(1rem, 2vw, 1.25rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
     list-style: none;
     margin: 0;
     padding: 0;
 }
 .admin-home-block {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
-    gap: 0.5rem 1.5rem;
-    padding: 1rem 1.25rem;
+    min-width: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    scroll-margin-top: 1rem;
 }
-.admin-home-block + .admin-home-block { border-top: 1px solid var(--border-subtle); }
-.admin-home-block h2 { font-size: 1rem; margin: 0 0 0.35rem; }
-.admin-home-block p + p { margin-top: 0.3rem; }
-.admin-home-block__actions { margin: 0; align-content: start; }
+.admin-home-block:not([data-home-block-collapsed]) { border-color: var(--border-strong); }
+.admin-home-block__head { position: relative; }
+.admin-home-block__head h2 { margin: 0; font-size: 1rem; }
+.admin-home-block__head p {
+    margin: 0;
+    padding: 0.125rem var(--home-block-padding) 0.9rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+}
+.admin-home-block__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.75rem var(--home-block-padding) 0.25rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--bg-navy-900);
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    text-wrap: pretty;
+}
+.admin-home-block__toggle:enabled { cursor: pointer; }
+.admin-home-block__toggle:enabled::after { content: ""; position: absolute; inset: 0; }
+.admin-home-block__toggle:focus-visible { outline: 2px solid var(--bg-navy-700); outline-offset: 2px; }
+.admin-home-block__chevron {
+    flex: 0 0 auto;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-inline-end: 2px solid;
+    border-block-end: 2px solid;
+    color: var(--text-muted);
+    transform: rotate(45deg);
+}
+.admin-home-block__toggle:disabled .admin-home-block__chevron { visibility: hidden; }
+.admin-home-block__toggle:is(:hover, :focus-visible) .admin-home-block__chevron { color: var(--bg-navy-900); }
+.admin-home-block__toggle[aria-expanded=true] .admin-home-block__chevron { transform: rotate(225deg); }
+.admin-home-block__panel { display: grid; grid-template-rows: 1fr; }
+.admin-home-block__clip { min-height: 0; overflow: hidden; }
+.admin-home-block[data-home-block-collapsed] .admin-home-block__panel { grid-template-rows: 0fr; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+    [data-home-blocks-ready] .admin-home-block__panel { transition: grid-template-rows 180ms ease-out, visibility 180ms; }
+    [data-home-blocks-ready] .admin-home-block__chevron { transition: transform 180ms ease-out; }
+}
+.admin-home-block__body { padding: 0 var(--home-block-padding) var(--home-block-padding); }
+.admin-home-block__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    align-items: center;
+    border-top: 1px solid var(--border-subtle);
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+}
+.admin-home-block__subheading {
+    margin: 1rem 0 0.5rem;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1rem;
+    color: var(--bg-navy-900);
+    font-size: 0.9375rem;
+}
 .admin-settings-links { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .settings-form fieldset[id] { scroll-margin-top: 1rem; }
 
@@ -1580,7 +1653,6 @@ a {
     .admin-nav__link { padding-inline: 0.55rem; font-size: 0.82rem; }
     .admin-nav__group { position: static; }
     .admin-nav__panel { inset-inline: 0; width: auto; }
-    .admin-home-block { grid-template-columns: minmax(0, 1fr); padding-inline: 1rem; }
     .admin-overview__card a,
     .admin-home-block a,
     .admin-members-website a,

@@ -22,6 +22,22 @@ class ArticleStyleTest extends TestCase
         $this->assertSame('Một Hai Ba Bốn Năm Sáu Dòng đầu Dòng sau Giới thiệu', (new WebsitePresenter($presenter))->aboutSummary($clean));
     }
 
+    public function test_only_supported_block_alignment_survives_article_sanitization(): void
+    {
+        $presenter = new CataloguePresenter;
+        $html = '<h2 style="text-align:CENTER;color:red">Tiêu đề</h2>'
+            .'<p style="text-align:right;position:fixed">Đoạn văn</p>'
+            .'<p style="text-align:var(--alignment)">Mặc định</p>'
+            .'<div class="tableWrapper"><table><tr><th><p style="text-align:justify">Tiêu đề cột</p></th></tr></table></div>';
+        $clean = $presenter->editorBody($html);
+        $this->assertStringContainsString('<h2 style="text-align: center">Tiêu đề</h2>', $clean);
+        $this->assertStringContainsString('<p style="text-align: right">Đoạn văn</p><p>Mặc định</p>', $clean);
+        $this->assertStringContainsString('<th><p style="text-align: justify">Tiêu đề cột</p></th>', $clean);
+        $this->assertStringNotContainsString('tableWrapper', $clean);
+        $this->assertSame($clean, $presenter->editorBody($clean));
+        $this->assertStringNotContainsString('style=', $presenter->cleanBody($html));
+    }
+
     public function test_article_styles_are_scoped_and_limited_to_toolbar_values(): void
     {
         $presenter = new CataloguePresenter;

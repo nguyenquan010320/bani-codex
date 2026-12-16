@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\MediaFile;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ResponsiveCover
 {
@@ -14,9 +16,31 @@ final class ResponsiveCover
         return function_exists('imagewebp') && (imagetypes() & IMG_WEBP) !== 0;
     }
 
+    public static function response(Request $request, MediaFile $file, int $width): ?BinaryFileResponse
+    {
+        $path = self::cachedPath($file, $width);
+        if ($path === null) {
+            return null;
+        }
+
+        $response = response()->file($path, [
+            'Content-Type' => 'image/webp',
+            'Cache-Control' => 'private, no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate()->setAutoEtag();
+        $response->isNotModified($request);
+
+        return $response;
+    }
+
     public static function cachedPath(MediaFile $file, int $width): ?string
     {
         $disk = Storage::disk('local');
+        $original = $disk->path($file->storage_path);
+        if (! is_file($original)) {
+            return null;
+        }
+
         $directory = $disk->path(self::directory($file));
         $target = "$directory/$width.webp";
 
@@ -28,7 +52,6 @@ final class ResponsiveCover
             return null;
         }
 
-        $original = $disk->path($file->storage_path);
         $info = @getimagesize($original);
         // Keep oversized and unsupported originals available without decoding them on a web request.
         $memoryLimit = ini_parse_quantity(ini_get('memory_limit'));

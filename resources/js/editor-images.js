@@ -7,7 +7,26 @@ export function makeButton(label, action) {
     return control;
 }
 
-export function editorImages(editor, readFile) {
+export function pickImageFile(container, onFile, onCancel = () => {}) {
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/jpeg,image/png,image/webp,.jpeg,.jpg,.png,.webp';
+    picker.hidden = true;
+    container.append(picker);
+    picker.addEventListener('cancel', () => {
+        picker.remove();
+        onCancel();
+    }, { once: true });
+    picker.addEventListener('change', () => {
+        const [file] = picker.files;
+        picker.remove();
+        if (file) onFile(file);
+        else onCancel();
+    }, { once: true });
+    picker.click();
+}
+
+export function editorImages(editor) {
     const form = editor.querySelector('textarea').form;
     const existing = editor.querySelector('[data-editor-existing]');
     const gallery = new Map(Array.from(existing?.options ?? [], option => [option.value, option]));
@@ -54,29 +73,11 @@ export function editorImages(editor, readFile) {
     }
 
     function chooseFile(callback, key) {
-        const picker = document.createElement('input');
-        picker.type = 'file';
-        picker.accept = 'image/jpeg,image/png,image/webp';
-        picker.hidden = true;
-        form.append(picker);
-        picker.addEventListener('cancel', () => picker.remove(), { once: true });
-        picker.addEventListener('change', async () => {
-            let [file] = picker.files;
-            picker.remove();
-            if (!file) return;
-            if (readFile) file = await readFile(file).catch(() => null);
-            if (!file) {
-                const error = editor.querySelector('[data-image-error]');
-                error.hidden = false;
-                error.textContent = 'Không đọc được ảnh. Vui lòng chọn JPG, PNG hoặc WebP tối đa 5 MB.';
-                error.scrollIntoView({ block: 'center' });
-                return;
-            }
-            if (!key?.startsWith('new-')) key = reserve();
-            attach(key, file);
-            callback(key);
-        }, { once: true });
-        picker.click();
+        pickImageFile(form, file => {
+            const fileKey = key?.startsWith('new-') ? key : reserve();
+            attach(fileKey, file);
+            callback(fileKey);
+        });
     }
 
     function keep(usedKeys) {

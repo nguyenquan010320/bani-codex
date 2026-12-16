@@ -24,7 +24,18 @@
 .article-prose :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
 .article-prose :is(p, h1, h2, h3, h4, h5, h6):empty { min-height: 1lh; }
 .article-prose li > p { margin: 0; }
-.article-prose table { width: 100%; table-layout: fixed; }
+.article-prose :is(.article-table-wrap, .tableWrapper) { overflow-x: auto; max-width: 100%; }
+.article-prose table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.article-prose :is(th, td) {
+    min-width: 0;
+    padding: .45em;
+    vertical-align: top;
+    border: 1px solid var(--border-subtle);
+}
+.article-prose th { background: var(--bg-navy-50); }
+.article-prose :is(th, td) > p:first-child { margin-top: 0; }
+.article-prose :is(th, td) > p:last-child { margin-bottom: 0; }
+.article-prose .selectedCell { background: var(--bg-navy-100); }
 .article-prose figure { white-space: normal; }
 .article-prose [style*="font-size"] { line-height: 1.45; }
 

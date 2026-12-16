@@ -1,0 +1,92 @@
+.image-library {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.image-library__controls, .image-library__pages, .article-image-replacements {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+}
+.image-library__controls label {
+    flex: 1 1 185px;
+    min-width: 0;
+}
+.image-library__controls button, .article-image-replacements button {
+    min-height: 44px;
+    white-space: normal;
+}
+.image-library__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+    gap: 12px;
+}
+.image-library__grid figure {
+    width: 100%;
+    margin: 0;
+}
+.image-library__grid img {
+    display: block;
+    width: 100%;
+    height: 110px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: var(--bg-navy-50);
+}
+.image-library__grid figcaption {
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+.image-library__card {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+}
+.image-library__usage { margin: 0; }
+.image-library__card button { min-height: 44px; }
+.image-library__choose {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+}
+.image-library__uploads {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+.image-library__uploads li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: var(--bg-navy-50);
+    overflow-wrap: anywhere;
+}
+.image-library [hidden],
+.image-library input[type=file][hidden],
+.image-library :is([data-library-uploads], [data-library-upload-status], [data-library-action-status], [data-library-message]):empty { display: none; }
+.image-library-dialog {
+    width: min(860px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 18px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--bg-navy-900);
+    background: white;
+    overflow: auto;
+}
+.image-library-dialog::backdrop { background: rgba(3, 26, 15, .55); }
+.image-library-dialog__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+.image-library-dialog__head h2 { margin: 0; font-size: 1.4rem; }

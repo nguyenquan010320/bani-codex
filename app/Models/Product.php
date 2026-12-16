@@ -6,6 +6,7 @@ use App\Models\Concerns\HasArticleImages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -13,6 +14,8 @@ class Product extends Model
     use HasArticleImages;
 
     public const STATUSES = ['draft', 'published', 'hidden'];
+
+    public const MAX_GALLERY_IMAGES = 8;
 
     protected $fillable = [
         'category_id', 'name', 'slug', 'summary', 'body', 'unit',
@@ -34,6 +37,11 @@ class Product extends Model
     public function publicVariants(): HasMany
     {
         return $this->variants()->where('is_active', true)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function galleryImages(): BelongsToMany
+    {
+        return $this->belongsToMany(MediaFile::class, 'product_images')->orderByPivot('id');
     }
 
     public function coverFile(): BelongsTo

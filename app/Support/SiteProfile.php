@@ -83,11 +83,6 @@ class SiteProfile
             'maps_embed_url' => $mapsUrl ? self::contactUrl('maps_embed_url', $values['maps_embed_url']) : null,
             'facebook_url' => $facebookUrl,
             'facebook_name' => $values['facebook_name'] ?: $this->brand()['name'],
-            'facebook_embed_url' => $facebookUrl
-                ? 'https://www.facebook.com/plugins/page.php?'.http_build_query([
-                    'href' => $facebookUrl, 'width' => 240, 'height' => 180, 'small_header' => 'true', 'adapt_container_width' => 'true',
-                ])
-                : null,
             'zalo_url' => self::contactUrl('zalo_url', $values['zalo_url']),
             'messenger_url' => self::contactUrl('messenger_url', $values['messenger_url']),
         ];

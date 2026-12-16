@@ -72,7 +72,10 @@ class HomeController extends Controller
         $homeExamples = PublicReview::homeExamplesEnabled();
         $testimonials = HomeTestimonials::publicCards();
         $testimonialsAreIllustrative = $homeExamples && $testimonials === [];
-        $recruitment = config('bani.recruitment', []);
+        $positions = Post::ofKind(Post::RECRUITMENT)->published()->with('coverFile')
+            ->latest('published_at')->latest('id')->limit(3)->get()
+            ->map(fn (Post $post) => $website->post($post))->all();
+        $recruitment = $positions ?: config('bani.recruitment', []);
         $recruitmentIsIllustrative = $homeExamples && $recruitment === [];
 
         return Screen::render('home', [
@@ -97,18 +100,18 @@ class HomeController extends Controller
             'testimonialsAreIllustrative' => $testimonialsAreIllustrative,
             'recruitment' => $recruitmentIsIllustrative ? PublicReview::cards('recruitment')->all() : $recruitment,
             'recruitmentIsIllustrative' => $recruitmentIsIllustrative,
+            'hasRecruitmentPosts' => $positions !== [],
             'posts' => $posts->isNotEmpty() ? $posts : PublicReview::cards('posts'),
         ]);
     }
 
     public function image(string $block, int $file): StreamedResponse
     {
-        $settings = HomePageSetting::current();
-        $image = match (true) {
-            $block === 'banner' => HomeBanner::image($settings, $file),
-            $block === 'benefit' => HomeBenefits::image($file),
-            $block === 'testimonial' => HomeTestimonials::image($file),
-            $block === 'about' && $settings?->about_mode === 'image' => $settings->aboutImage,
+        $image = match ($block) {
+            'banner' => HomeBanner::image($file),
+            'benefit' => HomeBenefits::image($file),
+            'testimonial' => HomeTestimonials::image($file),
+            'about' => ($settings = HomePageSetting::current())?->about_mode === 'image' ? $settings->aboutImage : null,
             default => null,
         };
         abort_unless($image?->id === $file, 404);

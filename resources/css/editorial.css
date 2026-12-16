@@ -160,7 +160,20 @@
 }
 
 .editorial-article__media {
+    position: relative;
     height: clamp(190px, 35vw, 400px);
+    margin: 0;
+}
+
+.editorial-article__cover-label {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    color: white;
+    background: var(--home-green);
+    font-size: .8rem;
 }
 
 .editorial-article__copy,

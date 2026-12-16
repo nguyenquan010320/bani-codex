@@ -58,7 +58,7 @@ class WebsiteCopyTest extends TestCase
         $this->post(route('staff.settings.update', ['nhom' => 'chan-trang']), [
             'brand_name' => 'Bani Group', 'footer_slogan_first' => 'Kiến tạo bền vững', 'footer_slogan_second' => 'Cùng công trình Việt',
             'footer_about_label' => 'Về Bani', 'footer_maps_label' => 'Đường đến văn phòng',
-            'footer_facebook_label' => 'Theo dõi Bani', 'footer_hotline_1' => 'Tư vấn công trình', 'footer_email_label' => 'Thư điện tử',
+            'footer_hotline_1' => 'Tư vấn công trình', 'footer_email_label' => 'Thư điện tử',
         ])->assertRedirect(route('staff.settings.edit', ['nhom' => 'chan-trang']).'#chu-chan-trang');
         $this->get(route('staff.settings.edit'))->assertOk()->assertSee('value="Kiến tạo bền vững"', false);
         foreach (['/', '/gioi-thieu'] as $url) {
@@ -68,7 +68,8 @@ class WebsiteCopyTest extends TestCase
                 ->assertSee('Thư điện tử</dt><dd><a href="mailto:info@example.test">info@example.test', false)
                 ->assertDontSee('Về Bani</a>', false)
                 ->assertDontSee('Đường đến văn phòng')
-                ->assertSee('href="https://www.facebook.com/bani-thu" target="_blank" rel="noopener">Theo dõi Bani', false);
+                ->assertSee('class="site-contact-bar__item" href="https://www.facebook.com/bani-thu"', false)
+                ->assertDontSee('Fanpage Facebook');
         }
 
         $this->post(route('staff.settings.update'), ['brand_name' => 'Bani Group', 'footer_slogan_first' => '', 'footer_about_label' => ''])

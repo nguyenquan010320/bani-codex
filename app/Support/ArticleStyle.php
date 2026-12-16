@@ -9,6 +9,10 @@ final class ArticleStyle implements AttributeSanitizerInterface
 {
     public const FONTS = ['Arial', 'Times New Roman', 'Georgia'];
 
+    public const ALIGNMENTS = ['left' => 'Căn trái', 'center' => 'Căn giữa', 'right' => 'Căn phải', 'justify' => 'Căn đều'];
+
+    public const ALIGNABLE_ELEMENTS = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
     public const MIN_SIZE = 8;
 
     public const MAX_SIZE = 72;
@@ -21,7 +25,7 @@ final class ArticleStyle implements AttributeSanitizerInterface
 
     public function getSupportedElements(): array
     {
-        return ['span'];
+        return ['span', ...self::ALIGNABLE_ELEMENTS];
     }
 
     public function getSupportedAttributes(): array
@@ -36,6 +40,15 @@ final class ArticleStyle implements AttributeSanitizerInterface
         foreach (explode(';', $value) as $declaration) {
             [$name, $raw] = array_map('trim', explode(':', $declaration, 2) + [1 => '']);
             $name = strtolower($name);
+            if ($element !== 'span') {
+                $align = strtolower($raw);
+                if ($name === 'text-align' && isset(self::ALIGNMENTS[$align])) {
+                    $styles[$name] = 'text-align: '.$align;
+                }
+
+                continue;
+            }
+
             $safe = match ($name) {
                 'font-family' => $this->family($raw),
                 'font-size' => preg_match('/^(\d{1,2})pt$/iD', $raw, $m)

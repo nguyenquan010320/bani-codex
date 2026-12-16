@@ -13,9 +13,11 @@ use Throwable;
 
 class SiteMedia
 {
+    public const MAX_IMAGE_KB = 5120;
+
     public static function imageRules(): array
     {
-        return ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        return ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE_KB];
     }
 
     public static function store(UploadedFile $file): array
@@ -45,14 +47,32 @@ class SiteMedia
         ], 'inline');
     }
 
+    public static function removeFiles(MediaFile $file): bool
+    {
+        try {
+            $disk = Storage::disk('local');
+            $removed = $disk->delete($file->storage_path) || ! $disk->exists($file->storage_path);
+            ResponsiveCover::forget($file);
+
+            if (! $removed) {
+                report(new RuntimeException('Không xóa được tệp ảnh '.$file->id));
+            }
+
+            return $removed;
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+    }
+
     public static function deleteIfUnused(int $fileId): void
     {
         try {
             $file = MediaFile::find($fileId);
             // Restrictive foreign keys protect references from every section.
-            if ($file?->delete()) {
-                Storage::disk('local')->delete($file->storage_path);
-                ResponsiveCover::forget($file);
+            if ($file && ! $file->in_article_library && $file->delete()) {
+                self::removeFiles($file);
             }
         } catch (Throwable $exception) {
             if (! ($exception instanceof QueryException && ($exception->errorInfo[0] ?? null) === '23000')) {

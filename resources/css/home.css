@@ -224,7 +224,32 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 0 4px;
+    column-gap: 12px;
+}
+
+.site-contact-bar__address {
+    display: flex;
+    flex: 1 1 120px;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    gap: 6px;
+    padding-block: 4px;
+    color: var(--home-green);
+    font-size: 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.site-contact-bar__address svg {
+    flex: none;
+    color: var(--home-gold-dark);
+}
+
+.site-contact-bar__channels {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .site-contact-bar__item {
@@ -1535,6 +1560,10 @@
         display: block;
         max-height: none;
         overflow: visible;
+    }
+
+    .site-contact-bar__address {
+        font-size: 12px;
     }
 
     .site-contact-bar__phone {

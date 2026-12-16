@@ -40,6 +40,13 @@ class StaffNavigation
                 ],
             ];
 
+            $website['image-library'] = [
+                'label' => 'Thư viện ảnh',
+                'url' => route('staff.image-library.index'),
+                'routes' => 'staff.image-library.*',
+                'description' => 'Tải và dùng lại ảnh trong các bài viết.',
+            ];
+
             if ($admin) {
                 $website['products']['secondary'] = [
                     'label' => 'Nhóm sản phẩm',
@@ -52,6 +59,7 @@ class StaffNavigation
                 'areas' => [ContentSection::Areas, 'Tên, mô tả, ảnh và thứ tự các lĩnh vực.'],
                 'projects' => [ContentSection::Projects, 'Hồ sơ công trình, ảnh và lĩnh vực liên quan.'],
                 'posts' => [ContentSection::Posts, 'Bài viết, ảnh đại diện và trạng thái xuất bản.'],
+                'recruitment' => [ContentSection::Recruitment, 'Viết bài, cập nhật và xuất bản các vị trí tuyển dụng.'],
             ] as $key => [$section, $description]) {
                 $website[$key] = [
                     'label' => $section->label(),

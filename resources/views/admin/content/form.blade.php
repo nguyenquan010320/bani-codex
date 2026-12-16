@@ -9,6 +9,7 @@
             <h1 class="admin-page-head__title">{{ match ($section->value) {
                 'projects' => $record ? 'Sửa bài dự án' : 'Viết bài dự án',
                 'pages' => $record ? 'Sửa Giới thiệu' : 'Tạo Giới thiệu',
+                'recruitment' => $record ? 'Sửa bài tuyển dụng' : 'Viết bài tuyển dụng',
                 default => $record ? 'Sửa nội dung' : 'Tạo nội dung',
             } }}</h1>
             @if($record)
@@ -22,6 +23,13 @@
                         @csrf
                         <button class="btn btn--outline">{{ $action === 'hide' ? 'Ẩn nội dung' : 'Xuất bản' }}</button>
                     </form>
+                    @if($section === \App\Support\ContentSection::Areas)
+                        @include('partials.staff-delete-article', [
+                            'deleteUrl' => $section->route('destroy', $record->id),
+                            'deleteLabel' => 'Xóa bài lĩnh vực',
+                            'deleteMessage' => 'Xóa vĩnh viễn bài “'.$record->name.'”? Dự án liên quan sẽ mất liên kết này và sẽ ẩn trên website nếu không còn lĩnh vực đã xuất bản.',
+                        ])
+                    @endif
                 </div>
             @endif
         </div>

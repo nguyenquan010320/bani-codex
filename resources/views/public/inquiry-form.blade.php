@@ -54,7 +54,7 @@
         @unless($isQuote)
             @include('public.contact-summary')
         @endunless
-        <div class="{{ $isQuote ? 'quote-layout' : 'contact-layout' }}">
+        <div class="{{ $isQuote ? ($product ? 'quote-layout' : 'quote-layout quote-layout--general') : 'contact-layout' }}">
             @if($isQuote)
                 @include('public.quote-summary')
             @elseif($contactInfo['maps_embed_url'])
@@ -62,9 +62,11 @@
             @endif
             <div class="{{ $isQuote ? 'quote-panel' : 'quote-panel contact-panel' }}"
                 @unless($isQuote) id="gui-tin-nhan-hop-tac" tabindex="-1" @endunless>
-                @unless($isQuote)
+                @if($isQuote && $canSubmitForm)
+                    <h2 class="quote-panel__title">Thông tin yêu cầu</h2>
+                @elseif(!$isQuote)
                     <h2 class="editorial-heading">Gửi tin nhắn hợp tác</h2>
-                @endunless
+                @endif
 
                 {{-- Product Unavailable State --}}
                 @if ($isQuote && $contextState === 'product_unavailable')
@@ -140,45 +142,32 @@
                             @endif
                         @endif
 
-                        @if ($isQuote && !empty($product))
-                            <div class="form-grid form-grid--2">
-                                <div class="form-group">
-                                    <label for="quote-selected-product" class="form-label">Sản phẩm đã chọn</label>
-                                    <input id="quote-selected-product" class="form-input" value="{{ $product['name'] }}" readonly>
-                                </div>
-                                @if ($hasVariantOptions)
-                                    <div class="form-group">
-                                        <label for="field-product_variant_id" class="form-label">
-                                            Quy cách sản phẩm <span class="form-required" aria-hidden="true">*</span>
-                                        </label>
-                                        <select
-                                            id="field-product_variant_id"
-                                            name="product_variant_id"
-                                            class="form-select"
-                                            required
-                                            data-variant-select
-                                            @if (isset($fieldErrors['product_variant_id']))
-                                                aria-invalid="true"
-                                                aria-describedby="error-product_variant_id"
-                                            @endif
-                                        >
-                                            <option value="">Chưa chọn quy cách</option>
-                                            @foreach ($variantOptions as $variant)
-                                                <option value="{{ $variant['id'] }}" data-variant-label="{{ $variant['label'] }}"
-                                                    data-variant-unit="{{ $variant['effectiveUnit'] ?? '' }}" @selected($currentVariantId === $variant['id'])>
-                                                    {{ $variant['label'] }}@if (!empty($variant['effectiveUnit'])) ({{ $variant['effectiveUnit'] }})@endif
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        @if (isset($fieldErrors['product_variant_id']))
-                                            <p id="error-product_variant_id" class="form-error">{{ $fieldErrors['product_variant_id'] }}</p>
-                                        @endif
-                                    </div>
-                                @else
-                                    <div class="form-group">
-                                        <label for="quote-selected-scope" class="form-label">Phạm vi báo giá</label>
-                                        <input id="quote-selected-scope" class="form-input" value="Báo giá cấp sản phẩm" readonly>
-                                    </div>
+                        @if ($isQuote && $product && $hasVariantOptions)
+                            <div class="form-group">
+                                <label for="field-product_variant_id" class="form-label">
+                                    Quy cách sản phẩm <span class="form-required" aria-hidden="true">*</span>
+                                </label>
+                                <select
+                                    id="field-product_variant_id"
+                                    name="product_variant_id"
+                                    class="form-select"
+                                    required
+                                    data-variant-select
+                                    @if (isset($fieldErrors['product_variant_id']))
+                                        aria-invalid="true"
+                                        aria-describedby="error-product_variant_id"
+                                    @endif
+                                >
+                                    <option value="">Chưa chọn quy cách</option>
+                                    @foreach ($variantOptions as $variant)
+                                        <option value="{{ $variant['id'] }}" data-variant-label="{{ $variant['label'] }}"
+                                            data-variant-unit="{{ $variant['effectiveUnit'] ?? '' }}" @selected($currentVariantId === $variant['id'])>
+                                            {{ $variant['label'] }}@if (!empty($variant['effectiveUnit'])) ({{ $variant['effectiveUnit'] }})@endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @if (isset($fieldErrors['product_variant_id']))
+                                    <p id="error-product_variant_id" class="form-error">{{ $fieldErrors['product_variant_id'] }}</p>
                                 @endif
                             </div>
                         @endif

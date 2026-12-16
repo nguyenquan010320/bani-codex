@@ -53,7 +53,14 @@ class ContentMediaTest extends TestCase
         $disk->assertMissing($replacement->storage_path);
         $this->get($imageUrl)->assertNotFound();
         $this->app->instance('env', 'local');
-        $this->get('/linh-vuc')->assertOk()->assertSee('Ảnh minh họa')->assertSee('stitch-aac-installation.jpg', false);
+        foreach (['/linh-vuc', '/linh-vuc/be-tong-khi-chung-ap', $edit.'/xem-truoc'] as $page) {
+            $this->get($page)->assertOk()->assertSee('Ảnh minh họa')
+                ->assertSee('src="'.asset('illustrations/stitch-aac-installation.jpg').'"', false);
+        }
+        $this->app->instance('env', 'production');
+        foreach (['/linh-vuc', '/linh-vuc/be-tong-khi-chung-ap', $edit.'/xem-truoc'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('stitch-aac-installation.jpg', false);
+        }
     }
 
     public function test_projects_keep_gallery_order_separate_from_cover_and_fall_back_when_the_cover_is_removed(): void

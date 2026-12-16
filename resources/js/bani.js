@@ -201,7 +201,7 @@ import { initProjectEditor } from "./project-editor.js";
         });
     }
 
-    /* 5. Accessible Confirmation Dialog for Staff "Đánh dấu hoàn tất" */
+    /* 5. Accessible confirmation dialog for staff forms */
     function initConfirmForms() {
         var forms = document.querySelectorAll("form[data-confirm-message]");
         if (!forms.length) return;
@@ -211,6 +211,7 @@ import { initProjectEditor } from "./project-editor.js";
         var okBtn = dialog ? dialog.querySelector("[data-confirm-ok]") : null;
         var cancelBtn = dialog ? dialog.querySelector("[data-confirm-cancel]") : null;
         var pendingForm = null;
+        var defaultConfirmLabel = okBtn?.textContent;
 
         if (dialog && typeof dialog.showModal === "function" && messageEl && okBtn && cancelBtn) {
             cancelBtn.addEventListener("click", function () {
@@ -229,6 +230,8 @@ import { initProjectEditor } from "./project-editor.js";
         }
 
         forms.forEach(function (form) {
+            var label = form.dataset.confirmLabel;
+            if (label) form.hidden = false;
             form.addEventListener("submit", function (event) {
                 if (form.getAttribute("data-confirmed") === "1") return;
                 var msg = form.getAttribute("data-confirm-message") || "Xác nhận thực hiện thao tác này?";
@@ -237,6 +240,11 @@ import { initProjectEditor } from "./project-editor.js";
                 if (dialog && typeof dialog.showModal === "function" && messageEl) {
                     pendingForm = form;
                     messageEl.textContent = msg;
+                    if (okBtn) {
+                        okBtn.textContent = label || defaultConfirmLabel;
+                        okBtn.classList.toggle("btn--danger", Boolean(label));
+                        okBtn.classList.toggle("btn--success", !label);
+                    }
                     dialog.showModal();
                     if (cancelBtn) cancelBtn.focus();
                 } else if (window.confirm(msg)) {
@@ -388,6 +396,46 @@ import { initProjectEditor } from "./project-editor.js";
         schedule();
     }
 
+    function initHomeBlocks() {
+        const list = document.querySelector('[data-home-blocks]');
+        if (!list) return;
+        const blocks = Array.from(list.querySelectorAll('[data-home-block]'), block => ({
+            block,
+            button: block.querySelector('[data-home-block-toggle]'),
+            panel: block.querySelector('[data-home-block-panel]'),
+        }));
+        let selected;
+
+        function select(block) {
+            selected = block;
+            for (const entry of blocks) {
+                const open = entry.block === selected;
+                entry.block.toggleAttribute('data-home-block-collapsed', !open);
+                entry.button.setAttribute('aria-expanded', String(open));
+                entry.panel.inert = !open;
+            }
+        }
+
+        function openLinkedBlock() {
+            const target = document.getElementById(location.hash.slice(1));
+            const block = target?.closest('[data-home-block]');
+            if (!block || !list.contains(block)) return false;
+            select(block);
+            requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+            return true;
+        }
+
+        const invalidBlock = list.querySelector('[aria-invalid="true"]')?.closest('[data-home-block]');
+        if (invalidBlock) select(invalidBlock);
+        else if (!openLinkedBlock()) select(list.querySelector('.form-error')?.closest('[data-home-block]'));
+        for (const { block, button } of blocks) {
+            button.disabled = false;
+            button.addEventListener('click', () => select(selected === block ? null : block));
+        }
+        requestAnimationFrame(() => list.setAttribute('data-home-blocks-ready', ''));
+        window.addEventListener('hashchange', openLinkedBlock);
+    }
+
     function initHomeOrderForms() {
         document.querySelectorAll("[data-banner-form], [data-benefit-form]").forEach(function (form) {
             const kind = form.hasAttribute("data-banner-form") ? "banner" : "benefit";
@@ -473,11 +521,44 @@ import { initProjectEditor } from "./project-editor.js";
         });
     }
 
+    function initProductGallery() {
+        const gallery = document.querySelector("[data-product-gallery]");
+        const choices = gallery?.querySelectorAll("[data-gallery-image]");
+        if (!choices?.length) return;
+
+        const main = gallery.querySelector(".product-detail__cover img");
+        const source = main.closest("picture").querySelector("source");
+        const status = gallery.querySelector("[data-gallery-status]");
+        let selected = choices[0];
+
+        for (const choice of choices) {
+            choice.addEventListener("click", event => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                if (choice === selected) return;
+
+                selected.removeAttribute("aria-current");
+                choice.setAttribute("aria-current", "true");
+                selected = choice;
+                main.alt = choice.querySelector("img").alt;
+                main.src = choice.href;
+                if (source) {
+                    const srcset = choice.dataset.gallerySrcset;
+                    if (srcset) source.setAttribute("srcset", srcset);
+                    else source.removeAttribute("srcset");
+                }
+                status.textContent = choice.getAttribute("aria-label");
+            });
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         initPublicNavigation();
+        initProductGallery();
         initAdminNav();
         initAboutMediaForm();
         initHomeHero();
+        initHomeBlocks();
         initHomeOrderForms();
         initHomeFeaturedForms();
         const article = document.querySelector("[data-editor-captions]");
@@ -485,6 +566,10 @@ import { initProjectEditor } from "./project-editor.js";
             import("./article-editor.js").then(({ initArticleEditor }) => initArticleEditor(article));
         } else {
             initProjectEditor();
+        }
+        const imageLibrary = document.querySelector("[data-image-library]:not(dialog [data-image-library])");
+        if (imageLibrary) {
+            import("./image-library.js").then(({ initImageLibrary }) => initImageLibrary(imageLibrary).load());
         }
         initQuoteSummary();
         initErrorSummaryFocus();

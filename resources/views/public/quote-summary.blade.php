@@ -1,23 +1,24 @@
 <aside class="quote-summary" aria-labelledby="quote-heading">
     <header class="quote-summary__heading">
-        <p>Yêu cầu báo giá trực tuyến</p>
-        <h1 id="quote-heading">{{ $product ? 'Thông tin sản phẩm đã chọn' : 'Yêu cầu báo giá' }}</h1>
+        <h1 id="quote-heading">Gửi yêu cầu báo giá</h1>
     </header>
 
     @if ($product)
         <div class="quote-summary__card">
             <div class="quote-summary__product">
-                @if ($product['cover'])
-                    @include('public.partials.cover-image', [
-                        'cover' => $product['cover'], 'imageSizes' => '80px', 'imageClass' => 'quote-summary__image',
-                        'imageWidth' => 80, 'imageHeight' => 80,
-                    ])
-                @else
-                    <span class="quote-summary__image quote-summary__placeholder">Chưa có ảnh sản phẩm</span>
-                @endif
-                <div>
-                    <p class="quote-summary__label">Sản phẩm</p>
-                    <p class="quote-summary__name">{{ $product['name'] }}</p>
+                <div class="quote-summary__media">
+                    @if ($product['cover'])
+                        @include('public.partials.cover-image', [
+                            'cover' => $product['cover'], 'imageSizes' => '100px', 'imageClass' => 'quote-summary__image',
+                            'imageWidth' => 100, 'imageHeight' => 100,
+                        ])
+                    @else
+                        <span class="quote-summary__image quote-summary__placeholder">Chưa có ảnh sản phẩm</span>
+                    @endif
+                </div>
+                <div class="quote-summary__text">
+                    <p class="quote-summary__label">Sản phẩm đã chọn</p>
+                    <p class="quote-summary__name" id="quote-selected-product">{{ $product['name'] }}</p>
                     @if ($product['isDemo'])
                         <span class="quote-summary__demo">Sản phẩm minh họa</span>
                     @endif
