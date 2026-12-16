@@ -45,7 +45,6 @@ return [
         'footer_slogan_second' => ['Slogan chân trang · Dòng 2', ':slogan_second', 56],
         'footer_about_label' => ['Nhãn liên kết Giới thiệu', 'Giới thiệu Bani Group', 64],
         'footer_maps_label' => ['Nhãn liên kết mở Google Maps', 'Mở trong Google Maps', 64],
-        'footer_facebook_label' => ['Nhãn liên kết mở Facebook', 'Xem trên Facebook', 64],
         'footer_hotline_1' => ['Nhãn Hotline 1 ở chân trang', 'Hotline 1', 40],
         'footer_hotline_2' => ['Nhãn Hotline 2 ở chân trang', 'Hotline 2', 40],
         'footer_email_label' => ['Nhãn email ở chân trang', 'Email', 40],

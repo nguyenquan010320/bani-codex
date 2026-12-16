@@ -85,7 +85,6 @@ class WebsiteContentTest extends TestCase
     {
         $this->app->instance('env', 'production');
         config([
-            'bani.contact.facebook_name' => 'Bani Group kiểm thử',
             'bani.contact.facebook_url' => 'https://www.facebook.com/example',
             'bani.contact.zalo_url' => 'https://zalo.me/example',
             'bani.contact.messenger_url' => 'https://m.me/example-messenger',
@@ -100,39 +99,39 @@ class WebsiteContentTest extends TestCase
             ->assertDontSee('class="contact-dock__icon" href="tel:', false)
             ->assertSee('href="tel:0962633855"', false)
             ->assertSee('href="tel:0945394388"', false)
-            ->assertSeeInOrder(['<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>'], false)
-            ->assertSee('title="Fanpage Bani Group kiểm thử"', false)
-            ->assertSee('src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fexample', false)
-            ->assertSee('href="https://www.facebook.com/example" target="_blank" rel="noopener">Xem trên Facebook</a>', false)
+            ->assertSee('class="site-contact-bar__address"', false)
+            ->assertSee('class="site-contact-bar__item" href="https://www.facebook.com/example"', false)
+            ->assertDontSee('facebook.com/plugins/page.php', false)
+            ->assertDontSee('Xem trên Facebook')
             ->assertSee('href="https://zalo.me/example" target="_blank" rel="noopener">Zalo</a>', false)
             ->assertSee('href="https://m.me/example-messenger" target="_blank" rel="noopener">Messenger</a>', false)
             ->assertDontSee('Chưa cấu hình fanpage Facebook')
             ->assertDontSee('href="https://maps.app.goo.gl/HwCVCSU2NeFNGJm38"', false)
             ->assertDontSee('class="contact-map"', false)
-            ->assertDontSee('<h2>Google Maps</h2>', false)
+            ->assertDontSee('id="footer-map-title"', false)
             ->assertDontSee('Vị trí Bani Group trên Google Maps');
 
         config(['bani.contact.messenger_url' => 'https://www.facebook.com/example']);
-        $this->get('/')->assertOk()->assertSee('Xem trên Facebook')->assertDontSee('Nhắn tin qua Messenger');
+        $this->get('/')->assertOk()->assertDontSee('Nhắn tin qua Messenger');
     }
 
-    public function test_facebook_footer_placeholder_is_visible_only_on_local(): void
+    public function test_footer_keeps_the_map_and_omits_the_fanpage_section(): void
     {
         $this->app->instance('env', 'local');
         foreach (['/', '/lien-he'] as $path) {
             $this->get($path)->assertOk()
                 ->assertSeeInOrder([
-                    '<h2>Thông tin liên hệ</h2>', '<h2 id="footer-facebook-title">Fanpage Facebook</h2>', '<h2>Google Maps</h2>',
+                    '<h2>Thông tin liên hệ</h2>', '<h2 id="footer-map-title">Google Maps</h2>',
                 ], false)
                 ->assertSee('id="footer-map"', false)
                 ->assertDontSee('Xem bản đồ')
-                ->assertSee('Chưa cấu hình fanpage Facebook')
+                ->assertDontSee('Fanpage Facebook')
                 ->assertDontSee('facebook.com/plugins/page.php', false)
                 ->assertDontSee('Xem trên Facebook');
         }
 
         $this->app->instance('env', 'production');
-        config(['bani.contact.facebook_url' => 'https://example.test/not-facebook']);
+        config(['bani.contact.facebook_url' => 'https://www.facebook.com/example']);
         $this->get('/?stitch-preview=1')->assertOk()
             ->assertDontSee('footer-facebook-title', false);
         $this->get('/lien-he')->assertOk()->assertDontSee('footer-facebook-title', false);

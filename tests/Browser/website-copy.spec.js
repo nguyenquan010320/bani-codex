@@ -72,7 +72,6 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         await second.fill(footerLineTwo);
         await footerForm.getByLabel('Nhãn liên kết Giới thiệu').fill('Tìm hiểu Bani Group');
         await footerForm.getByLabel('Nhãn liên kết mở Google Maps').fill('Chỉ đường tới Bani Group');
-        await footerForm.getByLabel('Nhãn liên kết mở Facebook').fill('Theo dõi Bani Group');
         await admin.getByLabel('URL fanpage Facebook').fill('https://www.facebook.com/bani-thu');
         await admin.getByRole('button', { name: 'Lưu cấu hình' }).click();
         await expect(admin.getByRole('status')).toHaveText('Đã lưu cấu hình website.');
@@ -89,12 +88,20 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         await expect(guest.locator('#gioi-thieu').getByRole('link', { name: about })).toHaveAttribute('href', origin + '/gioi-thieu');
         await expect(mainCopy.getByRole('link', { name: longText })).toHaveAttribute('href', origin + '/lien-he');
         await expect(mainCopy.getByText('Gửi thông tin để nhận tư vấn cho từng hạng mục.')).toBeVisible();
+        await expect(footer.getByText('85 Âu Cơ, phường Kinh Bắc, thành phố Bắc Ninh', { exact: true })).toHaveCount(1);
+        await expect(footer.getByRole('heading', { name: 'Fanpage Facebook' })).toHaveCount(0);
         for (const width of [1280, 390]) {
             await guest.setViewportSize({ width, height: 900 });
             await guest.evaluate(() => document.fonts.ready);
             await expect(footer.getByText(footerLine)).toBeVisible();
             await expect(guest.locator('#header-slogan')).toContainText('KIẾN TẠO KHÔNG GIAN');
             expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
+            const contactBar = guest.locator('.site-contact-bar:visible');
+            await expect(contactBar.getByRole('link', { name: 'Facebook', exact: true })).toHaveAttribute('href', 'https://www.facebook.com/bani-thu');
+            const address = await contactBar.locator('.site-contact-bar__address').boundingBox();
+            const phone = await contactBar.locator('.site-contact-bar__phone').boundingBox();
+            expect(address.x + address.width).toBeLessThan(phone.x);
+            expect(address.y + address.height / 2).toBeCloseTo(phone.y + phone.height / 2, 0);
             const image = testInfo.outputPath('trang-chu-chu-tuy-chinh-' + width + '.png');
             await guest.screenshot({ path: image, fullPage: true, animations: 'disabled' });
             await testInfo.attach('Trang chủ ' + width, { path: image, contentType: 'image/png' });
@@ -105,7 +112,7 @@ test('Chỉnh chữ Trang chủ và chân trang, giữ đích liên kết và kh
         await expect(guest).toHaveURL(origin + '/gioi-thieu');
         await expect(footer.getByText(footerLineTwo)).toBeVisible();
         await expect(footer.getByRole('link', { name: 'Chỉ đường tới Bani Group' })).toHaveCount(0);
-        await expect(footer.getByRole('link', { name: 'Theo dõi Bani Group' })).toHaveAttribute('href', 'https://www.facebook.com/bani-thu');
+        await expect(guest.locator('.site-contact-bar:visible').getByRole('link', { name: 'Facebook', exact: true })).toHaveAttribute('href', 'https://www.facebook.com/bani-thu');
         expect(await guest.evaluate(() => document.documentElement.scrollWidth === window.innerWidth)).toBe(true);
 
         await page.goto(homeAdmin);

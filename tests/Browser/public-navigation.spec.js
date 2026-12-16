@@ -452,23 +452,29 @@ for (const { mode, width, height, mobile } of [
         }
 
 
-        test('chân trang đặt Fanpage trước Maps, tải bản đồ khi cuộn và giữ nút Về đầu trang', async ({ page }, testInfo) => {
+        test('chân trang đặt Maps sau thông tin liên hệ, tải bản đồ khi cuộn và giữ nút Về đầu trang', async ({ page }, testInfo) => {
             await page.route('https://www.google.com/maps/embed?**', route => route.fulfill({ body: 'Google Maps fixture' }));
             for (const path of ['/', '/lien-he']) {
                 await page.goto(path);
                 await expect(page.locator('[data-page-loader]')).toBeHidden();
                 const footer = page.getByRole('contentinfo');
                 const map = footer.locator('#footer-map');
-                const fanpage = footer.getByRole('region', { name: 'Fanpage Facebook' });
-                await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Thông tin liên hệ', 'Fanpage Facebook', 'Google Maps']);
+                const contactGroup = footer.getByRole('heading', { name: 'Thông tin liên hệ', exact: true }).locator('..');
+                await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Thông tin liên hệ', 'Google Maps']);
                 const mapsGroup = footer.getByRole('heading', { name: 'Google Maps', exact: true }).locator('..');
-                const [fanpageBox, mapsBox] = await Promise.all([fanpage.boundingBox(), mapsGroup.boundingBox()]);
+                const [contactBox, mapsBox] = await Promise.all([contactGroup.boundingBox(), mapsGroup.boundingBox()]);
                 if (mobile) {
-                    expect(mapsBox.y).toBeGreaterThan(fanpageBox.y + fanpageBox.height);
+                    expect(mapsBox.y).toBeGreaterThan(contactBox.y + contactBox.height);
                 } else {
-                    expect(fanpageBox.x + fanpageBox.width).toBeLessThan(mapsBox.x);
-                    expect(fanpageBox.y).toBeCloseTo(mapsBox.y, 1);
+                    expect(contactBox.x + contactBox.width).toBeLessThan(mapsBox.x);
+                    expect(contactBox.y).toBeCloseTo(mapsBox.y, 1);
                 }
+                const phones = await contactGroup.locator('a[href^="tel:"]').evaluateAll(links => links.map(link => {
+                    const { color, fontSize, fontWeight } = getComputedStyle(link);
+                    return { color, fontSize, fontWeight };
+                }));
+                expect(phones).toHaveLength(2);
+                expect(phones[0]).toEqual(phones[1]);
                 await expect(page.getByRole('link', { name: 'Mở trong Google Maps', exact: true })).toHaveCount(0);
                 await expect(footer.getByRole('link', { name: 'Giới thiệu Bani Group', exact: true })).toHaveCount(0);
                 await expect(page.getByRole('contentinfo').getByRole('button', { name: 'Xem bản đồ' })).toHaveCount(0);
@@ -503,8 +509,9 @@ for (const { mode, width, height, mobile } of [
                     }))).toBe(true);
                 }
                 await expect(map.locator('iframe')).toBeVisible();
-                await expect(map.locator('iframe')).toHaveCSS('height', '144px');
                 const mapBox = await map.boundingBox();
+                const mapFrameBox = await map.locator('iframe').boundingBox();
+                expect(mapFrameBox.height).toBeCloseTo(mapBox.height, 1);
                 if (mobile) {
                     const button = await top.boundingBox();
                     expect(button.x).toBeGreaterThanOrEqual(mapBox.x + mapBox.width);
