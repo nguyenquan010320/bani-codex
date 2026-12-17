@@ -47,7 +47,7 @@ for (const { role, letter, width, category } of [
             const articleTitle = 'Tin tức đã chỉnh ' + letter;
             const articleBody = 'Nội dung bài viết sau khi cập nhật ' + letter;
             await page.locator('[name=title]').fill(articleTitle);
-            await page.locator('[name=body]').fill(articleBody);
+            await typeArticle(page, articleBody);
             await page.locator('[name=cover]').setInputFiles(postCover);
             await save(page, 'Lưu nháp', 'Đã lưu nội dung.');
             const articleEdit = page.url();

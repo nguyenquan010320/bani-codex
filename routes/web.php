@@ -39,6 +39,7 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/tin-tuc', 'posts')->name('posts');
     Route::get('/tin-tuc/{slug}', 'post')->name('posts.show');
     Route::get('/tin-tuc/{slug}/anh', 'postImage')->name('posts.media');
+    Route::get('/tin-tuc/{slug}/anh-noi-dung/{file}', 'postArticleImage')->whereNumber('file')->name('posts.article-media');
     Route::get('/tuyen-dung', 'recruitment')->name('recruitment');
     Route::get('/tuyen-dung/{slug}', 'position')->name('recruitment.show');
     Route::get('/tuyen-dung/{slug}/anh', 'positionImage')->name('recruitment.media');
@@ -148,6 +149,8 @@ Route::prefix('quan-tri')->name('staff.')->group(function (): void {
                     Route::post('/{id}/an', 'hide')->whereNumber('id')->defaults('contentKey', $section)->name('hide');
                     if ($section === 'areas') {
                         Route::delete('/{id}', 'destroyArea')->whereNumber('id')->name('destroy');
+                    } elseif ($section === 'posts') {
+                        Route::delete('/{id}', 'destroyPost')->whereNumber('id')->name('destroy');
                     }
                 });
         }

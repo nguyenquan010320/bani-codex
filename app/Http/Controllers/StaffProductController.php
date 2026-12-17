@@ -126,7 +126,7 @@ class StaffProductController extends Controller
 
     private function form(?Product $product = null): View
     {
-        $product?->load(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'), 'coverFile', 'catalogueFile', 'galleryImages']);
+        $product?->load(['variants' => fn ($query) => $query->orderBy('sort_order')->orderBy('id'), 'coverFile', 'catalogueFile', 'galleryImages', 'articleImages']);
 
         return Screen::render('staff.products.form', [
             'product' => $product,

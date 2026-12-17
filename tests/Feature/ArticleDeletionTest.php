@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BusinessArea;
 use App\Models\Inquiry;
 use App\Models\MediaFile;
+use App\Models\Post;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Project;
@@ -81,5 +82,54 @@ class ArticleDeletionTest extends TestCase
         ]);
         $this->get('/quan-tri/yeu-cau/'.$quote->id)->assertOk()->assertSee('Sản phẩm thử')->assertSee('Quy cách A');
         $this->get('/san-pham/san-pham-thu')->assertNotFound();
+    }
+
+    public function test_deleting_a_news_post_removes_unused_cover_keeps_shared_library_images_and_blocks_recruitment_posts(): void
+    {
+        $disk = Storage::fake('local');
+        $cover = MediaFile::create([
+            'storage_path' => 'website/bia-tin-tuc.webp', 'original_name' => 'bia-tin-tuc.webp',
+            'mime_type' => 'image/webp', 'size_bytes' => 12,
+        ]);
+        $libraryImage = MediaFile::create([
+            'storage_path' => 'website/anh-thu-vien-tin.webp', 'original_name' => 'anh-thu-vien-tin.webp',
+            'mime_type' => 'image/webp', 'size_bytes' => 14, 'in_article_library' => true,
+        ]);
+        $disk->put($cover->storage_path, 'cover bytes');
+        $disk->put($libraryImage->storage_path, 'library bytes');
+
+        $post = Post::create([
+            'title' => 'Bài tin cần xóa', 'slug' => 'bai-tin-can-xoa',
+            'summary' => 'Mô tả ngắn', 'body' => '<p>Nội dung</p>',
+            'status' => 'published', 'published_at' => now(), 'cover_file_id' => $cover->id,
+        ]);
+        $post->articleImages()->attach($libraryImage);
+
+        $recruitment = Post::create([
+            'title' => 'Tin tuyển dụng không được xóa nhầm', 'slug' => 'tin-tuyen-dung-khong-xoa',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+        $recruitment->forceFill(['kind' => Post::RECRUITMENT])->save();
+
+        $editor = User::factory()->create(['role' => 'editor']);
+        $this->actingAs($editor)->get('/quan-tri/tin-tuc/tao')->assertOk()->assertDontSee('Xóa bài viết');
+        $this->get('/quan-tri/tin-tuc/'.$post->id.'/sua')->assertOk()
+            ->assertSee('action="'.url('/quan-tri/tin-tuc/'.$post->id).'"', false)
+            ->assertSee('Xóa bài viết');
+
+        $this->actingAs(User::factory()->create(['role' => 'sales']))
+            ->delete('/quan-tri/tin-tuc/'.$post->id)->assertForbidden();
+
+        $this->actingAs($editor)->delete('/quan-tri/tin-tuc/'.$recruitment->id)->assertNotFound();
+        $this->assertModelExists($recruitment);
+
+        $this->delete('/quan-tri/tin-tuc/'.$post->id)->assertRedirect('/quan-tri/tin-tuc');
+        $this->assertModelMissing($post);
+        $this->assertModelMissing($cover);
+        $disk->assertMissing($cover->storage_path);
+        $this->assertDatabaseCount('article_images', 0);
+        $this->assertModelExists($libraryImage);
+        $disk->assertExists($libraryImage->storage_path);
+        $this->get('/tin-tuc/bai-tin-can-xoa')->assertNotFound();
     }
 }

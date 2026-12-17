@@ -7,6 +7,7 @@ use App\Models\MediaFile;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Product;
+use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,12 +46,12 @@ class ArticleMedia
         }
     }
 
-    public static function sync(Page|BusinessArea|Product|Post $record, array $uploads): array
+    public static function sync(Page|BusinessArea|Product|Post|Project $record, array $uploads, array $extraAllowedIds = []): array
     {
         $body = $record->body ?? '';
         $references = ProjectArticle::imageReferences($body);
         $pending = array_filter($references, ProjectArticle::isPendingImage(...));
-        $files = Arr::where($uploads, fn (array $image, string $key) => ProjectArticle::isPendingImage($key));
+        $files = Arr::where($uploads, fn (array $image, string|int $key) => ProjectArticle::isPendingImage((string) $key));
         $images = $record->articleImages();
         $existing = $images->pluck('media_files.id')->all();
 
@@ -62,7 +63,7 @@ class ArticleMedia
             }
             throw ValidationException::withMessages(['body' => 'Chọn lại tệp cho các vị trí ảnh chèn chưa được tải.']);
         }
-        $added = array_values(array_diff($references, $pending, $existing));
+        $added = array_values(array_diff($references, $pending, $existing, $extraAllowedIds));
         if ($added !== []) {
             $eligible = MediaFile::inArticleLibrary()->whereKey($added)->orderBy('id')->lockForUpdate()->get(['id', 'storage_path']);
             $disk = Storage::disk('local');
@@ -86,7 +87,7 @@ class ArticleMedia
         return $detached;
     }
 
-    public static function deleteArticle(BusinessArea|Product $record): void
+    public static function deleteArticle(BusinessArea|Product|Post $record): void
     {
         $fileIds = DB::transaction(function () use ($record): array {
             $current = $record->newQuery()->lockForUpdate()->findOrFail($record->getKey());
@@ -107,12 +108,12 @@ class ArticleMedia
         }
     }
 
-    public static function render(Page|BusinessArea|Product|Post $record, string $body, bool $preview = false): string
+    public static function render(Page|BusinessArea|Product|Post|Project $record, string $body, bool $preview = false): string
     {
         return self::renderWithImages($record, $body, $preview)['html'];
     }
 
-    public static function renderWithImages(Page|BusinessArea|Product|Post $record, string $body, bool $preview = false): array
+    public static function renderWithImages(Page|BusinessArea|Product|Post|Project $record, string $body, bool $preview = false): array
     {
         $body = str_replace(['<table>', '</table>'], ['<div class="article-table-wrap"><table>', '</table></div>'], $body);
         $references = array_filter(ProjectArticle::imageReferences($body), fn (string $id) => ! ProjectArticle::isPendingImage($id));
@@ -121,6 +122,9 @@ class ArticleMedia
         }
 
         $images = $record->articleImages()->whereKey($references)->get()->keyBy('id');
+        if ($record instanceof Project) {
+            $images = $record->images()->whereKey($references)->get()->keyBy('id')->union($images);
+        }
         $disk = Storage::disk('local');
 
         $renderedImages = [];
@@ -130,11 +134,12 @@ class ArticleMedia
                 return '';
             }
 
+            $resolvedCaption = $caption !== '' ? $caption : (string) ($file->pivot->caption ?? '');
             $image = [
                 'id' => $file->id,
                 'url' => self::url($record, $file->id, $preview),
-                'alt' => $file->alt_text ?: ($caption !== '' ? $caption : ($record->title ?? $record->name)),
-                'caption' => $caption,
+                'alt' => $file->alt_text ?: ($resolvedCaption !== '' ? $resolvedCaption : ($record->title ?? $record->name)),
+                'caption' => $resolvedCaption,
             ];
             $renderedImages[$id] ??= $image;
 
@@ -144,7 +149,7 @@ class ArticleMedia
         return ['html' => $html, 'images' => array_values($renderedImages)];
     }
 
-    public static function url(Page|BusinessArea|Product|Post $record, int $file, bool $preview): string
+    public static function url(Page|BusinessArea|Product|Post|Project $record, int $file, bool $preview): string
     {
         return match (true) {
             $record instanceof Product => $preview
@@ -153,9 +158,16 @@ class ArticleMedia
             $record instanceof Page => $preview
                 ? ContentSection::Pages->route('media', ['id' => $record->id, 'file' => $file])
                 : route('website.about.article-media', $file),
-            $record instanceof Post => $preview
-                ? ContentSection::Recruitment->route('media', ['id' => $record->id, 'file' => $file])
-                : route('website.recruitment.article-media', ['slug' => $record->slug, 'file' => $file]),
+            $record instanceof Project => $preview
+                ? ContentSection::Projects->route('media', ['id' => $record->id, 'file' => $file])
+                : route('website.projects.media', ['slug' => $record->slug, 'file' => $file]),
+            $record instanceof Post => $record->kind === Post::RECRUITMENT
+                ? ($preview
+                    ? ContentSection::Recruitment->route('media', ['id' => $record->id, 'file' => $file])
+                    : route('website.recruitment.article-media', ['slug' => $record->slug, 'file' => $file]))
+                : ($preview
+                    ? ContentSection::Posts->route('media', ['id' => $record->id, 'file' => $file])
+                    : route('website.posts.article-media', ['slug' => $record->slug, 'file' => $file])),
             default => $preview
                 ? ContentSection::Areas->route('media', ['id' => $record->id, 'file' => $file])
                 : route('website.areas.article-media', ['slug' => $record->slug, 'file' => $file]),

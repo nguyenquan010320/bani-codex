@@ -125,11 +125,10 @@ class WebsitePresenter
 
     public function article(BusinessArea|Project|Post|Page $record, bool $preview = false): array
     {
-        $usesArticleEditor = $record instanceof Page || $record instanceof BusinessArea
-            || ($record instanceof Post && $record->kind === Post::RECRUITMENT);
-        $body = $usesArticleEditor
-            ? ArticleMedia::render($record, $this->catalogue->editorBody($record->body ?? ''), $preview)
-            : $this->catalogue->cleanBody($record->body ?? '', projectImages: $record instanceof Project);
+        $usesArticleEditor = true;
+        $rawEditorBody = $this->catalogue->editorBody($record->body ?? '');
+        $placedIds = $record instanceof Project ? ProjectArticle::imageReferences($rawEditorBody) : [];
+        $body = ArticleMedia::render($record, $rawEditorBody, $preview);
         $data = match (true) {
             $record instanceof BusinessArea => $this->areaCard($record, $preview),
             $record instanceof Project => $this->project($record, $preview),
@@ -143,10 +142,7 @@ class WebsitePresenter
 
         if ($record instanceof Project) {
             $images = $data['images'];
-            $placed = $images->only(ProjectArticle::imageReferences($body));
-            $body = ProjectArticle::replaceImages($body, fn (string $id) => $placed->has($id)
-                ? view('public.content.project-figure', ['image' => $placed->get($id)])->render()
-                : '');
+            $placed = $images->only($placedIds);
             $data['images'] = $images->except($placed->keys()->all());
             if ($placed->isNotEmpty()) {
                 $data['showCover'] = $data['coverId'] !== null && ! $placed->has($data['coverId']);

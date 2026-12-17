@@ -130,13 +130,20 @@ class StaffContentController extends Controller
         return redirect(ContentSection::Areas->route('index'), 303)->with('status', 'Đã xóa bài lĩnh vực.');
     }
 
+    public function destroyPost(int $id): RedirectResponse
+    {
+        ArticleMedia::deleteArticle(Post::ofKind(Post::NEWS)->findOrFail($id));
+
+        return redirect(ContentSection::Posts->route('index'), 303)->with('status', 'Đã xóa bài viết.');
+    }
+
     private function form(ContentSection $section, ?Model $record = null): View
     {
         $body = old('body', $record?->body);
         if ($record instanceof Project) {
-            $record->load(['areas', 'products', 'images']);
-        } elseif ($section->hasCoverUpload()) {
-            $record?->load('coverFile');
+            $record->load(['areas', 'products', 'images', 'articleImages']);
+        } else {
+            $record?->load($section->hasCoverUpload() ? ['coverFile', 'articleImages'] : ['articleImages']);
         }
 
         return Screen::render('staff.content.form', compact('section', 'record') + [
@@ -146,8 +153,7 @@ class StaffContentController extends Controller
             } : null,
             'chosenAreas' => old('area_ids', $record instanceof Project ? $record->areas->modelKeys() : []),
             'chosenProducts' => old('product_ids', $record instanceof Project ? $record->products->modelKeys() : []),
-            'editorBody' => $section === ContentSection::Projects || $section->hasArticleImages()
-                ? $this->catalogue->editorBody(is_string($body) ? $body : '', $section->hasArticleImages()) : null,
+            'editorBody' => $this->catalogue->editorBody(is_string($body) ? $body : '', true),
             'areas' => $section === ContentSection::Projects ? BusinessArea::orderBy('sort_order')->orderBy('id')->get() : [],
             'products' => $section === ContentSection::Projects ? Product::orderBy('name')->get(['id', 'name']) : [],
         ]);
@@ -187,8 +193,6 @@ class StaffContentController extends Controller
                 'images' => ['nullable', 'array', 'list', 'max:8'],
                 'images.*' => SiteMedia::imageRules(),
                 'project_cover' => SiteMedia::imageRules(),
-                'article_images' => ['sometimes', 'array', 'max:'.ArticleMedia::MAX_NEW_IMAGES],
-                'article_images.*' => SiteMedia::imageRules(),
                 'cover_image_id' => ['nullable', 'integer', 'min:1'],
                 'gallery' => ['sometimes', 'array'],
                 'gallery.*' => ['array:sort_order,caption'],
@@ -213,20 +217,11 @@ class StaffContentController extends Controller
         $uploads = [];
         try {
             if ($section === ContentSection::Projects) {
-                if (array_key_exists('body', $data) && $data['body'] !== null) {
-                    $data['body'] = $this->catalogue->cleanBody($data['body'], projectImages: true);
-                }
-                $articleFiles = $request->file('article_images', []);
-                foreach (array_keys($articleFiles) as $key) {
-                    if (! ProjectArticle::isPendingImage($key)) {
-                        throw ValidationException::withMessages(['body' => 'Ảnh chèn chưa hợp lệ. Chọn lại ảnh trong bài.']);
-                    }
-                }
                 $projectFiles = $request->file('images', []);
                 if ($projectCover = $request->file('project_cover')) {
                     $projectFiles['project_cover'] = $projectCover;
                 }
-                foreach (array_filter($projectFiles + $articleFiles) as $key => $image) {
+                foreach (array_filter($projectFiles) as $key => $image) {
                     $uploads[$key] = SiteMedia::store($image);
                 }
             }
@@ -267,7 +262,11 @@ class StaffContentController extends Controller
                 if ($current instanceof Project) {
                     $current->areas()->sync($data['area_ids'] ?? []);
                     $current->products()->sync($data['product_ids'] ?? []);
-                    $detached = $this->saveProjectImages($current, $data, $uploads);
+                    [$removedGalleryIds, $remainingGalleryIds] = $this->saveProjectImages($current, $data, $uploads);
+                    $detached = [...$detached, ...$removedGalleryIds];
+                    if (array_key_exists('body', $data)) {
+                        $detached = [...$detached, ...ArticleMedia::sync($current, $uploads, $remainingGalleryIds)];
+                    }
                 } elseif ($section->hasArticleImages() && array_key_exists('body', $data)) {
                     $detached = [...$detached, ...ArticleMedia::sync($current, $uploads)];
                 }
@@ -304,14 +303,8 @@ class StaffContentController extends Controller
         if (array_diff([...array_keys($gallery), ...$removeIds], $existingIds)) {
             throw ValidationException::withMessages(['gallery' => 'Bộ ảnh đã thay đổi hoặc có ảnh không thuộc dự án. Tải lại trang rồi thử lại.']);
         }
-        $body = $project->body ?? '';
-        $references = ProjectArticle::imageReferences($body);
-        $pending = array_filter($references, ProjectArticle::isPendingImage(...));
-        $articleUploadKeys = array_filter(array_keys($uploads), ProjectArticle::isPendingImage(...));
-        if (array_diff($pending, $articleUploadKeys) || array_diff($articleUploadKeys, $pending)) {
-            throw ValidationException::withMessages(['body' => 'Chọn lại các tệp ảnh chèn chưa tải trong bài.']);
-        }
-        if (array_diff($references, $pending, array_diff($existingIds, $removeIds))) {
+        $references = ProjectArticle::imageReferences($project->body ?? '');
+        if (array_intersect($removeIds, $references) !== []) {
             throw ValidationException::withMessages(['body' => 'Ảnh trong bài phải thuộc dự án này. Hãy gỡ ảnh khỏi nội dung trước khi gỡ tệp.']);
         }
 
@@ -320,25 +313,25 @@ class StaffContentController extends Controller
             $project->images()->updateExistingPivot($fileId, $fields);
         }
         $uploadedIds = [];
-        if ($uploads !== []) {
+        $galleryUploads = Arr::where($uploads, fn (array $image, string|int $key) => ! ProjectArticle::isPendingImage((string) $key));
+        if ($galleryUploads !== []) {
             $position = (int) $project->images()->max('project_images.sort_order');
-            foreach ($uploads as $key => $image) {
+            foreach ($galleryUploads as $key => $image) {
                 $media = MediaFile::create($image);
                 $project->images()->attach($media, ['sort_order' => ++$position]);
                 $uploadedIds[$key] = $media->id;
             }
         }
 
-        if ($pending !== []) {
-            $project->body = ProjectArticle::replaceImages($body, fn (string $id) => ProjectArticle::imageMarker(ProjectArticle::isPendingImage($id) ? $uploadedIds[$id] : $id));
-        }
         $project->cover_file_id = $uploadedIds['project_cover']
             ?? ($coverId !== null && ! in_array((int) $coverId, $removeIds, true) ? (int) $coverId : null);
-        if ($project->isDirty(['body', 'cover_file_id'])) {
+        if ($project->isDirty('cover_file_id')) {
             $project->save();
         }
 
-        return $removeIds;
+        $remainingIds = [...array_diff($existingIds, $removeIds), ...array_values($uploadedIds)];
+
+        return [$removeIds, $remainingIds];
     }
 
     private function checkPublishable(Model $record, array $areaIds): void

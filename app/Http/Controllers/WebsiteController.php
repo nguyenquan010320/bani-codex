@@ -106,8 +106,21 @@ class WebsiteController extends Controller
     {
         $items = Post::ofKind(Post::NEWS)->published()->with('coverFile')->latest('published_at')->latest('id')->paginate(12)
             ->through(fn (Post $post) => $this->presenter->post($post));
+        $cards = $items->total() === 0 && $items->onFirstPage()
+            ? PublicReview::cards('posts')
+            : collect($items->items());
+        $primaryPost = $items->onFirstPage() ? $cards->first() : null;
+        $posts = $primaryPost ? $cards->slice(1)->values() : $cards->values();
 
-        return $this->listing('Tin tức & Tài liệu kỹ thuật', $items, 'Chưa có bài viết được công bố.', 'posts');
+        return Screen::render('website.posts', [
+            'title' => 'Tin tức & Tài liệu kỹ thuật',
+            'postCount' => $items->total() ?: $cards->count(),
+            'primaryPost' => $primaryPost,
+            'posts' => $posts,
+            'items' => $items,
+            'empty' => 'Chưa có bài viết được công bố.',
+            'activeNav' => 'posts',
+        ]);
     }
 
     public function post(string $slug): View
@@ -172,12 +185,22 @@ class WebsiteController extends Controller
     {
         $project = Project::published()->where('slug', $slug)->firstOrFail();
 
-        return SiteMedia::image($project->images()->whereKey($file)->first());
+        return SiteMedia::image(
+            $project->images()->whereKey($file)->first()
+            ?? $project->articleImages()->whereKey($file)->first()
+        );
     }
 
     public function postImage(string $slug): StreamedResponse
     {
         return SiteMedia::image(Post::ofKind(Post::NEWS)->published()->where('slug', $slug)->firstOrFail()->coverFile);
+    }
+
+    public function postArticleImage(string $slug, int $file): StreamedResponse
+    {
+        $post = Post::ofKind(Post::NEWS)->published()->where('slug', $slug)->firstOrFail();
+
+        return SiteMedia::image($post->articleImages()->whereKey($file)->first());
     }
 
     public function logo(int $file): StreamedResponse

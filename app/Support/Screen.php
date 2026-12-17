@@ -10,6 +10,7 @@ class Screen
     private const BLADE_VIEWS = [
         'home' => 'public.home',
         'website.areas' => 'public.areas',
+        'website.posts' => 'public.posts',
         'website.about' => 'public.content.about',
         'website.search' => 'public.search',
         'website.index' => 'public.content.index',

@@ -53,7 +53,7 @@ enum ContentSection: string
 
     public function hasArticleImages(): bool
     {
-        return in_array($this, [self::Pages, self::Areas, self::Recruitment], true);
+        return true;
     }
 
     public function hasCoverUpload(): bool

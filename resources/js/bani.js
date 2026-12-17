@@ -1,5 +1,3 @@
-import { initProjectEditor } from "./project-editor.js";
-
 /**
  * Bani Group — Progressive Enhancement UI Scripts (banigroup.vn)
  * Everything works without JavaScript (standard HTML forms, readable spec blocks,
@@ -564,8 +562,6 @@ import { initProjectEditor } from "./project-editor.js";
         const article = document.querySelector("[data-editor-captions]");
         if (article) {
             import("./article-editor.js").then(({ initArticleEditor }) => initArticleEditor(article));
-        } else {
-            initProjectEditor();
         }
         const imageLibrary = document.querySelector("[data-image-library]:not(dialog [data-image-library])");
         if (imageLibrary) {

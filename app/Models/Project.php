@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasArticleImages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Project extends Model
 {
+    use HasArticleImages;
     protected $fillable = ['title', 'slug', 'summary', 'bani_scope', 'body', 'location', 'status', 'published_at'];
 
     protected $casts = ['published_at' => 'datetime', 'cover_file_id' => 'integer'];

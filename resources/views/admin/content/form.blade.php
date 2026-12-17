@@ -29,6 +29,12 @@
                             'deleteLabel' => 'Xóa bài lĩnh vực',
                             'deleteMessage' => 'Xóa vĩnh viễn bài “'.$record->name.'”? Dự án liên quan sẽ mất liên kết này và sẽ ẩn trên website nếu không còn lĩnh vực đã xuất bản.',
                         ])
+                    @elseif($section === \App\Support\ContentSection::Posts)
+                        @include('partials.staff-delete-article', [
+                            'deleteUrl' => $section->route('destroy', $record->id),
+                            'deleteLabel' => 'Xóa bài viết',
+                            'deleteMessage' => 'Xóa vĩnh viễn bài viết “'.$record->title.'”? Bài viết sẽ bị gỡ khỏi danh sách Tin tức và Trang chủ (nếu đang hiển thị).',
+                        ])
                     @endif
                 </div>
             @endif
@@ -93,13 +99,7 @@
                     <p class="form-hint">JPG, PNG hoặc WebP, tối đa 5 MB. Thay hoặc gỡ ảnh có hiệu lực khi lưu.</p>
                 </fieldset>
             @endif
-            @if($editorBody !== null)
-                @include('admin.content.article-editor', ['editorRecord' => $record, 'withCaptions' => $section->hasArticleImages()])
-            @else
-                <label class="form-label">Nội dung
-                    <textarea class="form-textarea" name="body" rows="8">{{ old('body', $record?->body) }}</textarea>
-                </label>
-            @endif
+            @include('admin.content.article-editor', ['editorRecord' => $record])
             <div><button class="btn btn--gold">{{ !$record || $record->status === 'draft' ? 'Lưu nháp' : 'Lưu thay đổi' }}</button></div>
         </form>
     </div>
